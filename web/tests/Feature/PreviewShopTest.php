@@ -195,6 +195,21 @@ class PreviewShopTest extends TestCase
         }
     }
 
+    public function test_a_product_page_hides_the_sections_that_have_nothing_to_show(): void
+    {
+        $this->get('/produit/djansang')->assertSee('Caractéristiques clés')->assertSee('data-onglet="caracteristiques"', false)
+            ->assertSee('data-onglet="description"', false)->assertSee('Recherches similaires');
+
+        $id = $this->productId('djansang');
+        DB::table('product_attributes')->where('product_id', $id)->delete();
+        DB::table('products')->where('id', $id)->update(['description' => null, 'keywords' => null]);
+        DB::table('products')->update(['featured' => false]);
+
+        $this->get('/produit/djansang')->assertOk()->assertDontSee('Caractéristiques')->assertDontSee('data-onglet="description"', false)
+            ->assertDontSee('data-panneau="description"', false)->assertDontSee('Recherches similaires')->assertDontSee('Notre sélection')
+            ->assertSee('data-onglet="avis"', false);
+    }
+
     public function test_an_empty_catalogue_still_renders(): void
     {
         DB::table('products')->update(['published' => false]);

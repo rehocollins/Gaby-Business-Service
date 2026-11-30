@@ -106,15 +106,17 @@
                     <strong>Achat à la demande :</strong> vous cherchez une autre marchandise ou une grande quantité ? Le contact WhatsApp sera ajouté ici.
                 </div>
 
-                <h2 class="mt-6 font-bold">Caractéristiques clés</h2>
-                <dl class="mt-2 grid grid-cols-2 gap-4 rounded-xl bg-neutral-50 p-4 sm:grid-cols-3">
-                    @foreach ($product['highlights'] as $label => $value)
-                        <div>
-                            <dt class="text-xs text-neutral-600">{{ $label }}</dt>
-                            <dd class="mt-1 text-sm font-bold">{{ $value }}</dd>
-                        </div>
-                    @endforeach
-                </dl>
+                @if ($product['highlights'])
+                    <h2 class="mt-6 font-bold">Caractéristiques clés</h2>
+                    <dl class="mt-2 grid grid-cols-2 gap-4 rounded-xl bg-neutral-50 p-4 sm:grid-cols-3">
+                        @foreach ($product['highlights'] as $label => $value)
+                            <div>
+                                <dt class="text-xs text-neutral-600">{{ $label }}</dt>
+                                <dd class="mt-1 text-sm font-bold">{{ $value }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                @endif
             </div>
 
             {{-- Colonne droite : panneau d'achat --}}
@@ -153,43 +155,60 @@
         @endif
 
         <section class="mt-12" data-onglets>
+            {{-- Un onglet sans contenu n'est pas affiché. --}}
+            @php
+                $onglets = array_filter([
+                    'caracteristiques' => $product['attributes'] ? 'Caractéristiques' : null,
+                    'avis' => 'Avis',
+                    'vendeur' => 'Vendeur',
+                    'description' => $product['description'] !== '' ? 'Description' : null,
+                ]);
+            @endphp
             <div class="flex gap-6 overflow-x-auto border-b border-neutral-200" role="tablist">
-                @foreach (['caracteristiques' => 'Caractéristiques', 'avis' => 'Avis', 'vendeur' => 'Vendeur', 'description' => 'Description'] as $key => $label)
+                @foreach ($onglets as $key => $label)
                     <button type="button" role="tab" data-onglet="{{ $key }}" class="border-b-4 border-transparent py-3 text-sm whitespace-nowrap">{{ $label }}</button>
                 @endforeach
             </div>
-            <div data-panneau="caracteristiques" class="pt-4">
-                <dl class="grid border-l border-t border-neutral-200 text-sm md:grid-cols-2">
-                    @foreach ($product['attributes'] as $label => $value)
-                        <div class="grid grid-cols-2 border-b border-r border-neutral-200">
-                            <dt class="bg-neutral-50 p-3 text-neutral-600">{{ $label }}</dt>
-                            <dd class="p-3 font-semibold">{{ $value }}</dd>
-                        </div>
-                    @endforeach
-                </dl>
-            </div>
+            @if (isset($onglets['caracteristiques']))
+                <div data-panneau="caracteristiques" class="pt-4">
+                    <dl class="grid border-l border-t border-neutral-200 text-sm md:grid-cols-2">
+                        @foreach ($product['attributes'] as $label => $value)
+                            <div class="grid grid-cols-2 border-b border-r border-neutral-200">
+                                <dt class="bg-neutral-50 p-3 text-neutral-600">{{ $label }}</dt>
+                                <dd class="p-3 font-semibold">{{ $value }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </div>
+            @endif
             <div data-panneau="avis" class="pt-4 text-sm"><p>Aucun avis pour l’instant. Seuls les clients ayant reçu le produit pourront en donner, après modération.</p></div>
             <div data-panneau="vendeur" class="pt-4 text-sm"><p>Gaby Business &amp; Services, à Yaoundé. Livraison dans la ville et retrait en boutique.</p></div>
-            <div data-panneau="description" class="pt-4 text-sm"><p>{{ $product['description'] }}</p></div>
+            @if (isset($onglets['description']))
+                <div data-panneau="description" class="pt-4 text-sm"><p>{{ $product['description'] }}</p></div>
+            @endif
         </section>
 
-        <section class="mt-12">
-            <h2 class="text-lg font-bold">Notre sélection</h2>
-            <div class="defile mt-4">
-                @foreach ($selection as $autre)
-                    <x-carte-produit :produit="$autre" class="w-44 shrink-0 snap-start"/>
-                @endforeach
-            </div>
-        </section>
+        @if ($selection)
+            <section class="mt-12">
+                <h2 class="text-lg font-bold">Notre sélection</h2>
+                <div class="defile mt-4">
+                    @foreach ($selection as $autre)
+                        <x-carte-produit :produit="$autre" class="w-44 shrink-0 snap-start"/>
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
-        <section class="mt-8">
-            <h2 class="text-lg font-bold">Recherches similaires</h2>
-            <ul class="mt-3 flex flex-wrap gap-2">
-                @foreach ($product['keywords'] as $mot)
-                    <li><a href="{{ route('search', ['q' => $mot]) }}" class="inline-block rounded-full border border-neutral-300 px-4 py-2 text-sm hover:border-vert">{{ $mot }}</a></li>
-                @endforeach
-            </ul>
-        </section>
+        @if ($product['keywords'])
+            <section class="mt-8">
+                <h2 class="text-lg font-bold">Recherches similaires</h2>
+                <ul class="mt-3 flex flex-wrap gap-2">
+                    @foreach ($product['keywords'] as $mot)
+                        <li><a href="{{ route('search', ['q' => $mot]) }}" class="inline-block rounded-full border border-neutral-300 px-4 py-2 text-sm hover:border-vert">{{ $mot }}</a></li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
     </div>
 
     {{-- Barre fixe sur téléphone --}}
