@@ -8,13 +8,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $titre ? $titre.' · ' : '' }}Gaby Business &amp; Services</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
     <p class="bg-epice px-4 py-2 text-center text-xs font-semibold text-white">
-        APERÇU : produits, prix, stocks et images fictifs. La commande n’est pas encore disponible.
+        APERÇU : données et images fictives. Aucune commande n’est enregistrée ; ne saisissez pas de vraies informations personnelles.
     </p>
 
     <header class="sticky top-0 z-20 border-b border-neutral-200 bg-white">
@@ -32,9 +33,11 @@
 
             <p class="hidden text-xs leading-tight lg:block">Livraison :<br><strong>Yaoundé</strong></p>
 
-            <div class="ml-auto flex gap-2 text-xs font-semibold md:ml-0" title="Bientôt disponible">
-                <span class="rounded-full bg-neutral-100 px-3 py-2 text-neutral-500">Panier</span>
-                <span class="rounded-full bg-neutral-100 px-3 py-2 text-neutral-500">Compte</span>
+            <div class="ml-auto flex gap-2 text-xs font-semibold md:ml-0">
+                <a href="{{ route('cart') }}" class="rounded-full bg-creme px-3 py-2 text-vert ring-1 ring-vert/30 hover:ring-vert">
+                    Panier <span data-compteur-panier class="ml-1 inline-block min-w-5 rounded-full bg-or px-1 text-center text-vert-fonce" hidden>0</span>
+                </a>
+                <span class="rounded-full bg-neutral-100 px-3 py-2 text-neutral-500" title="Bientôt disponible">Compte</span>
             </div>
         </div>
 

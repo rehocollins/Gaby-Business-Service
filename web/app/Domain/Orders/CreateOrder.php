@@ -17,6 +17,8 @@ use Illuminate\Validation\Rule;
  */
 final class CreateOrder
 {
+    public const PHONE_PATTERN = '/^\+?[0-9][0-9 .\-]{7,}$/';
+
     /**
      * @param  array<string, mixed>  $input
      * @return array{order_id: int, created: bool}
@@ -218,17 +220,42 @@ final class CreateOrder
      */
     private function validate(array $input): array
     {
-        $delivery = ($input['fulfillment_method'] ?? null) === 'delivery';
-        $phone = ['string', 'max:32', 'regex:/^\+?[0-9][0-9 .\-]{7,}$/'];
-
         $data = Validator::make($input, [
             'request_id' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/'],
-            'fulfillment_method' => ['required', Rule::in(['delivery', 'pickup'])],
             'expected_total' => ['required', 'integer', 'min:0'],
             'items' => ['required', 'array', 'list', 'min:1', 'max:'.config('shop.max_lines_per_order')],
             'items.*.variant_id' => ['required', 'integer', 'min:1', 'distinct'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:'.config('shop.max_quantity_per_line')],
-            'contact' => ['required', 'string', 'max:191'],
+        ] + self::customerRules($input))->validate();
+
+        $data['expected_total'] = (int) $data['expected_total'];
+        $data['items'] = array_map(
+            fn (array $i) => ['variant_id' => (int) $i['variant_id'], 'quantity' => (int) $i['quantity']],
+            $data['items'],
+        );
+
+        return $data;
+    }
+
+    /**
+     * Règles du client et de la réception, partagées avec l'aperçu de la page de livraison.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    public static function customerRules(array $input): array
+    {
+        $delivery = ($input['fulfillment_method'] ?? null) === 'delivery';
+        $phone = ['string', 'max:32', 'regex:'.self::PHONE_PATTERN];
+
+        return [
+            'fulfillment_method' => ['required', Rule::in(['delivery', 'pickup'])],
+            // Téléphone ou e-mail, au format contrôlé.
+            'contact' => ['required', 'string', 'max:191', function (string $attribute, mixed $value, \Closure $fail) {
+                if (! is_string($value) || (! filter_var($value, FILTER_VALIDATE_EMAIL) && ! preg_match(self::PHONE_PATTERN, $value))) {
+                    $fail('Indiquez un numéro de téléphone ou une adresse e-mail valide.');
+                }
+            }],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'whatsapp_phone' => ['required', ...$phone],
@@ -249,14 +276,6 @@ final class CreateOrder
             'billing_address.province' => ['nullable', 'string', 'max:100'],
             'billing_address.postal_code' => ['nullable', 'string', 'max:20'],
             'billing_address.phone' => ['nullable', ...$phone],
-        ])->validate();
-
-        $data['expected_total'] = (int) $data['expected_total'];
-        $data['items'] = array_map(
-            fn (array $i) => ['variant_id' => (int) $i['variant_id'], 'quantity' => (int) $i['quantity']],
-            $data['items'],
-        );
-
-        return $data;
+        ];
     }
 }

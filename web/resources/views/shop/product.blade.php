@@ -115,9 +115,9 @@
                         <p class="mt-1 text-neutral-700">Conditions à définir.</p>
                     </div>
                     <div class="hidden gap-2 lg:grid">
-                        <button disabled class="bouton-principal">Ajouter au panier</button>
+                        <button type="button" data-ajouter data-produit="{{ $product['slug'] }}" data-variante="{{ $selected['id'] }}" data-stock="{{ $selected['stock'] }}" @disabled($selected['stock'] === 0) class="bouton-principal">Ajouter au panier</button>
                         <button disabled class="bouton-secondaire">Discuter sur WhatsApp</button>
-                        <p class="text-center text-xs text-neutral-500">Bientôt disponibles</p>
+                        <p class="text-center text-xs text-neutral-500">WhatsApp : bientôt disponible</p>
                     </div>
                 </div>
             </aside>
@@ -177,10 +177,14 @@
     {{-- Barre fixe sur téléphone --}}
     <div class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-2 gap-3 border-t border-neutral-200 bg-white p-3 lg:hidden">
         <button disabled class="bouton-secondaire">WhatsApp (bientôt)</button>
-        <button disabled class="bouton-principal">Panier (bientôt)</button>
+        <button type="button" data-ajouter data-produit="{{ $product['slug'] }}" data-variante="{{ $selected['id'] }}" data-stock="{{ $selected['stock'] }}" @disabled($selected['stock'] === 0) class="bouton-principal">Ajouter au panier</button>
     </div>
 
-    <dialog data-quantites aria-label="Options et quantités" class="m-0 ml-auto h-full max-h-full w-full max-w-md p-0 backdrop:bg-black/40">
+    <div data-annonce role="status" class="fixed inset-x-4 bottom-24 z-30 mx-auto max-w-md rounded-xl bg-vert-fonce p-4 text-sm text-white shadow-xl lg:bottom-6" hidden>
+        <span data-annonce-texte></span> <a href="{{ route('cart') }}" class="ml-2 font-bold text-or underline">Voir le panier</a>
+    </div>
+
+    <dialog data-quantites data-produit="{{ $product['slug'] }}" aria-label="Options et quantités" class="m-0 ml-auto h-full max-h-full w-full max-w-md p-0 backdrop:bg-black/40">
         <div class="flex h-full flex-col">
             <div class="flex items-start justify-between gap-4 border-b border-neutral-200 p-4">
                 <h2 class="font-bold">Options et quantités</h2>
@@ -188,7 +192,7 @@
             </div>
             <ul class="flex-1 space-y-3 overflow-y-auto p-4">
                 @foreach ($product['variants'] as $variante)
-                    <li data-ligne data-prix="{{ $variante['price'] }}" data-gros="{{ $variante['wholesale'] }}" data-seuil="{{ $variante['min'] }}" data-stock="{{ $variante['stock'] }}" class="rounded-xl border border-neutral-200 p-3">
+                    <li data-ligne data-variante="{{ $variante['id'] }}" data-prix="{{ $variante['price'] }}" data-gros="{{ $variante['wholesale'] }}" data-seuil="{{ $variante['min'] }}" data-stock="{{ $variante['stock'] }}" class="rounded-xl border border-neutral-200 p-3">
                         <label class="flex items-center justify-between gap-3">
                             <span>
                                 <span class="block text-sm font-semibold">{{ $variante['label'] }}</span>
@@ -206,7 +210,7 @@
             <div class="border-t border-neutral-200 p-4">
                 <p class="flex justify-between text-sm"><span><span data-articles>0</span> article(s)</span> <strong data-total>0 FCFA</strong></p>
                 <p class="mt-1 text-xs text-neutral-500">Estimation. Le prix de gros se calcule séparément pour chaque variante.</p>
-                <button disabled class="bouton-principal mt-3 w-full">Ajouter au panier (bientôt)</button>
+                <button type="button" data-ajouter-selection disabled class="bouton-principal mt-3 w-full">Ajouter au panier</button>
             </div>
         </div>
     </dialog>

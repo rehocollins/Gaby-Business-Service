@@ -77,10 +77,15 @@ class PreviewShopTest extends TestCase
         $this->get('/produit/beurre-de-karite?v=1')->assertSee('Pas de prix de gros');
     }
 
-    public function test_ordering_stays_disabled_and_no_fake_reviews_are_shown(): void
+    public function test_no_fake_reviews_are_shown_and_a_sold_out_choice_cannot_be_added(): void
     {
-        $this->get('/produit/savon-karite')
-            ->assertSee('Aucun avis pour l’instant')
-            ->assertSee('<button disabled class="bouton-principal">Ajouter au panier</button>', false);
+        $this->get('/produit/savon-karite')->assertSee('Aucun avis pour l’instant');
+        // La variante 2 du savon est épuisée : les boutons d'ajout sont désactivés.
+        $html = $this->get('/produit/savon-karite?v=2')->getContent();
+        preg_match_all('/<button[^>]*data-ajouter [^>]*>/', $html, $buttons);
+        $this->assertCount(2, $buttons[0]);
+        foreach ($buttons[0] as $button) {
+            $this->assertStringContainsString(' disabled ', $button);
+        }
     }
 }

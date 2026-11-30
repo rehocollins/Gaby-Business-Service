@@ -26,7 +26,11 @@ Cœur des commandes. Il n'y a **pas encore d'écran**.
 
 ## Aperçu des écrans
 
-Accueil, catégories, recherche et fiche article sont visibles avec un **catalogue fictif** ([DemoCatalog](app/Preview/DemoCatalog.php)), sans base de données. Panier, commande, favoris, comparateur et WhatsApp sont désactivés. Ces pages répondent **404 hors développement**. Les écrans utilisent Blade et Tailwind CSS ; Livewire viendra avec les écrans interactifs.
+Accueil, catégories, recherche, fiche article, **panier** et **page de livraison** sont visibles avec un **catalogue, des zones et un point de retrait fictifs** ([DemoCatalog](app/Preview/DemoCatalog.php)), sans base de données. Favoris, comparateur, codes de réduction, compte et WhatsApp sont désactivés. Ces pages sont **introuvables hors développement**.
+
+- Le panier ne garde sur l'appareil que les articles et les quantités ; **les prix viennent du serveur**.
+- La page de livraison contrôle la saisie avec les mêmes règles que `CreateOrder`, puis montre le message WhatsApp. **Rien n'est enregistré ni envoyé.**
+- Les cases « sauvegarder » et « offres » sont affichées mais sans effet. L'acceptation des conditions n'est pas enregistrée : elles ne sont pas rédigées. Les écrans utilisent Blade et Tailwind CSS ; Livewire viendra avec les écrans interactifs.
 
 ```powershell
 npm install

@@ -73,6 +73,24 @@ final class DemoCatalog
         return collect(self::products())->firstWhere('slug', $slug);
     }
 
+    /** Zones FICTIVES : ni les vrais quartiers, ni les vrais tarifs. @return array<int, array<string, mixed>> */
+    public static function zones(): array
+    {
+        return [
+            1 => ['name' => 'Yaoundé — Zone A (exemple)', 'neighborhoods' => 'Quartier fictif A1, quartier fictif A2, quartier fictif A3', 'fee' => 1000, 'free_above' => 50000, 'delay' => '24 à 48 h'],
+            2 => ['name' => 'Yaoundé — Zone B (exemple)', 'neighborhoods' => 'Quartier fictif B1, quartier fictif B2', 'fee' => 1500, 'free_above' => null, 'delay' => '48 h'],
+            3 => ['name' => 'Yaoundé — Zone C (exemple)', 'neighborhoods' => 'Quartier fictif C1, quartier fictif C2, quartier fictif C3, quartier fictif C4', 'fee' => 2000, 'free_above' => null, 'delay' => '48 à 72 h'],
+        ];
+    }
+
+    /** Points de retrait FICTIFS. @return array<int, array<string, string>> */
+    public static function pickups(): array
+    {
+        return [
+            1 => ['name' => 'Boutique (exemple)', 'address' => 'Adresse fictive, avec un point de repère, Yaoundé', 'delay' => 'Prête en général sous 24 h'],
+        ];
+    }
+
     /** @return list<array<string, mixed>> la première catégorie d'un produit est la principale */
     public static function products(): array
     {
