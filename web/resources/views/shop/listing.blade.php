@@ -2,7 +2,13 @@
     <div class="conteneur">
         <x-fil-ariane :chemin="$path" :dernier="$node ? null : $title"/>
 
-        <h1 class="text-2xl font-bold">{{ $title }}</h1>
+        @if ($node && $node['image'])
+            <x-banniere :image="$node['image']" class="aspect-[2/1] md:aspect-[4/1]">
+                <h1 class="text-2xl font-bold md:text-3xl">{{ $title }}</h1>
+            </x-banniere>
+        @else
+            <h1 class="text-2xl font-bold">{{ $title }}</h1>
+        @endif
 
         @if ($node && $node['children'])
             <ul class="mt-3 flex flex-wrap gap-2" aria-label="Sous-catégories">

@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Staff;
 
 use App\Domain\Catalog\AdminCatalog;
+use App\Domain\Catalog\CatalogRefused;
+use App\Domain\Catalog\CategoryImage;
 use App\Domain\Catalog\ManageCategory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 
 class CategoryController extends StaffController
 {
@@ -45,6 +48,23 @@ class CategoryController extends StaffController
                 $this->parent($request->input('parent_id')), $this->integer($request->input('position')) ?? 0),
             'Catégorie enregistrée.',
         );
+    }
+
+    public function image(Request $request, int $category, CategoryImage $images): RedirectResponse
+    {
+        $file = $request->file('image');
+
+        return $this->attempt(
+            fn () => $file instanceof UploadedFile
+                ? $images->set($request->user()->id, $category, $file)
+                : throw new CatalogRefused('Choisissez une image.', 'image'),
+            'Image de la catégorie enregistrée.',
+        );
+    }
+
+    public function removeImage(Request $request, int $category, CategoryImage $images): RedirectResponse
+    {
+        return $this->attempt(fn () => $images->remove($request->user()->id, $category), 'Image retirée.');
     }
 
     public function destroy(Request $request, int $category): RedirectResponse

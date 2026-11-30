@@ -9,18 +9,41 @@
 
         <section class="mt-10" aria-labelledby="rayons">
             <h2 id="rayons" class="text-xl font-bold">Nos catégories</h2>
-            <ul class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-                @foreach ($categories as $categorie)
-                    <li>
-                        <a href="{{ route('category', $categorie['slug']) }}" class="block h-full rounded-xl bg-creme p-4 hover:ring-2 hover:ring-or">
-                            <span class="block font-semibold text-vert">{{ $categorie['name'] }}</span>
-                            <span class="mt-1 block text-xs text-neutral-600">
-                                {{ $categorie['children'] ? implode(' · ', array_column($categorie['children'], 'name')) : 'Tous les produits' }}
-                            </span>
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
+            @php
+                // Les catégories illustrées sortent en bannières ; les autres restent en petites cases.
+                [$illustrees, $simples] = collect($categories)->partition(fn ($c) => $c['image'] !== null);
+            @endphp
+            @if ($illustrees->isNotEmpty())
+                <ul class="mt-4 grid gap-3 {{ $illustrees->count() > 1 ? 'md:grid-cols-2' : '' }}">
+                    @foreach ($illustrees as $categorie)
+                        {{-- Une bannière seule sur sa ligne prend toute la largeur. --}}
+                        <li class="{{ $illustrees->count() > 1 && $illustrees->count() % 2 === 1 && $loop->first ? 'md:col-span-2' : '' }}">
+                            <a href="{{ route('category', $categorie['slug']) }}" class="block rounded-2xl hover:ring-4 hover:ring-or">
+                                <x-banniere :image="$categorie['image']" class="aspect-[2/1] {{ $illustrees->count() % 2 === 1 && $loop->first ? 'md:aspect-[4/1]' : 'md:aspect-[5/2]' }}">
+                                    <span class="block text-xl font-bold md:text-2xl">{{ $categorie['name'] }}</span>
+                                    <span class="mt-1 block text-sm text-white/90">
+                                        {{ $categorie['children'] ? implode(' · ', array_column($categorie['children'], 'name')) : 'Voir les produits' }}
+                                    </span>
+                                </x-banniere>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            @if ($simples->isNotEmpty())
+                <ul class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+                    @foreach ($simples as $categorie)
+                        <li>
+                            <a href="{{ route('category', $categorie['slug']) }}" class="block h-full rounded-xl bg-creme p-4 hover:ring-2 hover:ring-or">
+                                <span class="block font-semibold text-vert">{{ $categorie['name'] }}</span>
+                                <span class="mt-1 block text-xs text-neutral-600">
+                                    {{ $categorie['children'] ? implode(' · ', array_column($categorie['children'], 'name')) : 'Tous les produits' }}
+                                </span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
         </section>
 
         <section class="mt-10" aria-labelledby="selection">

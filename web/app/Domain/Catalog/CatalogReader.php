@@ -24,7 +24,7 @@ final class CatalogReader
      */
     public function categoryTree(): array
     {
-        $all = DB::table('categories')->orderBy('position')->orderBy('name')->get(['id', 'parent_id', 'slug', 'name'])->keyBy('id');
+        $all = DB::table('categories')->orderBy('position')->orderBy('name')->get(['id', 'parent_id', 'slug', 'name', 'image_path'])->keyBy('id');
         $used = DB::table('category_product')
             ->whereIn('product_id', $this->visibleProducts()->select('products.id'))
             ->distinct()->pluck('category_id');
@@ -41,6 +41,7 @@ final class CatalogReader
         $build = function (int $parent) use (&$build, $children): array {
             return $children->get($parent, collect())->map(fn ($c) => [
                 'id' => (int) $c->id, 'slug' => $c->slug, 'name' => $c->name, 'children' => $build((int) $c->id),
+                'image' => $c->image_path === null ? null : ProductPhotos::urls($c->image_path),
             ])->values()->all();
         };
 

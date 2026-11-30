@@ -66,7 +66,7 @@ final class ManageCategory
      */
     public function delete(int $actorId, int $id, ?int $productsTo, ?int $childrenTo): void
     {
-        $this->transaction($actorId, function (CategoryTree $tree) use ($actorId, $id, $productsTo, $childrenTo) {
+        $image = $this->transaction($actorId, function (CategoryTree $tree) use ($actorId, $id, $productsTo, $childrenTo) {
             $category = $this->existing($tree, $id);
             $branch = $tree->branch($id);
             $children = $tree->childrenOf($id);
@@ -113,7 +113,11 @@ final class ManageCategory
                 ['name' => $category->name, 'parent_id' => $category->parent_id],
                 ['products_moved_to' => $products === [] ? null : $productsTo, 'products' => $products,
                     'children_moved_to' => $children === [] ? null : $childrenTo, 'children' => $children]);
+
+            return $category->image_path;
         });
+        // Les fichiers ne sont effacés qu'une fois la suppression validée.
+        app(CategoryImage::class)->delete($image);
     }
 
     private function transaction(int $actorId, callable $action): mixed

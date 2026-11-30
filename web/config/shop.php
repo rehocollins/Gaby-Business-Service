@@ -14,6 +14,9 @@ return [
         'quality' => 82,
     ],
 
+    // Images des catégories (bannières) : mêmes contrôles que les photos, en plus larges.
+    'category_images' => ['large' => 1600, 'thumb' => 800],
+
     // Connexion (valeurs provisoires, à valider).
     'login_max_age_seconds' => 300,   // le jeton doit venir d'une connexion récente
     'sessions' => [

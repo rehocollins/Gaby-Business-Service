@@ -65,6 +65,8 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
             Route::get('/categories/{category}', 'edit')->name('staff.category');
             Route::put('/categories/{category}', 'update')->name('staff.category.update');
             Route::delete('/categories/{category}', 'destroy')->name('staff.category.destroy');
+            Route::post('/categories/{category}/image', 'image')->name('staff.category.image');
+            Route::delete('/categories/{category}/image', 'removeImage')->name('staff.category.image.destroy');
         });
         Route::controller(ProductController::class)->group(function () {
             Route::get('/produits', 'index')->name('staff.products');

@@ -115,6 +115,7 @@ Après la connexion de l'équipe, introuvable hors développement pour le moment
 | `/equipe/stock` | Propriétaire, gérant ; préparateur en lecture | Quantités, stocks bas, entrées, retraits, corrections et historique |
 
 - **Photos :** 8 au plus par produit, en JPEG, PNG ou WebP, 10 Mo chacune au plus ; la première est la principale. Elles sont réécrites en WebP, sans leurs informations cachées ([installation](../docs/installation.md#photos-des-produits)). Une photo reste visible par qui connaît son adresse, même pour un produit non publié.
+- **Images des catégories :** une par catégorie, ajoutée sur la page de la catégorie. Elle sort en **bannière** sur l'accueil et en haut de la page de la catégorie ; sans image, la catégorie garde une simple case. Mêmes contrôles que les photos (réécriture en 1600 et 800 pixels au plus). Image conseillée **en largeur** (environ 1600 × 600), sujet au centre : les bords sont rognés selon l'écran. Seules les catégories ayant un produit publié apparaissent.
 - Un nouveau produit est **non publié**, avec un stock à 0. Ses variantes sont toutes les combinaisons de ses choix (3 choix et 100 variantes au plus), au même prix de départ.
 - Le **stock** ne change que par un mouvement. Un même formulaire n'est appliqué qu'une fois ; une correction après comptage est refusée si le stock a changé entre-temps.
 - Les droits sont vérifiés à l'entrée de chaque écran, puis **de nouveau par chaque service**, au moment d'écrire.

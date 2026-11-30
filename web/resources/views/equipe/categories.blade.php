@@ -5,9 +5,14 @@
             @php $lignes = $tree->flat(); @endphp
             @forelse ($lignes as $ligne)
                 <div class="flex items-center justify-between gap-3 border-b border-neutral-100 py-2 text-sm" style="padding-left: {{ ($ligne['level'] - 1) * 1.25 }}rem">
+                    <span class="flex min-w-0 items-center gap-2">
+                        @if ($image = $tree->get($ligne['id'])->image_path)
+                            <img src="{{ \App\Domain\Catalog\ProductPhotos::urls($image)['thumb'] }}" alt="" loading="lazy" class="h-8 w-14 shrink-0 rounded object-cover">
+                        @endif
                     <span>
                         <span class="{{ $ligne['level'] === 1 ? 'font-semibold' : '' }}">{{ $ligne['name'] }}</span>
                         <span class="text-neutral-500">· {{ $counts[$ligne['id']] ?? 0 }} produit(s) placé(s) ici</span>
+                    </span>
                     </span>
                     <a href="{{ route('staff.category', $ligne['id']) }}" class="shrink-0 font-semibold text-vert underline">Modifier<span class="sr-only"> {{ $ligne['name'] }}</span></a>
                 </div>

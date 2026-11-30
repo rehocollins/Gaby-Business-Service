@@ -36,6 +36,27 @@
         <button class="bouton-principal">Enregistrer</button>
     </form>
 
+    <section class="bloc mt-6 max-w-xl bg-white" aria-labelledby="titre-image">
+        <h2 id="titre-image" class="font-bold">Image de la catégorie</h2>
+        <p class="mt-1 text-sm text-neutral-600">Elle apparaît en bannière sur l’accueil et en haut de la page de la catégorie. La boutique ne montre que les catégories ayant au moins un produit publié.</p>
+        @if ($category->image_path)
+            <img src="{{ \App\Domain\Catalog\ProductPhotos::urls($category->image_path)['thumb'] }}" alt="Image actuelle de {{ $category->name }}" class="mt-3 aspect-[3/1] w-full rounded-xl bg-neutral-100 object-cover">
+            <form method="post" action="{{ route('staff.category.image.destroy', $id) }}" class="mt-2">
+                @csrf
+                @method('DELETE')
+                <button class="text-sm text-epice underline">Retirer l’image</button>
+            </form>
+        @endif
+        <form method="post" action="{{ route('staff.category.image', $id) }}" enctype="multipart/form-data" class="mt-3">
+            @csrf
+            <label class="block text-sm font-semibold">{{ $category->image_path ? 'Remplacer l’image' : 'Ajouter une image' }}
+                <input type="file" name="image" required accept="image/jpeg,image/png,image/webp" class="saisie">
+            </label>
+            <button class="bouton-principal mt-3">Envoyer l’image</button>
+        </form>
+        <p class="mt-2 text-xs text-neutral-600">Choisissez de préférence une image <strong>en largeur</strong> (par exemple 1600 × 600), avec le sujet au centre : les bords sont rognés selon l’écran. Le nom de la catégorie est écrit par-dessus, en bas à gauche. JPEG, PNG ou WebP, 10 Mo au plus. N’envoyez que des images dont vous détenez les droits.</p>
+    </section>
+
     <form method="post" action="{{ route('staff.category.destroy', $id) }}" class="bloc mt-6 max-w-xl space-y-3 border-epice bg-white">
         @csrf
         @method('DELETE')
