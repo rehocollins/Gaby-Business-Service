@@ -1,0 +1,44 @@
+<x-mise-en-page>
+    <div class="conteneur">
+        <section class="mt-4 overflow-hidden rounded-2xl bg-vert px-6 py-10 text-white md:px-12 md:py-14">
+            <p class="text-sm font-semibold text-or">Supermarché · Gros et détail · Gaby Spices</p>
+            <h1 class="mt-2 max-w-xl text-3xl font-bold leading-tight md:text-4xl">Vos achats, notre expertise.</h1>
+            <p class="mt-3 max-w-lg text-white/85">De bons produits, des prix compétitifs et un service sérieux, avec livraison à Yaoundé.</p>
+            <a href="{{ route('search') }}" class="bouton-principal mt-6">Voir les produits</a>
+        </section>
+
+        <section class="mt-10" aria-labelledby="rayons">
+            <h2 id="rayons" class="text-xl font-bold">Nos catégories</h2>
+            <ul class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+                @foreach (App\Preview\DemoCatalog::categoryTree() as $categorie)
+                    <li>
+                        <a href="{{ route('category', $categorie['slug']) }}" class="block h-full rounded-xl bg-creme p-4 hover:ring-2 hover:ring-or">
+                            <span class="block font-semibold text-vert">{{ $categorie['name'] }}</span>
+                            <span class="mt-1 block text-xs text-neutral-600">
+                                {{ $categorie['children'] ? implode(' · ', array_column($categorie['children'], 'name')) : 'Tous les produits' }}
+                            </span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+
+        <section class="mt-10" aria-labelledby="selection">
+            <h2 id="selection" class="text-xl font-bold">Notre sélection</h2>
+            <div class="defile mt-4">
+                @foreach ($selection as $produit)
+                    <x-carte-produit :produit="$produit" class="w-44 shrink-0 snap-start md:w-52"/>
+                @endforeach
+            </div>
+        </section>
+
+        <section class="mt-8" aria-labelledby="tous">
+            <h2 id="tous" class="text-xl font-bold">Tous les produits</h2>
+            <div class="mt-4 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-5">
+                @foreach ($products as $produit)
+                    <x-carte-produit :produit="$produit"/>
+                @endforeach
+            </div>
+        </section>
+    </div>
+</x-mise-en-page>

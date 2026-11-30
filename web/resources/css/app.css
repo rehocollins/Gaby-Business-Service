@@ -4,6 +4,50 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+
+    /* Identité visuelle Gaby */
+    --color-vert: #174a2f;
+    --color-vert-fonce: #103621;
+    --color-or: #e8a317;
+    --color-creme: #fff8ec;
+    --color-epice: #7a2416;
+}
+
+@layer base {
+    body {
+        @apply bg-white font-sans text-neutral-900 antialiased;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-or;
+    }
+}
+
+@layer components {
+    .conteneur {
+        @apply mx-auto w-full max-w-7xl px-4;
+    }
+
+    .bouton-principal {
+        @apply inline-flex items-center justify-center rounded-full bg-or px-5 py-3 text-sm font-bold text-vert-fonce;
+    }
+
+    .bouton-secondaire {
+        @apply inline-flex items-center justify-center rounded-full border border-vert px-5 py-3 text-sm font-semibold text-vert;
+    }
+
+    /* Fonctions pas encore disponibles dans l'aperçu */
+    .bouton-principal:disabled,
+    .bouton-secondaire:disabled {
+        @apply cursor-not-allowed opacity-50;
+    }
+
+    .pastille {
+        @apply inline-block rounded-lg border border-neutral-300 px-3 py-2 text-sm;
+    }
+
+    .defile {
+        @apply flex snap-x gap-4 overflow-x-auto pb-3;
+    }
 }

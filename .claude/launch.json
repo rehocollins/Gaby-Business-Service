@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "gaby-web",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$php = (Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\\WinGet\\Packages') -Directory -Filter 'PHP.PHP.NTS.8.5*' | Select-Object -First 1).FullName + '\\php.exe'; $env:SESSION_DRIVER = 'file'; $env:CACHE_STORE = 'array'; Set-Location web\\public; & $php -S 127.0.0.1:8000 ..\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\resources\\server.php"
+      ],
+      "port": 8000
+    }
+  ]
+}

@@ -24,6 +24,17 @@ Cœur des commandes. Il n'y a **pas encore d'écran**.
 - `RecordPayment` **ne déplace aucun argent** : il enregistre ce que l'équipe déclare avoir reçu ou rendu. La réception réelle se vérifie sur le compte ou en main propre.
 - L'expiration n'a lieu en production que si la tâche cron `schedule:run` est installée ([guide](../docs/installation.md#tâches-de-fond)). En local : `php artisan orders:expire`.
 
+## Aperçu des écrans
+
+Accueil, catégories, recherche et fiche article sont visibles avec un **catalogue fictif** ([DemoCatalog](app/Preview/DemoCatalog.php)), sans base de données. Panier, commande, favoris, comparateur et WhatsApp sont désactivés. Ces pages répondent **404 hors développement**. Les écrans utilisent Blade et Tailwind CSS ; Livewire viendra avec les écrans interactifs.
+
+```powershell
+npm install
+npm run build
+```
+
+Dans l'application Claude, la configuration `gaby-web` de `.claude/launch.json` lance l'aperçu sur http://127.0.0.1:8000. Autrement : `php artisan serve`, avec `SESSION_DRIVER=file` et `CACHE_STORE=array` tant qu'aucune base n'est configurée.
+
 ## Préparer
 
 1. PHP 8.3+ avec `pdo_mysql` et `sodium`, Composer, MySQL.
