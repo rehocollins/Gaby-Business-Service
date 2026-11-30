@@ -4,18 +4,18 @@
 
 ## État
 
-Cœur des commandes. Il n'y a **pas encore d'écran**.
+Cœur des commandes et des paiements, et **aperçu** de la boutique lisant la base.
 
 | Fait et testé | Pas encore fait |
 | --- | --- |
-| Tables : comptes, catégories, produits, variantes, zones, points de retrait, commandes, historique, paiements, mouvements de stock | Paniers, codes de réduction, lots, retours, avis et autres tables |
+| Tables : comptes, catégories, produits, options, caractéristiques, variantes, zones, points de retrait, commandes, historique, paiements, mouvements de stock | Paniers enregistrés, photos, codes de réduction, lots, retours, avis et autres tables |
 | Calcul du prix de détail, de gros et des frais de livraison | Connexion Firebase dans l'application |
 | `CreateOrder` : validation, verrous, doublons, limite, stock | Modification d'une commande |
 | `UpdateOrderStatus` et droits par rôle ; `AssignCourier` | Date prévue, tentatives de livraison, encaissements des livreurs |
 | `CancelOrder` : annulation et remise en stock une seule fois | Frais retenus à l'annulation (conditions de vente non publiées) |
 | `orders:expire` : expiration après 48 h, planifiée toutes les 15 minutes | Alertes, rappel avant expiration, messages au client |
 | `RecordPayment` et `Balance` : encaissements, remboursements et soldes | Report entre commandes, reçus, déclarations des livreurs, modèle de retour |
-| Refus de démarrer en production avec une variable d'émulateur | Écrans de la boutique et de l'administration |
+| Refus de démarrer en production avec une variable d'émulateur | Commande réelle depuis la boutique, et écrans d'administration |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
 
 - `CreateOrder` suppose que l'appelant a **déjà vérifié la session et la connexion Google**.
@@ -26,11 +26,20 @@ Cœur des commandes. Il n'y a **pas encore d'écran**.
 
 ## Aperçu des écrans
 
-Accueil, catégories, recherche, fiche article, **panier** et **page de livraison** sont visibles avec un **catalogue, des zones et un point de retrait fictifs** ([DemoCatalog](app/Preview/DemoCatalog.php)), sans base de données. Favoris, comparateur, codes de réduction, compte et WhatsApp sont désactivés. Ces pages sont **introuvables hors développement**.
+Accueil, catégories, recherche, fiche article, panier et page de livraison **lisent la base de données** : un changement apparaît au rechargement de la page. Les produits, zones et point de retrait fournis sont des **données d'essai inventées** ([DemoCatalogSeeder](database/seeders/DemoCatalogSeeder.php)). Les images sont neutres. Ces pages sont **introuvables hors développement**.
 
-- Le panier ne garde sur l'appareil que les articles et les quantités ; **les prix viennent du serveur**.
-- La page de livraison contrôle la saisie avec les mêmes règles que `CreateOrder`, puis montre le message WhatsApp. **Rien n'est enregistré ni envoyé.**
-- Les cases « sauvegarder » et « offres » sont affichées mais sans effet. L'acceptation des conditions n'est pas enregistrée : elles ne sont pas rédigées. Les écrans utilisent Blade et Tailwind CSS ; Livewire viendra avec les écrans interactifs.
+```powershell
+php artisan migrate
+php artisan db:seed --class=DemoCatalogSeeder
+```
+
+Le chargement est refusé hors développement, ou si le catalogue, les zones ou les points de retrait contiennent déjà des données.
+
+- [CatalogReader](app/Domain/Catalog/CatalogReader.php) ne montre que les produits publiés, non supprimés, ayant une variante active ; une branche de catégories sans produit visible est masquée. Recherche, filtres, tri et pagination sont faits par MySQL, sans cache pour le moment.
+- Le panier ne garde sur l'appareil que les articles et les quantités ; [CartQuote](app/Domain/Cart/CartQuote.php) calcule avec les prix et le stock actuels, sans rien réserver.
+- La page de livraison contrôle la saisie avec les mêmes règles que `CreateOrder`, puis montre le message WhatsApp. **Aucune commande n'est créée ni envoyée.**
+- Favoris, comparateur, codes de réduction, compte et WhatsApp sont désactivés. Les cases « sauvegarder » et « offres » sont sans effet.
+- Il n'y a **pas encore d'administration** pour saisir le catalogue, ni de gestion des photos.
 
 ```powershell
 npm install

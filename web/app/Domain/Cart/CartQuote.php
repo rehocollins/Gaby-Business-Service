@@ -1,20 +1,26 @@
 <?php
 
-namespace App\Preview;
+namespace App\Domain\Cart;
 
+use App\Domain\Catalog\CatalogReader;
 use App\Domain\Pricing\PriceCalculator;
+use App\Support\Money;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Devis d'un panier d'aperçu. Comme dans la vraie commande, le serveur fixe les
- * prix : le navigateur n'envoie que des articles et des quantités.
+ * Devis d'un panier à partir des prix et du stock ACTUELS de la base. Le
+ * navigateur n'envoie que des articles et des quantités. Rien n'est réservé :
+ * CreateOrder revérifie tout au moment de commander.
  */
-final class DemoQuote
+final class CartQuote
 {
+    public function __construct(private CatalogReader $catalog) {}
+
     /**
-     * @param  list<array{p: string, v: int, q: int}>  $items
+     * @param  list<array{p: string, v: int, q: int}>  $items  slug du produit, identifiant de variante, quantité
      * @return array<string, mixed>
      */
-    public static function for(array $items, ?string $mode = null, ?int $zoneId = null, ?int $pickupId = null): array
+    public function for(array $items, ?string $mode = null, ?int $zoneId = null, ?int $pickupId = null): array
     {
         // Deux entrées identiques sont additionnées avant tout calcul.
         $wanted = [];
@@ -23,16 +29,24 @@ final class DemoQuote
             $wanted[$key] = ['p' => $item['p'], 'v' => (int) $item['v'], 'q' => ($wanted[$key]['q'] ?? 0) + (int) $item['q']];
         }
 
+        $products = [];
+        foreach (array_unique(array_column($wanted, 'p')) as $slug) {
+            $products[$slug] = $this->catalog->find($slug);
+        }
+
         $lines = [];
         $subtotal = $savings = $count = 0;
         $valid = $wanted !== [];
 
         foreach ($wanted as $item) {
-            $product = DemoCatalog::find($item['p']);
+            $product = $products[$item['p']];
             $variant = $product ? collect($product['variants'])->firstWhere('id', $item['v']) : null;
 
             if (! $variant) {
-                $lines[] = ['p' => $item['p'], 'v' => $item['v'], 'q' => $item['q'], 'name' => 'Article indisponible', 'variant' => '', 'tint' => '#a3a3a3', 'url' => null, 'stock' => 0, 'problem' => 'Cet article n’est plus disponible. Retirez-le pour continuer.'];
+                $lines[] = [
+                    'p' => $item['p'], 'v' => $item['v'], 'q' => $item['q'], 'name' => 'Article indisponible', 'variant' => '',
+                    'tint' => '#a3a3a3', 'url' => null, 'stock' => 0, 'problem' => 'Cet article n’est plus disponible. Retirez-le pour continuer.',
+                ];
                 $valid = false;
 
                 continue;
@@ -71,16 +85,18 @@ final class DemoQuote
         }
 
         $fee = null;
+        $zone = null;
+        $pickup = null;
         $deliveryLabel = 'Choisissez une zone';
-        if ($mode === 'pickup' && isset(DemoCatalog::pickups()[$pickupId])) {
-            $fee = 0;
-            $deliveryLabel = 'Retrait en boutique : GRATUIT';
-        } elseif ($mode === 'pickup') {
-            $deliveryLabel = 'Choisissez un point de retrait';
-        } elseif ($mode === 'delivery' && isset(DemoCatalog::zones()[$zoneId])) {
-            $zone = DemoCatalog::zones()[$zoneId];
-            $fee = PriceCalculator::deliveryFee($zone['fee'], $zone['free_above'], $subtotal);
-            $deliveryLabel = $fee === 0 ? 'GRATUIT' : Money::fcfa($fee);
+        if ($mode === 'pickup') {
+            $pickup = $pickupId ? DB::table('pickup_locations')->where('id', $pickupId)->where('active', true)->first() : null;
+            [$fee, $deliveryLabel] = $pickup ? [0, 'Retrait en boutique : GRATUIT'] : [null, 'Choisissez un point de retrait'];
+        } elseif ($mode === 'delivery' && $zoneId) {
+            $zone = DB::table('delivery_zones')->where('id', $zoneId)->where('active', true)->first();
+            if ($zone) {
+                $fee = PriceCalculator::deliveryFee((int) $zone->fee, $zone->free_above === null ? null : (int) $zone->free_above, $subtotal);
+                $deliveryLabel = $fee === 0 ? 'GRATUIT' : Money::fcfa($fee);
+            }
         }
 
         return [
@@ -91,6 +107,8 @@ final class DemoQuote
             'savings' => $savings > 0 ? Money::fcfa($savings) : null,
             'delivery' => $deliveryLabel,
             'delivery_chosen' => $fee !== null,
+            'zone_name' => $zone?->name,
+            'pickup_name' => $pickup?->name,
             'total_amount' => $subtotal + ($fee ?? 0),
             'total' => Money::fcfa($subtotal + ($fee ?? 0)),
         ];

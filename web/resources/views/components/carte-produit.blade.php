@@ -1,7 +1,7 @@
 @props(['produit'])
 
 @php
-    use App\Preview\Money;
+    use App\Support\Money;
 
     $prix = array_column($produit['variants'], 'price');
     $gros = collect($produit['variants'])->filter(fn ($v) => $v['wholesale'] !== null);

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Preview;
+namespace App\Support;
 
 final class Money
 {

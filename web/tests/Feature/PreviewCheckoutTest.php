@@ -2,29 +2,41 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\UsesDemoCatalog;
 use Tests\TestCase;
 
 /**
- * Aperçu du panier et de la livraison. Poivre 100 g (variante 1) : 2 500 FCFA,
- * 2 000 dès 12 unités, 60 en stock. Zone 1 : 1 000 FCFA, gratuite dès 50 000.
+ * Aperçu du panier et de la livraison. Poivre 100 g : 2 500 FCFA, 2 000 dès
+ * 12 unités, 60 en stock. Zone A : 1 000 FCFA, gratuite dès 50 000.
  */
 class PreviewCheckoutTest extends TestCase
 {
-    private int $queries = 0;
+    use RefreshDatabase, UsesDemoCatalog;
+
+    /** @var list<string> */
+    private array $writes = [];
+
+    private bool $watching = false;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->withoutVite();
-        DB::listen(fn () => $this->queries++);
+        $this->seedDemoCatalog();
+        $this->watching = true;
+        DB::listen(function ($query) {
+            if ($this->watching && preg_match('/^\s*(insert|update|delete|replace)\b/i', $query->sql)) {
+                $this->writes[] = $query->sql;
+            }
+        });
     }
 
     protected function tearDown(): void
     {
-        // L'aperçu ne doit jamais lire ni écrire en base.
-        $this->assertSame(0, $this->queries);
+        $this->assertSame([], $this->writes, 'L\'aperçu ne doit rien écrire en base.');
         parent::tearDown();
     }
 
@@ -44,14 +56,14 @@ class PreviewCheckoutTest extends TestCase
     public function test_the_server_applies_wholesale_prices_and_ignores_prices_sent_by_the_browser(): void
     {
         $this->quote([$this->item(q: 11)])->assertJson(['valid' => true, 'total_amount' => 27500, 'savings' => null]);
-        $this->quote([['p' => 'poivre-de-penja', 'v' => 1, 'q' => 12, 'price' => 1, 'total' => 1]])
+        $this->quote([$this->item(q: 12) + ['price' => 1, 'total' => 1]])
             ->assertJson(['total_amount' => 24000, 'count' => 12]);
     }
 
     public function test_variants_do_not_add_up_for_wholesale_but_repeated_lines_do(): void
     {
         // 6 + 6 unités de variantes différentes : pas de prix de gros sur la première (seuil 12).
-        $this->quote([$this->item(v: 1, q: 6), $this->item(v: 2, q: 5)])->assertJson(['total_amount' => 15000 + 27500]);
+        $this->quote([$this->item(q: 6), $this->item('250 g', 5)])->assertJson(['total_amount' => 15000 + 27500]);
         $this->quote([$this->item(q: 6), $this->item(q: 6)])->assertJson(['total_amount' => 24000]);
     }
 
@@ -60,17 +72,17 @@ class PreviewCheckoutTest extends TestCase
         $one = [$this->item(q: 1)];
 
         $this->quote($one)->assertJson(['delivery_chosen' => false, 'delivery' => 'Choisissez une zone', 'total_amount' => 2500]);
-        $this->quote($one, ['fulfillment_method' => 'delivery', 'delivery_zone_id' => 1])->assertJson(['total_amount' => 3500]);
-        $this->quote([$this->item(q: 25)], ['fulfillment_method' => 'delivery', 'delivery_zone_id' => 1])
+        $this->quote($one, ['fulfillment_method' => 'delivery', 'delivery_zone_id' => $this->zoneId('A')])->assertJson(['total_amount' => 3500]);
+        $this->quote([$this->item(q: 25)], ['fulfillment_method' => 'delivery', 'delivery_zone_id' => $this->zoneId('A')])
             ->assertJson(['delivery' => 'GRATUIT', 'total_amount' => 50000]);
-        $this->quote($one, ['fulfillment_method' => 'pickup', 'pickup_location_id' => 1])
+        $this->quote($one, ['fulfillment_method' => 'pickup', 'pickup_location_id' => $this->pickupId()])
             ->assertJson(['delivery_chosen' => true, 'total_amount' => 2500]);
         $this->quote($one, ['fulfillment_method' => 'delivery', 'delivery_zone_id' => 99])->assertJson(['delivery_chosen' => false]);
     }
 
     public function test_problem_lines_are_reported_and_never_silently_changed(): void
     {
-        $response = $this->quote([$this->item(q: 61), $this->item(v: 3, q: 1), ['p' => 'inconnu', 'v' => 1, 'q' => 1]]);
+        $response = $this->quote([$this->item(q: 61), $this->item('500 g'), ['p' => 'inconnu', 'v' => 1, 'q' => 1]]);
 
         $response->assertJson(['valid' => false, 'total_amount' => 0]);
         $this->assertSame([61, 1, 1], array_column($response->json('lines'), 'q'));
@@ -103,7 +115,7 @@ class PreviewCheckoutTest extends TestCase
     public function test_pickup_needs_no_address(): void
     {
         $input = array_merge($this->order(), [
-            'fulfillment_method' => 'pickup', 'pickup_location_id' => 1, 'expected_total' => 24000,
+            'fulfillment_method' => 'pickup', 'pickup_location_id' => $this->pickupId(), 'expected_total' => 24000,
             'city' => null, 'neighborhood' => null, 'landmark' => null, 'delivery_zone_id' => null,
         ]);
 
@@ -156,10 +168,51 @@ class PreviewCheckoutTest extends TestCase
         $this->postJson('/commande/apercu', $this->order())->assertNotFound();
     }
 
-    /** @return array{p: string, v: int, q: int} */
-    private function item(int $v = 1, int $q = 1): array
+    public function test_the_quote_follows_the_current_database_values(): void
     {
-        return ['p' => 'poivre-de-penja', 'v' => $v, 'q' => $q];
+        $item = $this->item(q: 2);
+        $choice = ['fulfillment_method' => 'delivery', 'delivery_zone_id' => $this->zoneId('B')];
+        $this->quote([$item], $choice)->assertJson(['total_amount' => 6500]);
+
+        $this->watching = false;                       // modifications faites par « l'administration »
+        DB::table('product_variants')->where('id', $item['v'])->update(['price' => 3000, 'stock' => 1]);
+        DB::table('delivery_zones')->where('id', $this->zoneId('B'))->update(['fee' => 1800]);
+        $this->watching = true;
+
+        $response = $this->quote([$item], $choice);
+        $response->assertJson(['valid' => false]);
+        $this->assertStringContainsString('Seulement 1', $response->json('lines.0.problem'));
+        $this->quote([$this->item(q: 1)], $choice)->assertJson(['valid' => true, 'total_amount' => 4800]);
+    }
+
+    public function test_withdrawn_products_zones_and_pickups_are_refused(): void
+    {
+        $order = $this->order();
+        $this->watching = false;
+        DB::table('delivery_zones')->update(['active' => false]);
+        DB::table('pickup_locations')->update(['active' => false]);
+        $this->watching = true;
+
+        $this->postJson('/commande/apercu', $order)->assertStatus(422)->assertJsonValidationErrors(['delivery_zone_id']);
+        $this->get('/commande')->assertSee('Aucune zone de livraison')->assertDontSee('Retrait en boutique');
+
+        $this->watching = false;
+        DB::table('products')->where('slug', 'poivre-de-penja')->update(['published' => false]);
+        $this->watching = true;
+        $this->quote($order['items'])->assertJson(['valid' => false, 'total_amount' => 0])
+            ->assertJsonPath('lines.0.name', 'Article indisponible');
+    }
+
+    public function test_a_variant_cannot_be_claimed_under_another_product(): void
+    {
+        $this->quote([['p' => 'poivre-de-penja', 'v' => $this->variantId('djansang', 'Standard'), 'q' => 1]])
+            ->assertJson(['valid' => false, 'total_amount' => 0]);
+    }
+
+    /** @return array{p: string, v: int, q: int} */
+    private function item(string $label = '100 g', int $q = 1): array
+    {
+        return ['p' => 'poivre-de-penja', 'v' => $this->variantId('poivre-de-penja', $label), 'q' => $q];
     }
 
     /**
@@ -175,7 +228,7 @@ class PreviewCheckoutTest extends TestCase
     private function order(): array
     {
         return [
-            'items' => [$this->item(q: 12)], 'fulfillment_method' => 'delivery', 'delivery_zone_id' => 1, 'expected_total' => 25000,
+            'items' => [$this->item(q: 12)], 'fulfillment_method' => 'delivery', 'delivery_zone_id' => $this->zoneId('A'), 'expected_total' => 25000,
             'contact' => 'essai@example.test', 'first_name' => 'Prénom', 'last_name' => 'Inventé',
             'whatsapp_phone' => '+000 000 000 000', 'secondary_phone' => '+000 000 001', 'city' => 'Yaoundé',
             'neighborhood' => 'Quartier inventé', 'landmark' => 'Repère inventé', 'payment_choice' => 'on_delivery',

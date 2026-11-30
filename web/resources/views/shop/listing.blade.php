@@ -35,13 +35,24 @@
             </aside>
 
             <section class="mt-5 min-w-0 flex-1 lg:mt-0">
-                <p class="text-sm text-neutral-600">{{ count($products) }} produit{{ count($products) > 1 ? 's' : '' }}</p>
-                @if ($products)
+                <p class="text-sm text-neutral-600">{{ $products->total() }} produit{{ $products->total() > 1 ? 's' : '' }}</p>
+                @if ($products->isNotEmpty())
                     <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4">
                         @foreach ($products as $produit)
                             <x-carte-produit :produit="$produit"/>
                         @endforeach
                     </div>
+                    @if ($products->hasPages())
+                        <nav class="mt-8 flex items-center justify-between gap-4 text-sm" aria-label="Pages">
+                            @if ($products->previousPageUrl())
+                                <a href="{{ $products->previousPageUrl() }}" rel="prev" class="bouton-secondaire">← Précédent</a>
+                            @else <span></span> @endif
+                            <span>Page {{ $products->currentPage() }} sur {{ $products->lastPage() }}</span>
+                            @if ($products->nextPageUrl())
+                                <a href="{{ $products->nextPageUrl() }}" rel="next" class="bouton-secondaire">Suivant →</a>
+                            @else <span></span> @endif
+                        </nav>
+                    @endif
                 @else
                     <div class="mt-3 rounded-xl border border-dashed border-neutral-300 p-8 text-center">
                         <p class="font-semibold">Aucun produit trouvé.</p>

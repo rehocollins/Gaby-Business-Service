@@ -1,4 +1,4 @@
-@php use App\Preview\Money; @endphp
+@php use App\Support\Money; @endphp
 
 <x-mise-en-page titre="Livraison et validation">
     <div class="conteneur" data-page-commande data-devis="{{ route('cart.quote', [], false) }}" data-envoi="{{ route('checkout.preview', [], false) }}">
@@ -41,7 +41,7 @@
                     <h2 class="text-lg font-bold">Mode de réception</h2>
                     <div class="mt-3 grid grid-cols-2 gap-3">
                         @foreach (['delivery' => 'Livraison à domicile', 'pickup' => 'Retrait en boutique'] as $value => $label)
-                            @continue($value === 'pickup' && ! $pickups)
+                            @continue($value === 'pickup' && $pickups->isEmpty())
                             <label class="cursor-pointer rounded-xl border-2 border-neutral-200 p-4 text-center text-sm font-semibold has-checked:border-vert has-checked:bg-creme">
                                 <input type="radio" name="fulfillment_method" value="{{ $value }}" @checked($value === 'delivery') class="sr-only"> {{ $label }}
                             </label>
@@ -68,38 +68,40 @@
 
                 <section data-mode="delivery">
                     <h2 class="text-lg font-bold">Zone de livraison</h2>
-                    <p class="mt-1 text-sm text-neutral-600">La livraison est assurée à Yaoundé uniquement. Zones, tarifs et délais ci-dessous fictifs ; délais indicatifs.</p>
+                    <p class="mt-1 text-sm text-neutral-600">La livraison est assurée à Yaoundé uniquement. Les zones, tarifs et délais sont des données d’essai ; les délais sont indicatifs.</p>
                     <fieldset class="mt-3 space-y-2">
                         <legend class="sr-only">Choisissez une zone</legend>
-                        @foreach ($zones as $id => $zone)
+                        @forelse ($zones as $zone)
                             <label class="flex cursor-pointer gap-3 rounded-xl border-2 border-neutral-200 p-3 has-checked:border-vert has-checked:bg-creme">
-                                <input type="radio" name="delivery_zone_id" value="{{ $id }}" class="mt-1 size-4 accent-vert">
+                                <input type="radio" name="delivery_zone_id" value="{{ $zone->id }}" class="mt-1 size-4 accent-vert">
                                 <span class="min-w-0 flex-1 text-sm">
-                                    <span class="block font-semibold">{{ $zone['name'] }}</span>
-                                    <span class="block text-xs text-neutral-600">{{ $zone['neighborhoods'] }}</span>
-                                    <span class="block text-xs text-neutral-600">Délai annoncé : {{ $zone['delay'] }}</span>
-                                    @if ($zone['free_above'])<span class="block text-xs text-vert">Gratuite dès {{ Money::fcfa($zone['free_above']) }} d’achat</span>@endif
+                                    <span class="block font-semibold">{{ $zone->name }}</span>
+                                    <span class="block text-xs text-neutral-600">{{ $zone->neighborhoods }}</span>
+                                    @if ($zone->delay_text)<span class="block text-xs text-neutral-600">Délai annoncé : {{ $zone->delay_text }}</span>@endif
+                                    @if ($zone->free_above !== null)<span class="block text-xs text-vert">Gratuite dès {{ Money::fcfa($zone->free_above) }} d’achat</span>@endif
                                 </span>
-                                <span class="shrink-0 text-sm font-bold">{{ Money::fcfa($zone['fee']) }}</span>
+                                <span class="shrink-0 text-sm font-bold">{{ Money::fcfa($zone->fee) }}</span>
                             </label>
-                        @endforeach
+                        @empty
+                            <p class="text-sm font-semibold text-epice">Aucune zone de livraison n’est disponible pour le moment.</p>
+                        @endforelse
                     </fieldset>
                     <p data-erreur-de="delivery_zone_id" class="mt-1 text-xs font-semibold text-epice" hidden></p>
                     <p class="mt-2 text-xs text-neutral-600">Votre quartier n’apparaît pas ? Le contact WhatsApp sera ajouté ici.</p>
                 </section>
 
-                @if ($pickups)
+                @if ($pickups->isNotEmpty())
                     <section data-mode="pickup" hidden>
                         <h2 class="text-lg font-bold">Point de retrait</h2>
                         <fieldset class="mt-3 space-y-2">
                             <legend class="sr-only">Choisissez un point de retrait</legend>
-                            @foreach ($pickups as $id => $point)
+                            @foreach ($pickups as $point)
                                 <label class="flex cursor-pointer gap-3 rounded-xl border-2 border-neutral-200 p-3 has-checked:border-vert has-checked:bg-creme">
-                                    <input type="radio" name="pickup_location_id" value="{{ $id }}" @checked($loop->first) class="mt-1 size-4 accent-vert">
+                                    <input type="radio" name="pickup_location_id" value="{{ $point->id }}" @checked($loop->first) class="mt-1 size-4 accent-vert">
                                     <span class="min-w-0 flex-1 text-sm">
-                                        <span class="block font-semibold">{{ $point['name'] }}</span>
-                                        <span class="block text-xs text-neutral-600">{{ $point['address'] }}</span>
-                                        <span class="block text-xs text-neutral-600">{{ $point['delay'] }}</span>
+                                        <span class="block font-semibold">{{ $point->name }}</span>
+                                        <span class="block text-xs text-neutral-600">{{ $point->address }}</span>
+                                        <span class="block text-xs text-neutral-600">{{ $point->preparation_delay }}</span>
                                     </span>
                                     <span class="shrink-0 text-sm font-bold">GRATUIT</span>
                                 </label>

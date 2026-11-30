@@ -1,6 +1,6 @@
 @props(['titre' => null, 'recherche' => ''])
 
-@php $arbre = App\Preview\DemoCatalog::categoryTree(); @endphp
+@php $arbre = app(App\Domain\Catalog\CatalogReader::class)->categoryTree(); @endphp
 
 <!DOCTYPE html>
 <html lang="fr">
@@ -15,7 +15,7 @@
 </head>
 <body>
     <p class="bg-epice px-4 py-2 text-center text-xs font-semibold text-white">
-        APERÇU : données et images fictives. Aucune commande n’est enregistrée ; ne saisissez pas de vraies informations personnelles.
+        APERÇU : données d’essai et images fictives. Aucune commande n’est enregistrée ; ne saisissez pas de vraies informations personnelles.
     </p>
 
     <header class="sticky top-0 z-20 border-b border-neutral-200 bg-white">

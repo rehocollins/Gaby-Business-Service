@@ -10,7 +10,7 @@
         <section class="mt-10" aria-labelledby="rayons">
             <h2 id="rayons" class="text-xl font-bold">Nos catégories</h2>
             <ul class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-                @foreach (App\Preview\DemoCatalog::categoryTree() as $categorie)
+                @foreach ($categories as $categorie)
                     <li>
                         <a href="{{ route('category', $categorie['slug']) }}" class="block h-full rounded-xl bg-creme p-4 hover:ring-2 hover:ring-or">
                             <span class="block font-semibold text-vert">{{ $categorie['name'] }}</span>

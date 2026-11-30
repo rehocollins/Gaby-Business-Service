@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Cart\CartQuote;
 use App\Domain\Orders\CreateOrder;
-use App\Preview\DemoCatalog;
-use App\Preview\DemoQuote;
-use App\Preview\Money;
+use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Validator;
  */
 class PreviewCheckoutController extends Controller
 {
+    public function __construct(private CartQuote $quotes) {}
+
     public function cart(): View
     {
         return view('shop.cart');
@@ -24,7 +26,9 @@ class PreviewCheckoutController extends Controller
 
     public function checkout(): View
     {
-        return view('shop.checkout', ['zones' => DemoCatalog::zones(), 'pickups' => DemoCatalog::pickups()]);
+        $active = fn (string $table) => DB::table($table)->where('active', true)->orderBy('position')->orderBy('id')->get();
+
+        return view('shop.checkout', ['zones' => $active('delivery_zones'), 'pickups' => $active('pickup_locations')]);
     }
 
     public function quote(Request $request): JsonResponse
@@ -35,7 +39,7 @@ class PreviewCheckoutController extends Controller
             'pickup_location_id' => ['nullable', 'integer'],
         ]);
 
-        return response()->json(DemoQuote::for(
+        return response()->json($this->quotes->for(
             $data['items'],
             $data['fulfillment_method'] ?? null,
             isset($data['delivery_zone_id']) ? (int) $data['delivery_zone_id'] : null,
@@ -54,7 +58,7 @@ class PreviewCheckoutController extends Controller
         $delivery = $data['fulfillment_method'] === 'delivery';
         $zoneId = $delivery ? (int) $data['delivery_zone_id'] : null;
         $pickupId = $delivery ? null : (int) $data['pickup_location_id'];
-        $quote = DemoQuote::for($data['items'], $data['fulfillment_method'], $zoneId, $pickupId);
+        $quote = $this->quotes->for($data['items'], $data['fulfillment_method'], $zoneId, $pickupId);
 
         if (! $quote['delivery_chosen']) {
             $field = $delivery ? 'delivery_zone_id' : 'pickup_location_id';
@@ -65,7 +69,7 @@ class PreviewCheckoutController extends Controller
             return response()->json(['errors' => ['items' => ['Le panier ou le total a changé. Vérifiez le récapitulatif.']]], 422);
         }
 
-        return response()->json(['message' => $this->whatsappMessage($data, $quote, $zoneId, $pickupId)]);
+        return response()->json(['message' => $this->whatsappMessage($data, $quote)]);
     }
 
     /** @return array<string, list<string>> */
@@ -83,17 +87,18 @@ class PreviewCheckoutController extends Controller
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $quote
      */
-    private function whatsappMessage(array $data, array $quote, ?int $zoneId, ?int $pickupId): string
+    private function whatsappMessage(array $data, array $quote): string
     {
         $lines = ['Bonjour, je souhaite commander chez Gaby Business & Services :'];
         foreach ($quote['lines'] as $line) {
             $lines[] = "- {$line['q']} × {$line['name']} {$line['variant']} ({$line['unit']}) = {$line['total']}";
         }
-        $lines[] = $zoneId !== null
-            ? 'Livraison à domicile ('.DemoCatalog::zones()[$zoneId]['name'].', '.$data['neighborhood'].') : '.$quote['delivery']
-            : 'Retrait en boutique : '.DemoCatalog::pickups()[$pickupId]['name'].' — gratuit';
+        $delivery = $data['fulfillment_method'] === 'delivery';
+        $lines[] = $delivery
+            ? 'Livraison à domicile ('.$quote['zone_name'].', '.$data['neighborhood'].') : '.$quote['delivery']
+            : 'Retrait en boutique : '.$quote['pickup_name'].' — gratuit';
         $lines[] = 'Total : '.Money::fcfa($quote['total_amount']);
-        $lines[] = 'Paiement : '.($data['payment_choice'] === 'advance' ? 'd’avance, après confirmation' : ($zoneId !== null ? 'à la livraison' : 'au retrait'));
+        $lines[] = 'Paiement : '.($data['payment_choice'] === 'advance' ? 'd’avance, après confirmation' : ($delivery ? 'à la livraison' : 'au retrait'));
         $lines[] = 'Commande : APERÇU (aucun numéro, rien n’est enregistré)';
 
         return implode("\n", $lines);

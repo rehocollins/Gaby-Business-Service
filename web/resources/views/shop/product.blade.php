@@ -1,5 +1,5 @@
 @php
-    use App\Preview\Money;
+    use App\Support\Money;
 
     $optionNames = array_keys($product['options']);
     $couleurs = ['Noir' => '#171717', 'Beige' => '#d6c0a0'];
@@ -90,7 +90,7 @@
 
                 <h2 class="mt-6 font-bold">Caractéristiques clés</h2>
                 <dl class="mt-2 grid grid-cols-2 gap-4 rounded-xl bg-neutral-50 p-4 sm:grid-cols-3">
-                    @foreach (array_slice($product['attributes'], 0, 6, true) as $label => $value)
+                    @foreach ($product['highlights'] as $label => $value)
                         <div>
                             <dt class="text-xs text-neutral-600">{{ $label }}</dt>
                             <dd class="mt-1 text-sm font-bold">{{ $value }}</dd>

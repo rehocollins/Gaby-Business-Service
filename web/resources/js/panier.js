@@ -2,7 +2,7 @@
 // des articles et des quantités ; les PRIX viennent toujours du serveur.
 // Les coordonnées saisies à la livraison ne sont jamais gardées.
 
-const CLE = 'gaby-panier-apercu';
+const CLE = 'gaby-panier-apercu-2';
 const MAX_PAR_LIGNE = 1000;
 let memoire = []; // secours si le stockage est bloqué
 
