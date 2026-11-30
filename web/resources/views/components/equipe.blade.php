@@ -11,6 +11,7 @@
         ['staff.products', 'Produits', Ability::ManageCatalog->allows($role), ['staff.product', 'staff.product.*', 'staff.products', 'staff.products.*']],
         ['staff.stock', 'Stock', Ability::ViewStock->allows($role), ['staff.stock', 'staff.variant']],
         ['staff.categories', 'Catégories', Ability::ManageCatalog->allows($role), ['staff.categories', 'staff.category']],
+        ['staff.demand', 'Demande', Ability::ManageCatalog->allows($role), ['staff.demand']],
     ], fn (array $lien) => $lien[2]);
 @endphp
 

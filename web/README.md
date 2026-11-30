@@ -124,6 +124,12 @@ Après la connexion de l'équipe, introuvable hors développement pour le moment
 
 **Pas encore possible :** ajouter ou retirer une valeur de choix (une taille, par exemple) après la création, et supprimer un produit. On peut désactiver une variante ou dépublier un produit.
 
+## Produits les plus demandés
+
+`/equipe/demande`, pour le propriétaire et le gérant : par produit, les **unités livrées**, les **unités commandées** (commandes non annulées) et les **favoris**, sur 30 jours, 90 jours ou depuis le début. Uniquement des totaux, sans nom de client.
+
+Tant que la commande en ligne n'est pas ouverte, seuls les favoris donnent un indice. Les ventes en boutique ou par WhatsApp ne sont pas comptées, les retours pas encore déduits, et les consultations de pages ne sont pas mesurées.
+
 ## Essayer sur un téléphone
 
 Un tunnel de développement (par exemple le panneau **Ports** de VS Code, port 8000) rend l'aperçu accessible au téléphone.

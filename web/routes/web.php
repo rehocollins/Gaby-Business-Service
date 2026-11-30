@@ -5,6 +5,7 @@ use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\PreviewCheckoutController;
 use App\Http\Controllers\PreviewShopController;
 use App\Http\Controllers\Staff\CategoryController;
+use App\Http\Controllers\Staff\DemandController;
 use App\Http\Controllers\Staff\ProductController;
 use App\Http\Controllers\Staff\ProductPhotoController;
 use App\Http\Controllers\Staff\StockController;
@@ -57,6 +58,7 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
 // Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
 Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo'])->group(function () {
     Route::middleware(RequireAbility::class.':manage_catalog')->group(function () {
+        Route::get('/demande', DemandController::class)->name('staff.demand');
         Route::controller(CategoryController::class)->group(function () {
             Route::get('/categories', 'index')->name('staff.categories');
             Route::post('/categories', 'store')->name('staff.categories.store');

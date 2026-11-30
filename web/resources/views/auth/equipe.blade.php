@@ -22,6 +22,9 @@
         @if (Ability::ManageCatalog->allows($role))
             <li><a href="{{ route('staff.categories') }}" class="bloc block bg-white hover:border-vert"><strong class="text-vert">Catégories</strong><span class="mt-1 block text-sm text-neutral-600">Rayons de la boutique</span></a></li>
         @endif
+        @if (Ability::ManageCatalog->allows($role))
+            <li><a href="{{ route('staff.demand') }}" class="bloc block bg-white hover:border-vert"><strong class="text-vert">Demande</strong><span class="mt-1 block text-sm text-neutral-600">Produits les plus demandés</span></a></li>
+        @endif
     </ul>
 
     <p class="mt-5 text-sm text-neutral-600">La gestion des commandes reste à construire.</p>
