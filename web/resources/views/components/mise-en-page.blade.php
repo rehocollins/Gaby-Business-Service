@@ -16,11 +16,11 @@
 </head>
 <body>
     <p class="bg-epice px-4 py-2 text-center text-xs font-semibold text-white">
-        APERÇU : données d’essai et images fictives. Aucune commande n’est enregistrée ; ne saisissez pas de vraies informations personnelles.
+        APERÇU : produits et images d’essai. La commande en ligne n’est pas encore ouverte. La connexion et les favoris sont enregistrés sur cet ordinateur ; la connexion passe aussi par Firebase.
     </p>
 
     <header class="sticky top-0 z-20 border-b border-neutral-200 bg-white">
-        <div class="conteneur flex flex-wrap items-center gap-x-6 gap-y-3 py-3">
+        <div class="conteneur flex flex-wrap items-center gap-x-3 gap-y-3 py-3 md:gap-x-6">
             <a href="{{ route('home') }}" class="shrink-0 leading-tight">
                 <span class="block text-xl font-bold text-vert">Gaby<span class="text-or">.</span></span>
                 <span class="block text-[10px] font-semibold uppercase tracking-wide text-neutral-600">Business &amp; Services</span>
@@ -34,13 +34,29 @@
 
             <p class="hidden text-xs leading-tight lg:block">Livraison :<br><strong>Yaoundé</strong></p>
 
-            <div class="ml-auto flex gap-2 text-xs font-semibold md:ml-0">
-                <a href="{{ route('cart') }}" class="rounded-full bg-creme px-3 py-2 text-vert ring-1 ring-vert/30 hover:ring-vert">
+            <div class="ml-auto flex gap-1.5 text-xs font-semibold md:ml-0 md:gap-2">
+                <a href="{{ route('cart') }}" class="self-center rounded-full bg-creme px-2.5 py-2 text-vert ring-1 ring-vert/30 hover:ring-vert md:px-3">
                     Panier <span data-compteur-panier class="ml-1 inline-block min-w-5 rounded-full bg-or px-1 text-center text-vert-fonce" hidden>0</span>
                 </a>
-                <a href="{{ auth()->check() ? route('account') : route('login') }}" class="rounded-full bg-creme px-3 py-2 text-vert ring-1 ring-vert/30 hover:ring-vert">
-                    {{ auth()->check() ? 'Mon compte' : 'Connexion' }}
-                </a>
+                @if (session(App\Http\AccountSession::PROVIDER) !== App\Domain\Auth\Identity::PASSWORD)
+                    <a href="{{ route('favorites') }}" title="Mes favoris" class="grid size-9 place-items-center self-center rounded-full bg-creme text-lg leading-none text-vert ring-1 ring-vert/30 hover:ring-vert">
+                        <span aria-hidden="true">♡</span><span class="sr-only">Mes favoris</span>
+                    </a>
+                @endif
+                @auth
+                    @php
+                        // Le personnel connecté par e-mail revient à son espace ; les autres à « Mon compte ».
+                        $equipe = session(App\Http\AccountSession::PROVIDER) === App\Domain\Auth\Identity::PASSWORD;
+                    @endphp
+                    <a href="{{ route($equipe ? 'staff.home' : 'account') }}" data-icone-compte
+                       title="{{ $equipe ? 'Espace équipe' : 'Mon compte' }} : {{ auth()->user()->name }}"
+                       class="grid size-9 place-items-center self-center rounded-full bg-vert text-sm font-bold uppercase text-white ring-2 ring-or hover:bg-vert-fonce">
+                        <span aria-hidden="true">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
+                        <span class="sr-only">{{ $equipe ? 'Espace équipe' : 'Mon compte' }}</span>
+                    </a>
+                @else
+                    <a href="{{ route('login') }}" class="self-center rounded-full bg-creme px-2.5 py-2 text-vert ring-1 ring-vert/30 hover:ring-vert md:px-3">Connexion</a>
+                @endauth
             </div>
         </div>
 

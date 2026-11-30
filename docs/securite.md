@@ -54,10 +54,12 @@ Dans ce tableau, « Administrateur » désigne le personnel **dont le [rôle](ad
 
 **Choix retenus dans le code, à valider :**
 - le jeton doit venir d'une connexion de **moins de 5 minutes** ;
-- une session dure **12 heures au plus**, même avec une activité continue, et expire après 120 minutes sans activité (réglage `SESSION_LIFETIME` du poste d'essai) ;
+- **client** (Google) : une seule connexion tant qu'il revient ; la session s'arrête après **90 jours sans visite**, et au plus tard **un an** après la connexion ;
+- **équipe** (e-mail et mot de passe) : la session s'arrête après **2 heures sans activité**, et au plus tard **12 heures** après la connexion ;
+- le cookie de session dure 90 jours (`SESSION_LIFETIME=129600`) ; les limites ci-dessus sont vérifiées par le serveur ([config/shop.php](../web/config/shop.php)) ;
 - 20 tentatives de connexion par minute et par adresse IP : à surveiller, car plusieurs clients d'un même opérateur mobile peuvent partager une adresse.
 
-La révocation est contrôlée **à l'ouverture** de la session. Ensuite, Laravel revérifie à chaque requête le compte dans MySQL, mais **n'interroge plus Firebase** : pour couper un accès tout de suite, désactiver le compte ou changer son rôle dans MySQL.
+La révocation est contrôlée **à l'ouverture** de la session. Ensuite, Laravel revérifie à chaque requête le compte dans MySQL, mais **n'interroge plus Firebase** : pour couper un accès tout de suite, désactiver le compte ou changer son rôle dans MySQL. Les sessions longues des clients rendent ce point plus important : sur un appareil partagé, il faut se déconnecter.
 - Cookies de session sécurisés (`Secure`, `HttpOnly`, `SameSite`), durée limitée, déconnexion qui invalide la session.
 - Un membre du personnel a un `role` autre que client et un compte non désactivé dans MySQL, vérifiés **à chaque requête** avec les permissions de ce rôle : un retrait prend effet immédiatement. Une connexion sociale ne donne jamais un rôle du personnel : la connexion du personnel se fait par e-mail et mot de passe.
 - Un compte e-mail créé librement dans Firebase reste un compte sans rôle : il n'obtient aucun droit.

@@ -6,6 +6,8 @@ use App\Domain\Auth\Identity;
 use App\Domain\Auth\IdentityVerifier;
 use App\Domain\Auth\SignIn;
 use App\Domain\Auth\SignInRefused;
+use App\Domain\Favorites\ManageFavorites;
+use App\Domain\Orders\CustomerOrders;
 use App\Http\AccountSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -67,11 +69,18 @@ class AuthController extends Controller
         return redirect()->route('home');
     }
 
-    public function account(Request $request): Response
+    public function account(Request $request, CustomerOrders $orders, ManageFavorites $favorites): Response
     {
+        $google = $request->session()->get(AccountSession::PROVIDER) === Identity::GOOGLE;
+        $id = $request->user()->id;
+
         return $this->private('auth.compte', [
             'user' => $request->user(),
-            'google' => $request->session()->get(AccountSession::PROVIDER) === Identity::GOOGLE,
+            'google' => $google,
+            // Commandes et suggestions : seulement pour une session client.
+            'orders' => $google ? $orders->paginate($id) : null,
+            'suggestions' => $google ? $favorites->suggestions($id) : [],
+            'hasFavorites' => $google && $favorites->any($id),
         ]);
     }
 
@@ -91,7 +100,8 @@ class AuthController extends Controller
             return url($path);
         }
 
-        return route($staff ? 'staff.home' : 'account');
+        // Un client revient à l'accueil de la boutique ; le personnel va dans son espace.
+        return route($staff ? 'staff.home' : 'home');
     }
 
     private function loginPage(bool $staff): Response

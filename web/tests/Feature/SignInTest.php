@@ -30,13 +30,13 @@ class SignInTest extends TestCase
 
     public function test_a_first_google_sign_in_creates_one_customer_without_staff_rights(): void
     {
-        $this->signIn($this->google('uid-a'))->assertOk()->assertJson(['redirect' => route('account')]);
+        $this->signIn($this->google('uid-a'))->assertOk()->assertJson(['redirect' => route('home')]);
         $this->newRequest();
         $this->post('/deconnexion');
         $this->signIn($this->google('uid-a', name: 'Nom changé'))->assertOk();
 
         $this->assertDatabaseCount('users', 1);
-        $this->assertDatabaseHas('users', ['firebase_uid' => 'uid-a', 'role' => 'customer', 'name' => 'Nom changé']);
+        $this->assertDatabaseHas('users', ['firebase_uid' => 'uid-a', 'role' => 'customer', 'name' => 'Nom changé', 'email' => 'uid-a@example.test']);
         $this->newRequest();
         $this->get('/compte')->assertOk()->assertSee('Nom changé')->assertHeader('Cache-Control', 'no-store, private');
         $this->get('/equipe')->assertForbidden();
@@ -128,17 +128,70 @@ class SignInTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_a_session_ends_after_the_maximum_duration_even_when_active(): void
+    public function test_a_customer_signs_in_once_and_stays_signed_in_while_coming_back(): void
     {
         $this->signIn($this->google('uid-d'))->assertOk();
 
-        $this->travel(11)->hours();
-        $this->newRequest();
-        $this->get('/compte')->assertOk();
+        $this->visitAfter(2, 'days', '/compte')->assertOk();
+        $this->visitAfter(89, 'days', '/compte')->assertOk();
+        $this->visitAfter(89, 'days', '/compte')->assertOk();   // chaque visite repousse l'échéance
 
-        $this->travel(2)->hours();
+        $this->visitAfter(91, 'days', '/compte')->assertRedirect('/connexion');
+    }
+
+    public function test_even_an_active_customer_signs_in_again_after_a_year(): void
+    {
+        $this->signIn($this->google('uid-d'))->assertOk();
+
+        foreach (range(1, 4) as $ignored) {
+            $this->visitAfter(89, 'days', '/compte')->assertOk();
+        }
+        $this->visitAfter(10, 'days', '/compte')->assertRedirect('/connexion');
+    }
+
+    public function test_a_staff_session_ends_after_two_idle_hours(): void
+    {
+        $this->user('equipe', 'owner');
+        $this->signIn($this->password('equipe'))->assertOk();
+
+        $this->visitAfter(119, 'minutes', '/equipe')->assertOk();
+        $this->visitAfter(121, 'minutes', '/equipe')->assertRedirect('/equipe/connexion');
+    }
+
+    public function test_a_staff_session_ends_after_twelve_hours_even_when_active(): void
+    {
+        $this->user('equipe', 'owner');
+        $this->signIn($this->password('equipe'))->assertOk();
+
+        foreach (range(1, 11) as $ignored) {
+            $this->visitAfter(1, 'hours', '/equipe')->assertOk();
+        }
+        $this->visitAfter(61, 'minutes', '/equipe')->assertRedirect('/equipe/connexion');
+    }
+
+    public function test_the_session_cookie_lasts_long_enough_for_a_customer(): void
+    {
+        $this->assertGreaterThanOrEqual(config('shop.sessions.customer.idle_minutes'), config('session.lifetime'));
+        $this->assertFalse(config('session.expire_on_close'));
+    }
+
+    public function test_after_signing_in_the_home_page_shows_the_account_icon(): void
+    {
+        $this->get('/')->assertSee('>Connexion</a>', false)->assertDontSee('data-icone-compte', false);
+
+        $this->signIn($this->google('uid-h', name: 'Élise Essai'))->assertOk()->assertJson(['redirect' => route('home')]);
+
         $this->newRequest();
-        $this->get('/compte')->assertRedirect('/connexion');
+        $this->get('/')->assertOk()->assertSee('data-icone-compte', false)->assertSee(route('account'), false)
+            ->assertSee('title="Mon compte : Élise Essai"', false)->assertDontSee('>Connexion</a>', false);
+    }
+
+    private function visitAfter(int $value, string $unit, string $url): TestResponse
+    {
+        $this->travel($value)->{$unit}();
+        $this->newRequest();
+
+        return $this->get($url);
     }
 
     public function test_a_session_opened_without_this_login_is_not_trusted(): void
@@ -185,7 +238,7 @@ class SignInTest extends TestCase
     {
         $this->get('/equipe')->assertRedirect('/equipe/connexion');
         // Un client qui avait demandé l'espace équipe est envoyé sur son compte.
-        $this->signIn($this->google('uid-f'))->assertJson(['redirect' => route('account')]);
+        $this->signIn($this->google('uid-f'))->assertJson(['redirect' => route('home')]);
 
         $this->newRequest();
         $this->post('/deconnexion');

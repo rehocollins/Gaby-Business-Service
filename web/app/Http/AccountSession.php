@@ -17,6 +17,9 @@ final class AccountSession
 
     public const STARTED_AT = 'auth_started_at';
 
+    /** Dernière visite : sert à fermer une session restée trop longtemps sans activité. */
+    public const SEEN_AT = 'auth_seen_at';
+
     public static function start(Request $request, User $user, string $provider): void
     {
         // Une session ne passe jamais d'un compte à un autre.
@@ -30,6 +33,7 @@ final class AccountSession
             self::PROVIDER => $provider,
             self::ROLE => $user->role,
             self::STARTED_AT => now()->timestamp,
+            self::SEEN_AT => now()->timestamp,
         ]);
     }
 

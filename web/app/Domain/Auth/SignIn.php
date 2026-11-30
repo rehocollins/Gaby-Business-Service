@@ -37,8 +37,8 @@ final class SignIn
         $email = $this->clean($identity->email, 255);
         $name = $this->clean($identity->name, 100) ?? ($email === null ? 'Client' : mb_substr(strstr($email, '@', true) ?: 'Client', 0, 100));
 
-        // createOrFirst : deux premières connexions simultanées ne créent qu'un compte.
-        $user = User::createOrFirst(['firebase_uid' => $identity->uid], ['name' => $name, 'email' => $email])->refresh();
+        // Lit d'abord, puis crée si besoin ; deux premières connexions simultanées ne créent qu'un compte.
+        $user = User::firstOrCreate(['firebase_uid' => $identity->uid], ['name' => $name, 'email' => $email])->refresh();
 
         // Le profil d'un membre du personnel n'est pas modifié par une connexion Google.
         if ($user->disabled_at === null && $user->role === Role::Customer->value) {

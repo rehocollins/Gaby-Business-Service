@@ -99,6 +99,8 @@ if (zone) {
 
     zone.querySelector('[data-bouton-google]')?.addEventListener('click', () => {
         const google = new GoogleAuthProvider();
+        // Par défaut, le kit ne demande que le profil : l'adresse est demandée explicitement.
+        google.addScope('email');
         google.setCustomParameters({ prompt: 'select_account' });
         tenter(() => signInWithPopup(auth, google));
     });

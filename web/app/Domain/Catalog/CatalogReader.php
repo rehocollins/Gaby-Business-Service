@@ -137,6 +137,57 @@ final class CatalogReader
         return $product ? $this->present([$product])[0] : null;
     }
 
+    public function isVisible(int $productId): bool
+    {
+        return $this->visibleProducts()->where('products.id', $productId)->exists();
+    }
+
+    /**
+     * Les produits visibles parmi ceux demandés, sans ordre garanti.
+     *
+     * @param  list<int>  $ids
+     * @return list<array<string, mixed>>
+     */
+    public function byIds(array $ids): array
+    {
+        return $ids === [] ? [] : $this->present($this->visibleProducts()->whereIn('products.id', $ids)->get()->all());
+    }
+
+    /**
+     * Articles disponibles proches de ceux donnés : d'abord ceux qui partagent le
+     * plus de catégories, puis ceux de la même grande catégorie.
+     *
+     * @param  list<int>  $productIds  les articles de départ, jamais reproposés
+     * @return list<array<string, mixed>>
+     */
+    public function related(array $productIds, int $limit = 8): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+        $direct = DB::table('category_product')->whereIn('product_id', $productIds)
+            ->distinct()->pluck('category_id')->map(fn ($id) => (int) $id)->all();
+        $parents = DB::table('categories')->pluck('parent_id', 'id');
+        $root = function (int $id) use ($parents): int {
+            for ($depth = 0; ($parents[$id] ?? null) !== null && $depth < 10; $depth++) {
+                $id = (int) $parents[$id];
+            }
+
+            return $id;
+        };
+        $roots = array_flip(array_map($root, $direct));
+        $branch = $parents->keys()->map(fn ($id) => (int) $id)->filter(fn (int $id) => isset($roots[$root($id)]))->values()->all();
+
+        return $this->present($this->visibleProducts()
+            ->whereNotIn('products.id', $productIds)
+            ->whereExists(fn (Builder $q) => $q->from('category_product')
+                ->whereColumn('category_product.product_id', 'products.id')->whereIn('category_id', $branch))
+            ->whereExists(fn (Builder $q) => $this->activeVariants($q)->where('stock', '>', 0))
+            ->orderByDesc(DB::table('category_product')->selectRaw('count(*)')
+                ->whereColumn('product_id', 'products.id')->whereIn('category_id', $direct))
+            ->orderBy('products.id')->limit($limit)->get(['products.*'])->all());
+    }
+
     private function visibleProducts(): Builder
     {
         return DB::table('products')->where('published', true)->whereNull('deleted_at')

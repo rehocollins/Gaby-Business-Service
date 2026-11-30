@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\PreviewCheckoutController;
 use App\Http\Controllers\PreviewShopController;
 use App\Http\Middleware\PreviewOnly;
+use App\Http\Middleware\RequireGoogle;
 use App\Http\Middleware\RequireStaff;
 use Illuminate\Support\Facades\Route;
 
@@ -33,4 +35,16 @@ Route::middleware(PreviewOnly::class)->controller(AuthController::class)->group(
     Route::post('/deconnexion', 'destroy')->name('logout');
     Route::get('/compte', 'account')->middleware('auth')->name('account');
     Route::get('/equipe', 'staffHome')->middleware(['auth', RequireStaff::class])->name('staff.home');
+});
+
+// Favoris : clients connectés avec Google. Chacun n'agit que sur les siens.
+Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->group(function () {
+    Route::get('/favoris/connexion/{slug}', 'signIn')->name('favorites.signin');
+    Route::middleware(['auth', RequireGoogle::class])->group(function () {
+        Route::get('/favoris', 'index')->name('favorites');
+        Route::middleware('throttle:60,1')->whereNumber('product')->group(function () {
+            Route::post('/favoris/{product}', 'store')->name('favorites.store');
+            Route::delete('/favoris/{product}', 'destroy')->name('favorites.destroy');
+        });
+    });
 });

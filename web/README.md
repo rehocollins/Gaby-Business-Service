@@ -4,12 +4,12 @@
 
 ## État
 
-Cœur des commandes et des paiements, **aperçu** de la boutique lisant la base, et connexion essayée avec l'émulateur.
+Cœur des commandes et des paiements, **aperçu** de la boutique lisant la base, connexion, favoris et espace client de base.
 
 | Fait et testé | Pas encore fait |
 | --- | --- |
 | Tables : comptes, catégories, produits, options, caractéristiques, variantes, zones, points de retrait, commandes, historique, paiements, mouvements de stock | Paniers enregistrés, photos, codes de réduction, lots, retours, avis et autres tables |
-| Calcul du prix de détail, de gros et des frais de livraison | Connexion essayée sur le **vrai** service Firebase |
+| Calcul du prix de détail, de gros et des frais de livraison | Connexion en production et chez l'hébergeur |
 | `CreateOrder` : validation, verrous, doublons, limite, stock | Modification d'une commande |
 | `UpdateOrderStatus` et droits par rôle ; `AssignCourier` | Date prévue, tentatives de livraison, encaissements des livreurs |
 | `CancelOrder` : annulation et remise en stock une seule fois | Frais retenus à l'annulation (conditions de vente non publiées) |
@@ -18,6 +18,7 @@ Cœur des commandes et des paiements, **aperçu** de la boutique lisant la base,
 | Refus de démarrer en production avec une variable d'émulateur | Commande réelle depuis la boutique, et écrans d'administration |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
 | Connexion Google et équipe, sessions, rôles par `staff:role` | Gestion du personnel à l'écran, journal des actions, suppression de compte |
+| Favoris ; liste des commandes et suggestions sur « Mon compte » | Détail d'une commande, reçus, coordonnées, accords |
 
 - `CreateOrder` suppose que l'appelant a **déjà vérifié la session et la connexion Google**.
 - Les autres services reçoivent l'identifiant de l'auteur **depuis la session**, et relisent eux-mêmes son rôle.
@@ -39,7 +40,7 @@ Le chargement est refusé hors développement, ou si le catalogue, les zones ou 
 - [CatalogReader](app/Domain/Catalog/CatalogReader.php) ne montre que les produits publiés, non supprimés, ayant une variante active ; une branche de catégories sans produit visible est masquée. Recherche, filtres, tri et pagination sont faits par MySQL, sans cache pour le moment.
 - Le panier ne garde sur l'appareil que les articles et les quantités ; [CartQuote](app/Domain/Cart/CartQuote.php) calcule avec les prix et le stock actuels, sans rien réserver.
 - La page de livraison contrôle la saisie avec les mêmes règles que `CreateOrder`, puis montre le message WhatsApp. **Aucune commande n'est créée ni envoyée.**
-- Favoris, comparateur, codes de réduction et WhatsApp sont désactivés. Les cases « sauvegarder » et « offres » sont sans effet.
+- Comparateur, codes de réduction et WhatsApp sont désactivés. Les cases « sauvegarder » et « offres » sont sans effet.
 - Il n'y a **pas encore d'administration** pour saisir le catalogue, ni de gestion des photos.
 
 ```powershell
@@ -74,11 +75,17 @@ Ils sont réservés à un poste de **développement**. Le mot de passe de `gaby_
 | --- | --- |
 | `/connexion` | Clients, avec Google. Le compte est créé à la première connexion. |
 | `/equipe/connexion` | Personnel, avec e-mail et mot de passe. Aucun compte n'est créé. |
-| `/compte`, `/equipe` | Pages personnelles minimales |
+| `/compte` | Profil ; pour un client : ses commandes et des suggestions d'après ses favoris |
+| `/favoris` | Favoris du client. Le cœur est sur la fiche article. |
+| `/equipe` | Page minimale du personnel |
+
+Après la connexion, un client revient à **l'accueil** (ou à la page qui l'avait demandée) ; l'icône ronde en haut ouvre son compte. Il reste connecté tant qu'il revient ([durées](../docs/securite.md#connexion)).
+
+La commande en ligne n'étant pas ouverte, la liste des commandes reste vide dans l'aperçu. Les suggestions proposent des articles disponibles des mêmes catégories que les favoris.
 
 Comme la boutique, ces pages sont **introuvables hors développement** pour le moment. Les règles sont dans [Sécurité](../docs/securite.md#connexion).
 
-**Sur le vrai service Firebase**, le serveur a besoin d'un [compte de service](../docs/installation.md#compte-de-service) (`FIREBASE_CREDENTIALS`). Sans lui, la connexion répond « momentanément indisponible » et aucune session n'est ouverte.
+**Sur le vrai service Firebase**, le serveur doit pouvoir agir au nom du [compte de service](../docs/installation.md#compte-de-service). En développement, les identifiants créés par `gcloud` suffisent, avec `FIREBASE_CREDENTIALS` vide. Sans identifiants, la connexion répond « momentanément indisponible ». La demande Google inclut l'adresse e-mail.
 
 **Créer un membre du personnel :** ajoutez son compte e-mail et mot de passe dans la console Firebase (Authentication), copiez son **User UID**, puis lancez :
 

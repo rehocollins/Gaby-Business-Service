@@ -103,7 +103,16 @@ La connexion Google par redirection demande une configuration particulière lors
 
 ### Compte de service
 
-Le serveur a besoin d'un compte de service du projet, **même pour la seule connexion** : sans lui, la bibliothèque refuse de créer son module d'authentification sur le vrai service. Les tests avec l'émulateur d'authentification s'en passent. En développement comme en production, rangez la clé **hors du dépôt et hors de `public`** (voir [Sécurité](securite.md#accès-et-secrets)).
+Le serveur a besoin d'un compte de service du projet, **même pour la seule connexion** : sans lui, la bibliothèque refuse de créer son module d'authentification sur le vrai service. Les tests avec l'émulateur d'authentification s'en passent. Une clé, si elle est utilisée, se range **hors du dépôt et hors de `public`** (voir [Sécurité](securite.md#accès-et-secrets)).
+
+**En développement, sans fichier de clé.** Google peut interdire la création de clés dans une organisation ; ne levez pas cette protection pour autant. Le poste utilise alors l'identité du compte de service avec [Google Cloud CLI](https://docs.cloud.google.com/docs/authentication/set-up-adc-local-dev-environment), et `FIREBASE_CREDENTIALS` reste vide :
+
+1. Installer l'outil, puis `gcloud init` avec le compte qui gère Firebase, sur le projet de développement.
+2. Activer l'API `iamcredentials.googleapis.com`.
+3. Donner à votre compte le rôle **Créateur de jetons du compte de service** (`roles/iam.serviceAccountTokenCreator`), **sur le seul compte de service** `firebase-adminsdk-…`, et non sur tout le projet. Quelques minutes peuvent être nécessaires avant qu'il prenne effet.
+4. `gcloud auth application-default login --impersonate-service-account=ADRESSE_DU_COMPTE_DE_SERVICE`
+
+Le fichier local d'identifiants (`%APPDATA%\gcloud\application_default_credentials.json` sous Windows) contient un accès **durable lié à votre compte Google** : ne le partagez pas, et utilisez un ordinateur personnel de confiance. Cette méthode **ne vaut pas pour la production**, dont la méthode reste à choisir avec l'hébergeur.
 
 ## Variables
 

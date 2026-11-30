@@ -80,8 +80,9 @@ final class FirebaseIdentityVerifier implements IdentityVerifier
             $cache = new Psr16Adapter($this->cache);
             $factory = (new Factory)->withProjectId($projectId)->withVerifierCache($cache)->withAuthTokenCache($cache);
 
+            // Avec l'émulateur, la vraie clé reste de côté : elle n'y sert à rien.
             $credentials = (string) config('services.firebase.credentials');
-            if ($credentials !== '') {
+            if ($credentials !== '' && ! config('services.firebase.auth_emulator_host')) {
                 $factory = $factory->withServiceAccount($credentials);
             }
 

@@ -32,7 +32,7 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    'lifetime' => (int) env('SESSION_LIFETIME', 129600), // 90 jours ; les limites par type de compte sont dans config/shop.php
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 

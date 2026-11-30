@@ -8,6 +8,9 @@
 
 <x-mise-en-page :titre="$product['name']">
     <div class="conteneur">
+        @if (session('favori'))
+            <p role="status" class="mt-3 rounded-xl bg-creme p-3 text-sm font-semibold text-vert">{{ session('favori') }} <a href="{{ route('favorites') }}" class="underline">Voir mes favoris</a></p>
+        @endif
         <x-fil-ariane :chemin="$path" :dernier="$product['name']"/>
 
         <div class="grid gap-6 lg:grid-cols-12">
@@ -24,7 +27,7 @@
                     <div class="min-w-0 flex-1">
                         <div class="relative overflow-hidden rounded-2xl">
                             <x-visuel :tint="$product['tint']"/>
-                            <button disabled title="Favoris : bientôt disponible" aria-label="Ajouter aux favoris (bientôt)" class="absolute right-3 top-3 grid size-10 cursor-not-allowed place-items-center rounded-full bg-white text-lg shadow">♡</button>
+                            <x-coeur :produit="$product"/>
                             <button disabled title="Comparateur : bientôt disponible" class="absolute bottom-3 right-3 cursor-not-allowed rounded-full bg-neutral-800/80 px-4 py-2 text-xs font-semibold text-white">Comparer</button>
                         </div>
                         <p class="mt-3 text-center text-sm"><span class="rounded-lg bg-neutral-100 px-4 py-2 font-semibold">Photos</span></p>

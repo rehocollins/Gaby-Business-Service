@@ -60,10 +60,11 @@ class FirebaseEmulatorTest extends TestCase
     {
         $this->withoutVite();
 
-        $this->postJson('/session', ['id_token' => $this->googleToken($this->email(), 'De bout en bout')])
-            ->assertOk()->assertJson(['redirect' => route('account')]);
+        $this->postJson('/session', ['id_token' => $this->googleToken($email = $this->email(), 'De bout en bout')])
+            ->assertOk()->assertJson(['redirect' => route('home')]);
 
-        $this->assertDatabaseHas('users', ['name' => 'De bout en bout', 'role' => 'customer']);
+        $this->assertDatabaseHas('users', ['name' => 'De bout en bout', 'email' => $email, 'role' => 'customer']);
+        $this->get('/compte')->assertOk()->assertSee($email);
     }
 
     public function test_a_revoked_token_is_refused(): void

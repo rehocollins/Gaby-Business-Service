@@ -45,7 +45,7 @@
             @if ($staff)
                 <a href="{{ route('login') }}" class="underline">Je suis client</a>
             @else
-                <a href="{{ route('staff.login') }}" class="underline">Accès réservé à l’équipe</a>
+                <a href="{{ route('staff.login') }}" class="underline">Se connecter autrement</a>
             @endif
         </p>
     </div>

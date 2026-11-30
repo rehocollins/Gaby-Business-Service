@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Auth\Identity;
 use App\Http\AccountSession;
 use Closure;
 use Illuminate\Http\Request;
@@ -21,13 +22,19 @@ class EnsureSessionStillValid
         if ($user !== null) {
             $session = $request->session();
             $startedAt = (int) $session->get(AccountSession::STARTED_AT, 0);
+            $seenAt = (int) $session->get(AccountSession::SEEN_AT, $startedAt);
+            $kind = $session->get(AccountSession::PROVIDER) === Identity::PASSWORD ? 'staff' : 'customer';
+            $limits = (array) config("shop.sessions.$kind");
 
             $valid = $user->disabled_at === null
                 && $session->has(AccountSession::PROVIDER)
                 && $session->get(AccountSession::ROLE) === $user->role
-                && $startedAt > now()->subHours((int) config('shop.session_max_hours'))->timestamp;
+                && $seenAt > now()->subMinutes((int) $limits['idle_minutes'])->timestamp
+                && $startedAt > now()->subMinutes((int) $limits['max_minutes'])->timestamp;
 
-            if (! $valid) {
+            if ($valid) {
+                $session->put(AccountSession::SEEN_AT, now()->timestamp);
+            } else {
                 AccountSession::end($request);
             }
         }

@@ -4,7 +4,13 @@ return [
 
     // Connexion (valeurs provisoires, à valider).
     'login_max_age_seconds' => 300,   // le jeton doit venir d'une connexion récente
-    'session_max_hours' => 12,        // durée maximale, même avec une activité continue
+    'sessions' => [
+        // Clients (Google) : une seule connexion tant qu'ils reviennent.
+        'customer' => ['idle_minutes' => 90 * 24 * 60, 'max_minutes' => 365 * 24 * 60],
+        // Équipe (e-mail et mot de passe) : durée courte, ses comptes donnent accès à l'administration.
+        'staff' => ['idle_minutes' => 120, 'max_minutes' => 12 * 60],
+    ],
+
     // Décisions confirmées.
     'max_pending_orders' => 3,
     'pending_expiry_hours' => 48,
