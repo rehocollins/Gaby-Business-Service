@@ -2,11 +2,11 @@
 
 > Vos achats, notre expertise.
 
-Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne basée à Yaoundé (Cameroun). La version 1 se compose d'une **boutique web** pensée aussi pour le téléphone, d'une **application mobile Flutter** (Android) et d'une **administration web**, toutes reliées au même back-end **Firebase**. Les commandes sont enregistrées dans la plateforme, puis envoyées par le client sur **WhatsApp** avec un récapitulatif.
+Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne basée à Yaoundé (Cameroun). La version 1 est une **application web Laravel** qui réunit la boutique et l'administration. La boutique est pensée pour le téléphone et **installable (PWA)**. Les données du commerce sont dans une base **MySQL / MariaDB** ; **Firebase** gère les comptes, les photos, les notifications et, avec **Firestore**, le signal de mise à jour du catalogue. Les commandes sont enregistrées dans la plateforme, puis envoyées par le client sur **WhatsApp** avec un récapitulatif.
 
-> **État du projet :** conception. Le code reste à écrire : ce README et les documents liés décrivent la cible. Les commandes d'installation fonctionneront une fois les fichiers créés.
+> **État du projet :** conception. Le code reste à écrire : ce README et les documents liés décrivent la cible. Un [essai technique](docs/installation.md#étape-0--essai-technique) doit d'abord valider la liaison entre Laravel, MySQL et Firebase.
 >
-> **Décisions :** les choix confirmés, la question encore ouverte et les informations manquantes sont dans [Décisions](docs/decisions.md).
+> **Décisions :** les choix confirmés, les points ouverts et les informations manquantes sont dans [Décisions](docs/decisions.md).
 
 ## Documentation
 
@@ -14,9 +14,9 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 | --- | --- |
 | [Décisions](docs/decisions.md) | Choix confirmés, points ouverts et pilotage |
 | [Commandes et panier](docs/commandes.md) | Calculs, parcours, statuts, paiements, stock et WhatsApp |
-| [Modèle de données](docs/modele-donnees.md) | Collections Firestore et Cloud Functions |
+| [Modèle de données](docs/modele-donnees.md) | Tables SQL, rôle de Firestore et services Laravel |
 | [Sécurité et conformité](docs/securite.md) | Règles d'accès, abus, données personnelles |
-| [Installation et déploiement](docs/installation.md) | Configuration Firebase, lancement, mise en ligne |
+| [Installation et déploiement](docs/installation.md) | Configuration, lancement, mise en ligne |
 | [Qualité et exploitation](docs/exploitation.md) | Tests, performances, sauvegardes, suivi |
 
 ## L'entreprise
@@ -43,9 +43,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 
 ## Périmètre de la version 1
 
-### Côté client (web et Android)
-
-Les deux applications proposent les mêmes fonctions, sauf mention contraire.
+### Côté client
 
 - Accueil avec bannière, catégories et produits mis en avant.
 - Recherche par mot-clé, filtres par catégorie, prix et disponibilité.
@@ -56,15 +54,16 @@ Les deux applications proposent les mêmes fonctions, sauf mention contraire.
 - Saisie du nom, du téléphone, du quartier et d'un point de repère.
 - Page de confirmation avec un bouton **Envoyer sur WhatsApp**, disponible aussi depuis l'historique.
 - Historique des commandes.
-- Aperçu (photo, nom) des liens produit partagés ; ces liens ouvrent la boutique web.
-- Catalogue mis à jour en temps réel.
-- Notifications des nouveaux produits, si le client les autorise (sur le web, si le navigateur les prend en charge).
+- Aperçu (photo, nom) des liens produit partagés.
+- Installation sur l'écran d'accueil du téléphone (PWA), avec une page claire hors connexion.
+- Signalement des nouveautés du catalogue sur une page ouverte.
+- Notifications des nouveaux produits, si le navigateur les prend en charge et si le client les autorise.
 - Bouton **Demande d'achat** : message WhatsApp prérempli pour l'achat à la demande.
 - Suppression du compte, politique de confidentialité et conditions de vente.
 
 ### Côté administrateur
 
-- Accès contrôlé par Firebase Authentication et le document `admins/{UID}`.
+- Accès contrôlé par Firebase Authentication et le rôle administrateur enregistré en SQL.
 - Produits et variantes : création, modification, publication et dépublication ; suppression.
 - Catégories (suppression bloquée si elles contiennent des produits).
 - Commandes : confirmation, modification avec accord du client, livraison, annulation, historique.
@@ -72,37 +71,44 @@ Les deux applications proposent les mêmes fonctions, sauf mention contraire.
 - Stock en ligne, **séparé du magasin** : ajouts à la réserve, retraits, corrections, alerte de seuil bas.
 - Paramètres : numéro WhatsApp, quartiers de livraison et tarifs.
 
-**Hors V1 :** application iOS, administration mobile, connexion Apple, paiement intégré à la plateforme (Mobile Money), comptes revendeuses avancés, tableaux de statistiques, serveur dédié.
+**Hors V1 :** applications natives Android et iOS, commande hors connexion, connexion Apple, paiement intégré à la plateforme (Mobile Money), comptes revendeuses avancés, tableaux de statistiques.
 
 ## Architecture
 
 ```
-  Boutique et administration (React)   +   Application Android (Flutter)
-       |                       |
-       | données et demandes   | lien wa.me, envoyé par le client
-       v                       v
-  Firebase                  WhatsApp
-  Hosting · Authentication · Firestore · Storage
-  Cloud Functions · Cloud Messaging
+  Téléphone ou ordinateur
+  Boutique (PWA) et administration
+       |              |                    |
+       | pages et     | connexion Google,  | lien wa.me, envoyé
+       | demandes     | signal catalogue,  | par le client
+       v              | notifications      v
+  Application         |                 WhatsApp
+  Laravel (PHP) ----> | ----> MySQL / MariaDB (données du commerce)
+       |              |
+       v              v
+  Firebase : Authentication · Storage · Cloud Messaging · Firestore (signal)
 ```
 
-**La logique sensible reste côté serveur :** prix, stock, commandes et notifications sont traités par des Cloud Functions, communes au web et au mobile. Les applications affichent les données et envoient des demandes ; elles ne décident jamais d'un prix. L'administration écrit directement le catalogue et les paramètres, sous le contrôle des règles de sécurité.
-
-**Source de vérité :** la commande enregistrée dans l'administration fait foi, pas le message WhatsApp, que le client peut modifier avant de l'envoyer.
+- **Laravel décide :** prix, stock, commandes, paiements, droits d'accès et notifications sont traités sur le serveur. Le navigateur envoie des demandes ; il ne décide jamais d'un prix.
+- **Le navigateur n'écrit rien directement dans Firestore ni dans Storage.** Il y lit seulement un signal de mise à jour du catalogue et les photos.
+- **MySQL / MariaDB fait foi** pour le catalogue, le stock, les commandes et les paiements. Firestore ne contient qu'un signal de mise à jour : aucune donnée du commerce n'est dupliquée.
+- **Source de vérité :** la commande enregistrée dans l'administration fait foi, pas le message WhatsApp, que le client peut modifier avant de l'envoyer.
 
 ## Technologies
 
 | Couche | Choix |
 | --- | --- |
-| Boutique et administration | React, TypeScript, Tailwind CSS, Vite |
-| Application mobile | Flutter, Riverpod, go_router (Android en V1, iOS ensuite) |
-| Base de données | Cloud Firestore |
-| Authentification | Firebase Authentication |
-| Logique serveur | Cloud Functions (TypeScript) |
+| Application et logique serveur | Laravel 13, PHP 8.3 ou plus récent |
+| Écrans | Blade, Livewire, Tailwind CSS, Vite (**proposition**) |
+| Application mobile | PWA : manifeste et service worker |
+| Base de données principale | MySQL / MariaDB, avec les migrations et Eloquent |
+| Signal du catalogue | Cloud Firestore (écriture par l'API REST, à valider) |
+| Liaison avec Firebase | `kreait/laravel-firebase` (bibliothèque communautaire) |
+| Authentification | Firebase Authentication et session Laravel |
 | Photos | Firebase Storage |
 | Notifications | Firebase Cloud Messaging |
-| Protection | Firebase App Check |
-| Hébergement | Firebase Hosting |
+| Tâches de fond | Planificateur, file de tâches Laravel et tâche cron du serveur |
+| Hébergement | Serveur compatible PHP et MySQL / MariaDB (**à choisir**) |
 | Commande | Lien WhatsApp `wa.me` avec récapitulatif |
 
 ## Structure prévue du dépôt
@@ -113,44 +119,34 @@ Gaby-Business-Service/
 ├── docs/
 ├── firebase.json
 ├── firestore.rules
-├── firestore.indexes.json
 ├── storage.rules
-├── storefront-web/            # Boutique et administration
-│   ├── src/
-│   └── .env.example
-├── functions/                 # Cloud Functions (TypeScript)
-└── mobile/                    # Application Flutter
+└── web/                       # Application Laravel
+    ├── app/                   # Contrôleurs, composants et services métier
+    ├── database/              # Migrations et données de test
+    ├── resources/             # Vues, CSS, JavaScript
+    ├── routes/
+    ├── public/                # Manifeste, service worker, icônes
+    ├── tests/
+    └── .env.example
 ```
-
-## Démarrage rapide
-
-Une fois le code créé et Firebase configuré ([guide complet](docs/installation.md)) :
-
-```powershell
-cd storefront-web
-npm install
-npm run dev
-```
-
-La boutique sera accessible sur **http://localhost:5173**. Pour l'application Android, voir le [guide d'installation](docs/installation.md#application-mobile-android).
 
 ## Feuille de route
 
 | Phase | Contenu | Passage à la suite |
 | --- | --- | --- |
-| **0. Cadrage** | Préparer le catalogue, compléter les informations manquantes, fixer budget et calendrier | Informations réunies |
-| **1. V1** | Voir l'ordre de réalisation ci-dessous | Tests web et Android réussis, puis essai avec quelques clients |
+| **0. Cadrage** | Réussir l'essai technique, choisir l'hébergement, préparer le catalogue, fixer budget et calendrier | Essai technique réussi, informations réunies |
+| **1. V1** | Voir l'ordre de réalisation ci-dessous | Tests réussis, puis essai avec quelques clients |
 | **2. Mesure et croissance** | Suivi hebdomadaire, offre revendeuses, catalogue partageable | Critères de réussite atteints |
-| **3. Paiement** | Mobile Money (MTN, Orange Money) via un agrégateur local branché sur une Cloud Function, factures PDF | À définir |
-| **4. Extensions** | Application iOS (avec connexion Apple), statistiques, administration mobile, serveur dédié (Node ou Dart avec PostgreSQL) si Firestore devient limitant | À définir |
+| **3. Paiement** | Mobile Money (MTN, Orange Money) via un agrégateur local branché sur Laravel, factures PDF | À définir |
+| **4. Extensions** | Application native si la PWA ne suffit pas (avec connexion Apple sur iOS), statistiques | À définir |
 | **5. Gaby Spices** | Boutique dédiée, coffrets cadeaux, vente à la diaspora | À définir |
 
 **Ordre de réalisation proposé pour la V1**
 
-1. Back-end : modèle de données, règles, Cloud Functions et leurs tests.
-2. Administration web : catalogue, stock, commandes et paramètres.
-3. Boutique web : parcours client complet.
-4. Application Android : même parcours, sur les mêmes fonctions déjà validées.
+1. Migrations SQL, services métier Laravel, règles Firebase et tests.
+2. Administration : catalogue, stock, commandes, paiements et paramètres.
+3. Boutique : parcours client complet.
+4. PWA et notifications.
 5. Tests d'ensemble et essai avec quelques clients.
 
 ## Identité visuelle

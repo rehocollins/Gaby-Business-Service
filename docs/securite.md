@@ -2,55 +2,95 @@
 
 [← Retour au README](../README.md) · [Modèle de données](modele-donnees.md)
 
-## Droits d'accès
+## Principe
 
-| Données | Lecture | Écriture directe depuis l'application |
-| --- | --- | --- |
-| Produits publiés, et variantes de ces produits | Publique | Administrateur, hors champs serveur |
-| Produits non publiés et leurs variantes | Administrateur | Administrateur, hors champs serveur |
-| Catégories, quartiers, `settings/store` | Publique | Administrateur |
-| `admins/{uid}` | L'intéressé | Personne |
-| `orders` | Le client pour les siennes ; l'administrateur pour toutes | Personne |
-| `orders/{id}/history`, `orders/{id}/payments`, `stockMovements` | Administrateur | Personne |
-| `carts/{userId}` | Le client concerné | Le client concerné |
-| `deviceTokens`, `counters` | Personne | Personne |
+Le navigateur n'a **aucun accès à MySQL**. Toutes les données du commerce passent par Laravel : **c'est le code Laravel qui vérifie l'identité, le rôle, la propriété des données et les saisies à chaque action.**
 
-- Les **champs serveur** (`stock`, `priceFrom`, `inStock`, `notifiedAt`, `amountPaid`) ne sont jamais écrits depuis les applications. Une variante est créée avec un stock à 0.
-- Un administrateur est un utilisateur présent dans `admins` avec `active: true`. Une connexion sociale ne donne jamais ce rôle automatiquement.
-- Les commandes, les paiements et le stock changent uniquement par les Cloud Functions. Le SDK Admin contourne les règles : **chaque fonction vérifie elle-même l'identité, le rôle et les données.**
+Côté Firebase, le compte de service utilisé par Laravel **contourne les règles**. Les règles protègent contre l'accès direct depuis un navigateur : tout est refusé, sauf ce qui suit.
+
+| Ressource | Accès direct depuis le navigateur |
+| --- | --- |
+| Firestore `public/catalog` | Lecture seule |
+| Tout le reste de Firestore | Refusé |
+| Storage, photos des produits | Lecture seule |
+| Écriture Storage et tout autre fichier | Refusé |
+
+Les photos sont envoyées par Laravel. Une photo, même d'un produit non publié, est accessible à qui connaît son adresse : ne pas y placer de document privé.
+
+## Droits dans Laravel
+
+| Données | Visiteur | Client connecté | Administrateur |
+| --- | --- | --- | --- |
+| Produits publiés, variantes actives, prix et stock | Lecture | Lecture | Gestion |
+| Produits non publiés | Aucun | Aucun | Gestion |
+| Catégories, quartiers, numéro WhatsApp | Lecture | Lecture | Gestion |
+| Commandes | Aucun | **Les siennes** : lecture et création | Gestion par les services métier |
+| Historique, paiements détaillés, mouvements de stock | Aucun | Aucun | Lecture ; ajout par les services métier |
+| Panier | Sur son appareil | Le sien | Aucun |
+
+- Les **valeurs serveur** (`stock`, `notified_at`, `amount_paid`, `is_admin`) ne sont jamais prises dans les formulaires. Les exclure de l'assignation de masse. Le stock ne change que par les services métier.
+- Utiliser des **middlewares et des politiques d'autorisation**. Pour les composants Livewire, vérifier les droits **à chaque action**, et considérer les propriétés envoyées par le navigateur comme modifiables.
+
+## Connexion
+
+1. Le navigateur se connecte avec Firebase Authentication : Google pour les clients, e-mail et mot de passe pour les administrateurs.
+2. Il envoie le jeton d'identité à Laravel.
+3. Laravel vérifie sa signature, son projet, son expiration, sa révocation et le mode de connexion.
+4. Il retrouve ou crée l'utilisateur par son `firebase_uid`, ouvre une session et en renouvelle l'identifiant.
+
+- Cookies de session sécurisés (`Secure`, `HttpOnly`, `SameSite`), durée limitée, déconnexion qui invalide la session.
+- Un administrateur a `is_admin` activé et un compte non désactivé dans MySQL, vérifiés **à chaque requête** : un retrait prend effet immédiatement. Une connexion sociale ne donne jamais ce rôle.
+- Un compte désactivé ou supprimé ne doit pas conserver une session ouverte. Désactiver un compte dans l'administration renseigne `disabled_at`.
 
 ## Validation des saisies
 
-Les règles et les fonctions contrôlent aussi les saisies de l'administrateur :
+Laravel valide toutes les saisies, y compris celles de l'administrateur :
 
 - prix et quantités entiers, positifs ou nuls selon le champ ;
 - prix de gros inférieur ou égal au prix de détail, avec un seuil d'au moins 2 ;
-- longueurs de texte limitées, champs inconnus refusés ;
-- type et taille des images contrôlés par les règles Storage ; envoi réservé aux administrateurs.
+- longueurs de texte limitées, champs inconnus ignorés ou refusés ;
+- type et taille des images contrôlés par le serveur, noms de fichiers générés par lui ; envoi réservé aux administrateurs.
 
-Les textes saisis par les clients sont affichés comme du texte, jamais interprétés comme du code.
+Les textes saisis par les clients sont affichés échappés (`{{ }}` dans Blade), jamais interprétés comme du code. Les requêtes passent par Eloquent ou des paramètres liés : **ne jamais assembler du SQL avec une saisie**, y compris pour la recherche et le tri.
+
+## Base de données
+
+- MySQL n'est **pas exposé sur Internet** : accès local ou réseau privé, sinon connexion chiffrée et restreinte au serveur de l'application.
+- L'application utilise un compte dédié, limité à sa base, jamais `root`.
+- Le droit de modifier le schéma est de préférence réservé à un compte de migration distinct.
+- Mot de passe fort, propre à chaque environnement.
+- Les sauvegardes contiennent des données personnelles : les chiffrer et en limiter l'accès.
 
 ## Commandes et abus
 
-- `createOrder` n'accepte que les comptes **connectés avec Google** : ni visiteurs, ni comptes anonymes, ni comptes créés par e-mail.
-- `userId` vient du jeton d'authentification, jamais des données envoyées.
+- La création de commande n'accepte que les comptes **connectés avec Google**.
+- `user_id` vient de la session vérifiée, jamais des données envoyées.
 - Maximum 3 commandes en attente par client ; expiration après 48 h sans confirmation ni paiement.
-- Numéros d'encaissement communiqués uniquement par l'entreprise ; informer les clients du risque de faux messages demandant un paiement.
 - Quantité et nombre de lignes plafonnés par commande (valeurs à définir).
-- **Firebase App Check** sur les fonctions appelées par l'application, Firestore et Storage ; l'activer d'abord en observation, puis en blocage. Le web et Android ont chacun leur fournisseur (Play Integrity pour Android). Un APK partagé hors du Play Store peut être refusé selon la configuration : le vérifier avant les essais.
+- Protection **CSRF** sur les actions et **limitation de débit** sur la connexion, la validation des commandes et l'enregistrement des notifications.
+- Firebase App Check peut compléter la protection des services Firebase appelés par le navigateur.
+- Numéros d'encaissement communiqués uniquement par l'entreprise ; informer les clients du risque de faux messages demandant un paiement.
 
 Ces mesures freinent les abus sans les supprimer : plusieurs comptes peuvent encore bloquer du stock. L'administrateur surveille les commandes en attente.
 
+## PWA
+
+- Le service worker met en cache les fichiers statiques et la page hors connexion.
+- Il ne met **jamais** en cache les pages personnelles, la validation de commande, la connexion ni l'administration.
+- La déconnexion efface les données personnelles gardées sur l'appareil.
+
 ## Accès et secrets
 
-- Validation en deux étapes sur les comptes Google qui gèrent Firebase.
+- La **clé du compte de service** Firebase donne un accès très large : la garder hors du dépôt et hors du dossier `public`, avec des droits de lecture limités. Si elle fuit, la révoquer immédiatement.
+- Sur un hébergement Google Cloud, préférer l'identité attribuée au service à un fichier de clé.
+- `.env`, clés privées et fichiers de compte de service sont exclus par `.gitignore`. Ne jamais ajouter au dépôt un export de la base.
+- Les variables `VITE_*` sont **visibles dans le navigateur** : n'y mettre aucun secret.
+- En production : `APP_DEBUG=false`, HTTPS, et seul le dossier `public` exposé par le serveur web.
+- Validation en deux étapes sur les comptes qui gèrent Firebase et le serveur.
 - Mot de passe fort et unique pour chaque administrateur ; aucun compte partagé.
 - Retrait immédiat des accès devenus inutiles.
-- Aucun mot de passe ni clé privée dans le dépôt : `.env.local` et les clés privées sont exclus par `.gitignore`.
-- Les variables `VITE_*` sont **visibles dans le site publié** : n'y mettre aucun secret.
-- HTTPS en production (inclus avec Firebase Hosting).
-- La clé de signature Android et ses mots de passe restent hors du dépôt, avec une sauvegarde protégée.
-- Ne pas écrire les noms, téléphones ou repères des clients dans les journaux.
+- Mettre à jour PHP, Laravel, les dépendances, MySQL et le serveur.
+- Ne pas écrire les noms, téléphones, repères ou jetons dans les journaux.
 
 ## Données personnelles
 
@@ -59,15 +99,14 @@ La plateforme collecte le nom, le téléphone, le point de repère, les commande
 - Collecter uniquement le nécessaire et expliquer pourquoi.
 - Publier une politique de confidentialité avant la mise en ligne.
 - Fixer des durées de conservation.
-- Permettre la **suppression du compte** depuis la boutique web et l'application mobile. `deleteAccount` est refusée tant qu'une commande est en cours ou qu'un solde reste à payer ou à rembourser ; elle supprime le compte, le panier et les jetons, puis anonymise les données personnelles des commandes et de leur historique, sauf obligation de conservation.
+- Permettre la **suppression du compte** depuis la boutique. `DeleteAccount` est refusé tant qu'une commande est en cours ou qu'un solde reste à payer ou à rembourser. Il supprime le compte Firebase, le panier, les jetons et les sessions, puis anonymise la ligne `users` et les données personnelles des commandes et de leur historique, sauf obligation de conservation. Une étape Firebase qui échoue doit pouvoir être reprise.
 
 ## À vérifier avant le lancement
 
 À faire valider par une personne compétente ; ce document n'est pas un avis juridique.
 
-- [ ] Obligations camerounaises sur les données personnelles et les transferts vers un service hébergé à l'étranger
+- [ ] Obligations camerounaises sur les données personnelles et les transferts vers des services hébergés à l'étranger (Firebase, serveur, base de données et sauvegardes)
 - [ ] Conditions de vente, informations sur le vendeur et obligations du commerce en ligne
 - [ ] Paiement d'avance : conditions d'annulation, délais et modalités de remboursement, reçus
 - [ ] Retours et échanges, en particulier pour les sous-vêtements et les cosmétiques
 - [ ] Règles applicables aux produits alimentaires (Gaby Spices) et cosmétiques : étiquetage, composition, dates, autorisations
-- [ ] Règles en vigueur du Play Store : confidentialité, déclaration des données, suppression de compte (dans l'application et par une page web) et phase de test éventuellement exigée avant publication. **À vérifier tôt**, car elles peuvent retarder la V1

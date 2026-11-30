@@ -6,7 +6,9 @@
 
 | Sujet | Décision |
 | --- | --- |
-| Application mobile | **Flutter fait partie de la V1**, avec la boutique et l'administration web. La V1 vise Android ; iOS viendra ensuite. |
+| Application mobile | **PWA** : la boutique web, adaptée au téléphone et installable. Remplace la décision précédente d'inclure Flutter dans la V1. |
+| Architecture | **Laravel et Firebase** : Laravel porte les écrans et la logique serveur. React, Flutter et les Cloud Functions sont retirés. |
+| Bases de données | **MySQL / MariaDB en base principale** (catalogue, stock, commandes, paiements). Firestore sert seulement à signaler les mises à jour du catalogue. Firebase garde les comptes, les photos et les notifications. |
 | Stock | **Séparé du magasin :** une quantité est réservée à la vente en ligne. |
 | Variantes | Taille, couleur, poids ou conditionnement, chaque variante ayant ses prix et son stock. Cela suffit pour la V1 : ni lots composés, ni vente au poids libre. |
 | Prix de gros | Quantité minimale atteinte **par variante**, sans mélange ; ouvert à tous. |
@@ -18,15 +20,22 @@
 | Paiement et expiration | Une commande avec un paiement enregistré n'expire pas. |
 | Trop-perçu | Signalé, notamment après une annulation ou une baisse du total, jusqu'à l'enregistrement du remboursement. La plateforme ne rembourse rien elle-même. |
 
-Deux applications clientes demandent plus de développement et de tests : le budget et le calendrier doivent en tenir compte.
-
 **À observer pendant l'essai :** les abandons liés à la connexion Google obligatoire.
+
+## Choix techniques à valider
+
+| Sujet | Proposition | Point à vérifier |
+| --- | --- | --- |
+| Écrans | Blade, Livewire et Tailwind CSS | Convenance pour l'équipe et confort sur connexion lente |
+| Moteur | MySQL ou MariaDB : en retenir un seul | Offre et version de l'hébergeur |
+| Liaison Firebase | `kreait/laravel-firebase` ; écriture du signal Firestore par l'API REST, sans gRPC | [Essai technique](installation.md#étape-0--essai-technique) obligatoire avant le développement |
+| Hébergement | VPS ou hébergement mutualisé compatible | PHP, base SQL, tâches de fond, sauvegardes, coût |
 
 ## Question encore ouverte
 
 | Sujet | Choix provisoire | À réévaluer |
 | --- | --- | --- |
-| Taille du catalogue au lancement et la première année (inconnue) | Solution simple : la recherche par mot-clé filtre le catalogue dans l'application. Elle convient à un petit catalogue (quelques centaines de produits au plus). | Quand le catalogue sera connu. Au-delà, prévoir un service de recherche. |
+| Taille du catalogue au lancement et la première année (inconnue) | Recherche et filtres en SQL, avec pagination. | Quand le catalogue sera connu : vérifier la rapidité et la qualité de la recherche. |
 
 Le volume de commandes attendu est lui aussi inconnu.
 
@@ -50,8 +59,8 @@ Fixer une cible et une période de mesure avant le lancement.
 | Délai de confirmation | À définir |
 | Panier moyen et part gros/détail | À définir |
 | Écarts constatés entre la réserve réelle et le stock en ligne | À définir |
-| Part des commandes passées sur le web et sur Android | À mesurer |
-| Seuil pour développer l'application iOS | À définir |
+| Part des commandes passées depuis la PWA installée | À mesurer |
+| Seuil pour développer une application native | À définir |
 | Seuil pour ajouter le paiement Mobile Money intégré | À définir |
 
 ## Autres informations manquantes

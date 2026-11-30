@@ -7,9 +7,15 @@
 key.properties
 service-account*.json
 *serviceAccount*.json
+*firebase-adminsdk*.json
+*firebase_credentials*.json
 
 # Dépendances et fichiers générés
 node_modules/
+vendor/
+web/public/hot
+web/public/storage
+web/storage/*.key
 dist/
 build/
 .dart_tool/

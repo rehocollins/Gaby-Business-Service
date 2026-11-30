@@ -4,7 +4,7 @@
 
 ## Parcours client
 
-Le parcours est le même sur le web et sur Android.
+Le parcours est le même dans le navigateur et dans la PWA installée. Une connexion Internet est nécessaire pour commander.
 
 1. Sur la fiche produit, le client choisit une variante et une quantité, puis ajoute au panier.
 2. Le compteur du panier se met à jour immédiatement.
@@ -15,16 +15,16 @@ Le parcours est le même sur le web et sur Android.
 7. La commande est enregistrée et le panier vidé.
 8. La page de confirmation affiche le numéro de commande, la date limite de confirmation et le bouton **Envoyer sur WhatsApp**.
 
-WhatsApp s'ouvre **sur une action du client** : sur le web, une ouverture automatique après l'enregistrement risque d'être bloquée par le navigateur. Sur Android, si le lien ne peut pas être ouvert, l'application l'indique et permet de copier le récapitulatif et le numéro. Le bouton reste disponible dans l'historique. La plateforme ne peut pas savoir si le message a réellement été envoyé : l'administrateur surveille donc les commandes en attente dans l'administration, même sans message.
+WhatsApp s'ouvre **sur une action du client** : une ouverture automatique après l'enregistrement risque d'être bloquée par le navigateur. La page permet aussi de copier le récapitulatif et le numéro si WhatsApp ne s'ouvre pas. Le bouton reste disponible dans l'historique. La plateforme ne peut pas savoir si le message a réellement été envoyé : l'administrateur surveille donc les commandes en attente dans l'administration, même sans message.
 
 ## Règles de calcul
 
 | Règle | Détail |
 | --- | --- |
-| Prix unitaire | Prix de gros si la quantité de la variante atteint `minWholesaleQty`, sinon prix de détail ; les variantes ne s'additionnent pas |
+| Prix unitaire | Prix de gros si la quantité de la variante atteint `min_wholesale_qty`, sinon prix de détail ; les variantes ne s'additionnent pas |
 | Sous-total | Somme de `prix unitaire × quantité` pour chaque ligne |
 | Économie gros | Différence avec le prix de détail, affichée au client |
-| Livraison | Tarif du quartier ; gratuite si le sous-total atteint `freeAbove` ; jamais gratuite si ce champ est vide |
+| Livraison | Tarif du quartier ; gratuite si le sous-total atteint `free_above` ; jamais gratuite si ce champ est vide |
 | Total | Sous-total + livraison |
 | Montants | Nombres entiers en FCFA |
 
@@ -38,17 +38,17 @@ Exemple : poivre de Penja, détail 2 500 FCFA, gros 2 000 FCFA dès 12 unités.
 ## Panier
 
 - Il est ouvert à tout visiteur et contient des couples produit/variante avec leur quantité.
-- Visiteur non connecté : panier gardé sur l'appareil (`localStorage` sur le web, `shared_preferences` sur mobile).
-- Client connecté : panier enregistré dans `carts/{userId}` et retrouvé sur ses appareils.
+- Visiteur non connecté : panier gardé sur l'appareil (`localStorage`).
+- Client connecté : panier enregistré en base SQL et retrouvé sur ses appareils.
 - **Fusion à la connexion :** pour une même variante, on garde la **plus grande** des deux quantités, dans la limite du stock. Répéter la fusion ne gonfle donc pas le panier. Le panier local est vidé après un enregistrement réussi.
 - La quantité est plafonnée au stock disponible, avec un message clair.
 - Les montants affichés sont une **estimation** : le serveur recalcule tout.
 
-## Validation par `createOrder`
+## Validation par `CreateOrder`
 
-L'application envoie un identifiant de demande (`requestId`), les articles, le quartier, les coordonnées, la note et le total affiché (`expectedTotal`).
+Le navigateur envoie un identifiant de demande (`request_id`), les articles, le quartier, les coordonnées, la note et le total affiché (`expected_total`).
 
-Dans une seule transaction, la fonction :
+Dans une seule transaction SQL, avec [verrouillage des lignes](modele-donnees.md#transactions-et-concurrence), le service Laravel :
 
 1. vérifie si cette demande a déjà créé une commande ; si oui, elle renvoie la même, sans rien déduire de nouveau ;
 2. vérifie la limite de 3 commandes en attente ;
@@ -56,9 +56,9 @@ Dans une seule transaction, la fonction :
 4. recalcule tous les prix ;
 5. crée la commande, attribue son numéro, décrémente le stock et enregistre les mouvements.
 
-L'application réutilise le même `requestId` lors d'une nouvelle tentative (double clic, coupure réseau). Elle le conserve sur l'appareil jusqu'à la réponse du serveur, pour qu'une fermeture de l'application ne provoque pas de doublon. Si le contenu de la demande change, elle en génère un nouveau.
+Le navigateur réutilise le même `request_id` lors d'une nouvelle tentative (double clic, coupure réseau). Il le conserve sur l'appareil jusqu'à la réponse du serveur, pour qu'une fermeture de la page ne provoque pas de doublon. Si le contenu de la demande change, il en génère un nouveau.
 
-**Si un prix, le stock ou un article a changé**, ou si le total diffère de `expectedTotal`, aucune commande n'est créée. Le client voit les changements, ajuste son panier et valide de nouveau. **Aucun article n'est retiré sans son accord.**
+**Si un prix, le stock ou un article a changé**, ou si le total diffère de `expected_total`, aucune commande n'est créée. Le client voit les changements, ajuste son panier et valide de nouveau. **Aucun article n'est retiré sans son accord.**
 
 ## Statuts
 
@@ -77,7 +77,7 @@ Tout autre passage est refusé par le serveur. Les retours après livraison sont
 ## Expiration et annulation
 
 - Une tâche planifiée annule les commandes restées `pending` **et sans paiement enregistré** au-delà de **48 h**, avec le motif `expired`. Elle revérifie ces deux conditions dans la transaction.
-- `cancelOrder` et l'expiration utilisent la même logique : dans une transaction, vérifier que le passage est autorisé, annuler et rétablir le stock. **Le stock n'est rétabli qu'une seule fois.**
+- `CancelOrder` et l'expiration utilisent la même logique : dans une transaction, vérifier que le passage est autorisé, annuler et rétablir le stock. **Le stock n'est rétabli qu'une seule fois.**
 - Si la confirmation et l'expiration arrivent en même temps, la première transaction validée l'emporte.
 - Le client voit qu'une commande a expiré et peut en passer une nouvelle.
 - Il demande une annulation sur WhatsApp ; un administrateur l'effectue.
@@ -85,7 +85,7 @@ Tout autre passage est refusé par le serveur. Les retours après livraison sont
 
 ## Modification d'une commande
 
-Après accord du client, un administrateur peut modifier une commande `pending` ou `confirmed` avec `updateOrder` : quantité, remplacement, coordonnées ou quartier.
+Après accord du client, un administrateur peut modifier une commande `pending` ou `confirmed` avec `UpdateOrder` : quantité, remplacement, coordonnées ou quartier.
 
 - Les lignes conservées gardent leurs conditions figées (prix de détail, prix de gros, seuil).
 - Un article ajouté ou une autre variante prend le prix actuel.
@@ -98,10 +98,10 @@ Après accord du client, un administrateur peut modifier une commande `pending` 
 
 Le client paie **avant la livraison ou à la réception**, hors de la plateforme. Aucune donnée bancaire ni code de paiement n'y est saisi.
 
-- La commande conserve `amountPaid` : les encaissements moins les remboursements.
-- **Solde** = montant dû − `amountPaid`. Le montant dû est le total de la commande, ou zéro si elle est annulée.
+- La commande conserve `amount_paid` : les encaissements moins les remboursements.
+- **Solde** = montant dû − `amount_paid`. Le montant dû est le total de la commande, ou zéro si elle est annulée.
 - Solde positif : reste à payer. Solde nul avec un montant dû : payée. Solde négatif : à rembourser.
-- Un administrateur enregistre chaque encaissement ou remboursement avec `recordPayment` : montant, moyen, référence. Une répétition de la même demande n'est comptée qu'une fois, et `amountPaid` ne devient jamais négatif.
+- Un administrateur enregistre chaque encaissement ou remboursement avec `RecordPayment` : montant, moyen, référence. Une répétition de la même demande n'est comptée qu'une fois, et `amount_paid` ne devient jamais négatif.
 - Un paiement peut être enregistré quel que soit le statut, y compris s'il arrive après une annulation : il apparaît alors comme montant à rembourser.
 - Vérifier la réception réelle de l'argent sur le compte ou en main propre : **une capture d'écran envoyée par le client ne suffit pas**.
 - Marquer une commande « livrée » ne la marque pas « payée ». L'administration signale les commandes livrées avec un solde restant.
@@ -116,7 +116,7 @@ Le stock en ligne est une **réserve séparée du magasin**. Les ventes en magas
 - **Retrait :** des articles disponibles repartent au magasin ; ce retrait est saisi **avant** de les déplacer.
 - **Correction :** casse, perte ou écart d'inventaire.
 
-Toute variation passe par une Cloud Function et crée un mouvement : commande, annulation, ajout, retrait ou correction. Le stock affiché est la quantité encore disponible : les articles des commandes en cours en sont déjà déduits et restent mis de côté. Il ne devient jamais négatif. En cas d'écart, l'administrateur corrige la réserve puis traite les commandes concernées.
+Toute variation passe par un service Laravel et crée un mouvement : commande, annulation, ajout, retrait ou correction. Le stock affiché est la quantité encore disponible : les articles des commandes en cours en sont déjà déduits et restent mis de côté. Il ne devient jamais négatif. En cas d'écart, l'administrateur corrige la réserve puis traite les commandes concernées.
 
 ## Message WhatsApp
 

@@ -2,95 +2,126 @@
 
 [← Retour au README](../README.md) · [Commandes](commandes.md) · [Sécurité](securite.md)
 
-## `products/{productId}`
+## Répartition des données
 
-| Champ | Type | Rôle |
-| --- | --- | --- |
-| `name` | texte | Nom du produit |
-| `categoryId` | texte | Catégorie |
-| `description` | texte | Description |
-| `images` | liste de textes | Jusqu'à 5 photos |
-| `published` | booléen | Visible côté client ou non |
-| `priceFrom` | entier | Plus petit prix de détail des variantes actives (**serveur**) |
-| `inStock` | booléen | Au moins une variante active disponible (**serveur**) |
-| `notifiedAt` | horodatage | Notification de première publication prise en charge (**serveur**) |
-| `createdAt`, `updatedAt` | horodatage | Suivi |
-
-## `products/{productId}/variants/{variantId}`
-
-Chaque produit a au moins une variante. Un produit sans choix a une seule variante « Standard ».
-
-| Champ | Type | Rôle |
-| --- | --- | --- |
-| `label` | texte | Taille, couleur, poids ou conditionnement (ex. « 100 g », « M / noir ») |
-| `price` | entier | Prix de détail (FCFA) |
-| `wholesalePrice` | entier | Prix de gros (FCFA) |
-| `minWholesaleQty` | entier | Quantité minimale pour le prix de gros |
-| `stock` | entier | Quantité disponible dans la réserve en ligne, 0 à la création (**serveur**) |
-| `lowStockThreshold` | entier | Seuil d'alerte |
-| `active` | booléen | Proposée à la vente ou non |
-
-Un produit sans prix de gros laisse `wholesalePrice` et `minWholesaleQty` vides.
-
-Supprimer un produit ne supprime pas automatiquement ses variantes dans Firestore : la suppression doit les traiter aussi. Pour garder un historique clair, préférer la dépublication.
-
-## Autres collections
-
-| Collection | Contenu |
+| Service | Ce qu'il conserve |
 | --- | --- |
-| `categories/{id}` | `name`, `order` |
-| `deliveryZones/{id}` | `name` (quartier), `fee`, `freeAbove` (facultatif) |
-| `settings/store` | `whatsappNumber`, `currency`, `minAndroidVersion` (lecture publique : aucune donnée privée) |
-| `admins/{uid}` | `active: true` |
-| `orders/{id}` | Voir ci-dessous |
-| `orders/{id}/history/{eventId}` | Changements de statut et modifications : auteur, date, motif, avant, après |
-| `orders/{id}/payments/{requestId}` | `amount` (positif : encaissement ; négatif : remboursement), `method`, `reference`, auteur, date |
-| `stockMovements/{id}` | `productId`, `variantId`, `delta`, `reason`, `orderId` éventuel, auteur, date |
-| `carts/{userId}` | `items` (`productId`, `variantId`, `quantity`), `updatedAt` |
-| `deviceTokens/{id}` | Jeton FCM, plateforme, `userId` éventuel, date de mise à jour |
-| `counters/orders` | Dernier numéro de commande attribué |
+| **MySQL / MariaDB** | **Source de vérité :** catalogue, stock, paniers des clients connectés, commandes, paiements, paramètres, rôles ; ainsi que les sessions, le cache et la file de tâches de Laravel |
+| Firebase Authentication | Identités et mots de passe |
+| Firebase Storage | Photos des produits |
+| Cloud Firestore | Un seul document, `public/catalog` : signal de mise à jour du catalogue |
+| Cloud Messaging | Envoi des notifications |
 
-## `orders/{id}`
+**Aucune donnée métier n'est copiée dans Firestore.** Il n'y a donc pas deux stocks ni deux versions d'une commande à synchroniser.
 
-| Champ | Rôle |
+## Tables métier
+
+Le schéma est créé par les **migrations Laravel**, avec le moteur InnoDB et le jeu de caractères `utf8mb4`. Les montants sont des entiers en FCFA. Les tables ont des dates de création et de modification quand c'est utile. Dans les tableaux, **serveur** désigne une valeur calculée par Laravel, jamais saisie dans un formulaire.
+
+### Comptes et paramètres
+
+| Table | Colonnes principales |
 | --- | --- |
-| `number` | Numéro lisible (`GBS-000123`) |
-| `userId`, `requestId` | Client et identifiant de la demande ; leur combinaison empêche les doublons |
-| `customer` | `name`, `phone`, `landmark`, `note` |
-| `items` | `productId`, `variantId`, `productName`, `variantLabel`, `quantity`, `retailPrice`, `wholesalePrice`, `minWholesaleQty`, `unitPrice`, `total` |
-| `delivery` | `zoneId`, `zoneName`, `baseFee`, `freeAbove`, `fee` |
+| `users` | `id`, `firebase_uid` (unique), `name`, `email`, `is_admin` (**serveur**), `disabled_at` |
+| `settings` | `key` (unique), `value` : `whatsapp_number`, `currency` |
+| `delivery_zones` | `name` (unique), `fee`, `free_above` (facultatif), `active` |
+| `device_tokens` | Jeton FCM (unique), navigateur, `user_id` éventuel |
+
+Aucun mot de passe n'est enregistré dans MySQL. Le premier administrateur est désigné par une commande Artisan exécutée sur le serveur, jamais par un formulaire public.
+
+### Catalogue
+
+| Table | Colonnes principales |
+| --- | --- |
+| `categories` | `name`, `position` |
+| `products` | `category_id`, `name`, `slug` (unique), `description`, `published`, `notified_at` (**serveur**), `deleted_at` |
+| `product_images` | `product_id`, `path`, `position` (5 photos au plus par produit) |
+| `product_variants` | `product_id`, `label`, `price`, `wholesale_price`, `min_wholesale_qty`, `stock` (**serveur**), `low_stock_threshold`, `active` |
+
+- Chaque produit a au moins une variante. Un produit sans choix a une seule variante « Standard ».
+- `label` décrit la taille, la couleur, le poids ou le conditionnement (« 100 g », « M / noir »).
+- `stock` est la quantité disponible dans la réserve en ligne : un entier **jamais négatif**, à 0 à la création.
+- Un produit sans prix de gros laisse `wholesale_price` et `min_wholesale_qty` vides.
+- Le prix « à partir de » et la disponibilité sont calculés à partir des variantes actives : pas de copie à tenir à jour.
+- Une catégorie contenant des produits ne peut pas être supprimée. Un produit supprimé est seulement masqué (`deleted_at`), pour préserver l'historique.
+
+### Paniers et commandes
+
+| Table | Colonnes principales |
+| --- | --- |
+| `carts` | `user_id` (unique) |
+| `cart_items` | `cart_id`, `variant_id`, `quantity` (une ligne par variante) |
+| `orders` | Voir ci-dessous |
+| `order_items` | `order_id`, `product_id`, `variant_id`, `product_name`, `variant_label`, `quantity`, `retail_price`, `wholesale_price`, `min_wholesale_qty`, `unit_price`, `total` |
+| `order_events` | Changements de statut et modifications : `order_id`, auteur, date, motif, avant, après |
+| `payments` | `order_id`, `request_id`, `amount` (positif : encaissement ; négatif : remboursement), `method`, `reference`, auteur, date |
+| `stock_movements` | `variant_id`, `delta`, `reason`, `order_id` éventuel, auteur, `request_id` éventuel, date |
+
+Colonnes de `orders` :
+
+| Colonnes | Rôle |
+| --- | --- |
+| `number` | Numéro lisible et unique (`GBS-000123`), tiré de l'identifiant ; des sauts de numéros sont possibles |
+| `user_id`, `request_id` | Client et identifiant de la demande |
+| `customer_name`, `customer_phone`, `landmark`, `note` | Coordonnées de livraison |
+| `delivery_zone_id`, `delivery_zone_name`, `delivery_base_fee`, `delivery_free_above`, `delivery_fee` | Conditions de livraison |
 | `subtotal`, `total` | Montants calculés par le serveur |
-| `status`, `cancelReason` | Statut et motif d'annulation |
-| `amountPaid` | Montant net encaissé, 0 à la création ; l'état du paiement s'en déduit ([règles](commandes.md#paiements)) |
-| `createdAt`, `expiresAt`, `updatedAt` | Suivi |
+| `status`, `cancel_reason` | Statut et motif d'annulation |
+| `amount_paid` | Montant net encaissé, 0 à la création ; l'état du paiement s'en déduit ([règles](commandes.md#paiements)) |
+| `expires_at` | Échéance d'une commande en attente |
 
 Les noms, prix et conditions de livraison sont **figés dans la commande** : un changement du catalogue ne modifie pas les commandes passées.
 
-## Cloud Functions
+## Contraintes d'intégrité
 
-| Fonction | Rôle |
+| Contrainte | Effet |
 | --- | --- |
-| `createOrder` | Contrôler, calculer et créer une commande sans doublon |
-| `updateOrder` | Modifier une commande et ajuster le stock (administrateur) |
-| `updateOrderStatus` | Appliquer les passages de statut autorisés, hors annulation (administrateur) |
-| `cancelOrder` | Annuler et rétablir le stock une seule fois (administrateur) |
-| `expireOrders` | Annuler les commandes en attente, sans paiement, après 48 h (tâche planifiée) |
-| `recordPayment` | Enregistrer un encaissement ou un remboursement, sans double application (administrateur) |
-| `adjustStock` | Ajouter à la réserve en ligne, en retirer ou la corriger, sans double application (administrateur) |
-| `syncProductSummary` | Tenir à jour `priceFrom` et `inStock` |
-| `registerDevice` | Enregistrer un jeton et l'abonner au sujet des nouveautés |
-| `notifyNewProduct` | Notifier à la première publication |
-| `productPage` | Servir les pages produit avec les informations d'aperçu des liens |
-| `deleteAccount` | Traiter la suppression d'un compte |
+| Clés étrangères | Aucune ligne orpheline ; pas de suppression en cascade de l'historique des commandes et des paiements |
+| Unique `orders (user_id, request_id)` | Pas de commande en double |
+| Unique `payments (order_id, request_id)` | Un paiement n'est compté qu'une fois |
+| Unique `stock_movements (request_id)` | Un ajustement manuel n'est appliqué qu'une fois |
+| Colonnes non signées | `stock` et `amount_paid` ne deviennent pas négatifs ; le service vérifie aussi avant d'écrire |
 
-**Notification unique :** `notifyNewProduct` réserve `notifiedAt` dans une transaction avant l'envoi. Dépublier puis republier ne renvoie rien. Si l'envoi échoue après la réservation, il n'est pas relancé automatiquement : l'erreur est journalisée.
+## Transactions et concurrence
 
-**Aperçu des liens :** les robots d'aperçu n'exécutent généralement pas JavaScript. Firebase Hosting redirige donc `/p/**` vers `productPage`, qui renvoie la page de l'application avec le nom et la photo du produit dans ses balises de partage. Un produit non publié ne doit rien révéler.
+- Les commandes, paiements et mouvements de stock sont écrits dans une **transaction SQL** : tout réussit ou rien n'est enregistré.
+- Les lignes concernées sont **verrouillées** (`lockForUpdate`) avant lecture puis modification.
+- Verrouiller toujours dans le même ordre — client, commande, puis variantes par identifiant croissant — pour limiter les interblocages, et rejouer la transaction si l'un se produit.
+- Verrouiller la ligne du client avant de compter ses commandes en attente.
+- Aucun appel à Firebase pendant une transaction : les effets extérieurs partent **après validation**, par la file de tâches.
 
-## Compatibilité avec l'application mobile
+## Services Laravel
 
-Tous les utilisateurs ne mettent pas l'application à jour tout de suite. Les Cloud Functions et le modèle de données doivent rester **compatibles avec les versions encore installées**. Pour un changement incompatible, prévoir un message de mise à jour obligatoire, dès la première version de l'application (version minimale lue dans un document public).
+La logique métier est placée dans des services testables, appelés par les contrôleurs, les composants Livewire et les tâches planifiées.
+
+| Service ou tâche | Rôle |
+| --- | --- |
+| `CreateOrder` | Contrôler, calculer et créer une commande sans doublon |
+| `UpdateOrder` | Modifier une commande et ajuster le stock (administrateur) |
+| `UpdateOrderStatus` | Appliquer les passages de statut autorisés, hors annulation (administrateur) |
+| `CancelOrder` | Annuler et rétablir le stock une seule fois (administrateur ou expiration) |
+| `ExpireOrders` | Annuler les commandes en attente, sans paiement, après 48 h (tâche planifiée) |
+| `RecordPayment` | Enregistrer un encaissement ou un remboursement, sans double application (administrateur) |
+| `AdjustStock` | Ajouter à la réserve en ligne, en retirer ou la corriger, sans double application (administrateur) |
+| `PublishProduct` | Publier ou dépublier un produit |
+| `SignalCatalogChange` | Mettre à jour `public/catalog` dans Firestore (file de tâches) |
+| `NotifyNewProduct` | Notifier à la première publication (file de tâches) |
+| `RegisterDevice` | Enregistrer un jeton et l'abonner au sujet des nouveautés |
+| `DeleteAccount` | Traiter la suppression d'un compte |
+
+**Notification unique :** `PublishProduct` renseigne `notified_at` dans la transaction de première publication, puis place l'envoi dans la file. Dépublier puis republier ne renvoie rien. L'envoi n'est pas relancé automatiquement, pour éviter les doublons : un échec est journalisé.
+
+## Aperçu des liens
+
+Les pages produit sont générées par Laravel : elles contiennent directement le nom et la photo du produit dans leurs balises de partage. Un produit non publié renvoie une page introuvable et ne révèle rien.
+
+## Catalogue à jour
+
+- Les pages affichent les données de MySQL au chargement.
+- Quand le catalogue change, `SignalCatalogChange` incrémente `public/catalog`. Une page ouverte écoute ce document et propose d'**actualiser**.
+- Si ce signal échoue, la tâche est relancée. La boutique reste juste au rechargement : seul l'avertissement manque.
+- La validation d'une commande relit toujours les prix et le stock actuels.
 
 ## Recherche et filtres
 
-Firestore en mode standard n'offre pas de recherche plein texte. La taille du catalogue est encore [inconnue](decisions.md#question-encore-ouverte). Pour un petit catalogue, l'application charge les produits publiés et filtre par mot-clé, sans tenir compte des accents ni des majuscules. Cette approche est à revoir si le temps de chargement ou le nombre de lectures augmente.
+La recherche et les filtres sont faits en SQL, avec pagination. Choisir un classement de caractères insensible aux majuscules et aux accents, et le vérifier avec des mots comme « pèbè ». Ajouter les index utiles. Une recherche plus avancée sera envisagée seulement si les essais en montrent le besoin.
