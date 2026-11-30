@@ -8,7 +8,7 @@
 | --- | --- |
 | **MySQL / MariaDB** | **Source de vérité :** catalogue, stock, paniers des clients connectés, commandes, paiements, paramètres, rôles ; ainsi que les sessions, le cache et la file de tâches de Laravel |
 | Firebase Authentication | Identités et mots de passe |
-| Firebase Storage | Photos des produits |
+| Firebase Storage | Photos et vidéos des produits |
 | Cloud Firestore | Un seul document, `public/catalog` : signal de mise à jour du catalogue |
 | Cloud Messaging | Envoi des notifications |
 
@@ -37,18 +37,32 @@ Aucun mot de passe n'est enregistré dans MySQL. Le premier administrateur est d
 | Table | Colonnes principales |
 | --- | --- |
 | `categories` | `parent_id` (vide au niveau 1), `name`, `slug` (unique), `position` |
-| `products` | `category_id`, `name`, `slug` (unique), `description`, `published`, `notified_at` (**serveur**), `deleted_at` |
-| `product_images` | `product_id`, `path`, `position` (5 photos au plus par produit) |
+| `products` | `category_id`, `name`, `slug` (unique), `description`, `keywords`, `featured`, `video_path`, `video_poster_path`, `video_size`, `published`, `notified_at` (**serveur**), `deleted_at` |
+| `product_images` | `product_id`, `path`, `position` (8 photos au plus par produit, proposition) |
+| `product_attributes` | `product_id`, `name`, `value`, `highlighted` (caractéristique clé, 6 au plus), `position` |
+| `product_options` | `product_id`, `name` (« Couleur », « Taille »…), `position` (3 options au plus, proposition) |
+| `product_option_values` | `option_id`, `label`, `image_path` (facultatif), `position` |
+| `variant_option_values` | `variant_id`, `option_value_id` |
+| `related_products` | `product_id`, `related_product_id`, `position` |
 | `product_variants` | `product_id`, `label`, `price`, `wholesale_price`, `min_wholesale_qty`, `stock` (**serveur**), `low_stock_threshold`, `active` |
 
 - Chaque produit a au moins une variante. Un produit sans choix a une seule variante « Standard ».
-- `label` décrit la taille, la couleur, le poids ou le conditionnement (« 100 g », « M / noir »).
+- Une variante est une **combinaison** d'une valeur pour chaque option du produit (ex. « Noir » et « M »). Une combinaison est unique. `label` en est le résumé (« M / noir »), figé dans les commandes. Les valeurs doivent appartenir aux options du même produit.
 - `stock` est la quantité disponible dans la réserve en ligne : un entier **jamais négatif**, à 0 à la création.
 - Un produit sans prix de gros laisse `wholesale_price` et `min_wholesale_qty` vides.
 - Le prix « à partir de » et la disponibilité sont calculés à partir des variantes actives : pas de copie à tenir à jour.
 - Les catégories forment un arbre de **trois niveaux au maximum** : `parent_id` pointe vers une autre catégorie, sans suppression en cascade. Le niveau se déduit de la chaîne des parentes ([règles](categories.md)).
 - Le nom est unique parmi les catégories d'une même parente. Au niveau 1, `parent_id` est vide et un index unique ordinaire ne suffit pas : l'unicité doit être garantie aussi à ce niveau, par exemple avec une colonne calculée.
 - Avant la suppression d'une catégorie, ses produits (y compris masqués) et ses sous-catégories sont déplacés. Un produit supprimé est seulement masqué (`deleted_at`), pour préserver l'historique.
+
+### Avis et favoris
+
+| Table | Colonnes principales |
+| --- | --- |
+| `reviews` | `product_id`, `user_id`, `order_id`, `rating` (1 à 5), `comment`, `status` (en attente, publié, refusé, masqué), `moderation_reason`, modérateur, dates ; unique par client et produit |
+| `favorites` | `user_id`, `product_id` ; unique |
+
+La note moyenne est calculée à partir des avis publiés. Le comparateur est gardé sur l'appareil, sans table. Les [règles](page-produit.md#fonctions-incluses-dans-la-v1) précisent qui peut écrire.
 
 ### Paniers et commandes
 
@@ -116,6 +130,9 @@ La logique métier est placée dans des services testables, appelés par les con
 | `RecordPayment` | Enregistrer un encaissement ou un remboursement, sans double application (administrateur) |
 | `AdjustStock` | Ajouter à la réserve en ligne, en retirer ou la corriger, sans double application (administrateur) |
 | `ManageCategory` | Créer, modifier, déplacer et supprimer les catégories (administrateur) |
+| `SubmitReview` | Vérifier l'achat livré, créer ou modifier un avis en attente |
+| `ModerateReview` | Publier, refuser ou masquer un avis (administrateur) |
+| `ManageFavorites` | Ajouter et retirer les favoris du client connecté |
 | `PublishProduct` | Publier ou dépublier un produit |
 | `SignalCatalogChange` | Mettre à jour `public/catalog` dans Firestore (file de tâches) |
 | `NotifyNewProduct` | Notifier à la première publication (file de tâches) |

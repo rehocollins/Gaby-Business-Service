@@ -13,6 +13,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 | Document | Contenu |
 | --- | --- |
 | [Décisions](docs/decisions.md) | Choix confirmés, points ouverts et pilotage |
+| [Présentation des produits](docs/page-produit.md) | Cartes, fiche article, avis, favoris, vidéo et comparateur |
 | [Catégories](docs/categories.md) | Sous-catégories, modification et suppression |
 | [Page de livraison](docs/page-livraison.md) | Champs, livraison ou retrait, paiement et récapitulatif |
 | [Commandes et panier](docs/commandes.md) | Calculs, parcours, statuts, paiements, stock et WhatsApp |
@@ -50,7 +51,8 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 - Accueil avec bannière, catégories et produits mis en avant.
 - Navigation dans les [catégories et sous-catégories](docs/categories.md) : sous-catégories facultatives, trois niveaux au maximum.
 - Recherche par mot-clé, filtres par catégorie, prix et disponibilité.
-- Fiche produit : photos, **variantes** (taille, couleur, poids, conditionnement), prix de détail et de gros, stock.
+- [Cartes et fiche produit](docs/page-produit.md) à la disposition inspirée d'Alibaba : galerie, **options et variantes** (couleur, taille, poids, conditionnement…), prix de détail et de gros, stock, caractéristiques, produits recommandés.
+- **Avis clients** modérés, **favoris**, **vidéo produit** et **comparateur**.
 - Panier ouvert à tous, avec prix de gros automatique.
 - Connexion Google pour commander.
 - Paiement avant la livraison ou à la réception, hors de la plateforme ; état du paiement visible sur la commande.
@@ -74,8 +76,10 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 - Stock en ligne, **séparé du magasin** : ajouts à la réserve, retraits, corrections, alerte de seuil bas.
 - Paramètres : numéro WhatsApp, zones de livraison et tarifs, points de retrait.
 - Codes de réduction : création, limites et désactivation.
+- Contenu des fiches : options, caractéristiques, photos, vidéo, mots-clés, produits associés et mis en avant.
+- Modération des avis.
 
-**Hors V1 :** applications natives Android et iOS, commande hors connexion, envoi automatique d'offres et de rappels de panier, connexion Apple, paiement intégré à la plateforme (Mobile Money), comptes revendeuses avancés, tableaux de statistiques.
+**Hors V1 :** applications natives Android et iOS, commande hors connexion, envoi automatique d'offres et de rappels de panier, recherche par image, messagerie intégrée, connexion Apple, paiement intégré à la plateforme (Mobile Money), comptes revendeuses avancés, tableaux de statistiques.
 
 ## Architecture
 

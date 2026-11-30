@@ -97,6 +97,10 @@ VITE_FIREBASE_VAPID_KEY=
 - Avec MariaDB, utilisez `DB_CONNECTION=mariadb`.
 - La table `settings` est la **référence** pour le numéro WhatsApp. `WHATSAPP_NUMBER` sert seulement de secours. Format international, sans `+` ni espaces.
 
+## Envoi des vidéos
+
+Pour accepter les vidéos produit (jusqu'à 30 Mo, proposition), réglez les limites d'envoi de PHP (`upload_max_filesize`, `post_max_size`), celles du serveur web et, le cas échéant, de Livewire. Vérifiez que l'hébergeur les autorise. La lecture des vidéos consomme du trafic Firebase Storage : suivez ce coût.
+
 ## PWA
 
 - Ajoutez un manifeste (nom, couleurs, icônes, mode d'affichage) et un service worker dans `web/public/`.

@@ -12,10 +12,10 @@ Côté Firebase, le compte de service utilisé par Laravel **contourne les règl
 | --- | --- |
 | Firestore `public/catalog` | Lecture seule |
 | Tout le reste de Firestore | Refusé |
-| Storage, photos des produits | Lecture seule |
+| Storage, photos et vidéos des produits | Lecture seule |
 | Écriture Storage et tout autre fichier | Refusé |
 
-Les photos sont envoyées par Laravel. Une photo, même d'un produit non publié, est accessible à qui connaît son adresse : ne pas y placer de document privé.
+Les photos et vidéos sont envoyées par Laravel. Un fichier, même d'un produit non publié, est accessible à qui connaît son adresse : ne pas y placer de document privé.
 
 ## Droits dans Laravel
 
@@ -27,6 +27,9 @@ Les photos sont envoyées par Laravel. Une photo, même d'un produit non publié
 | Commandes | Aucun | **Les siennes** : lecture et création | Gestion par les services métier |
 | Historique, paiements détaillés, mouvements de stock | Aucun | Aucun | Lecture ; ajout par les services métier |
 | Panier | Sur son appareil | Le sien | Aucun |
+| Favoris | Aucun | Les siens | Aucun |
+| Avis publiés | Lecture | Lecture | Lecture et modération |
+| Avis non publiés | Aucun | Les siens ; création après achat livré | Modération, sans modifier le texte |
 
 - Les **valeurs serveur** (`stock`, `notified_at`, `amount_paid`, `is_admin`) ne sont jamais prises dans les formulaires. Les exclure de l'assignation de masse. Le stock ne change que par les services métier.
 - Utiliser des **middlewares et des politiques d'autorisation**. Pour les composants Livewire, vérifier les droits **à chaque action**, et considérer les propriétés envoyées par le navigateur comme modifiables.
@@ -49,7 +52,8 @@ Laravel valide toutes les saisies, y compris celles de l'administrateur :
 - prix et quantités entiers, positifs ou nuls selon le champ ;
 - prix de gros inférieur ou égal au prix de détail, avec un seuil d'au moins 2 ;
 - longueurs de texte limitées, champs inconnus ignorés ou refusés ;
-- type et taille des images contrôlés par le serveur, noms de fichiers générés par lui ; envoi réservé aux administrateurs.
+- type et taille des images et vidéos contrôlés par le serveur sur le contenu réel, pas seulement l'extension ; noms de fichiers générés par lui ; envoi réservé aux administrateurs ;
+- avis : note et longueur limitées, envois limités en débit. La durée d'une vidéo n'est revérifiée par le serveur que si un outil d'analyse est installé ; sinon seuls le format et la taille le sont.
 
 Les textes saisis par les clients sont affichés échappés (`{{ }}` dans Blade), jamais interprétés comme du code. Les requêtes passent par Eloquent ou des paramètres liés : **ne jamais assembler du SQL avec une saisie**, y compris pour la recherche et le tri.
 
@@ -99,7 +103,8 @@ La plateforme collecte les noms, le contact, les numéros de téléphone (dont c
 
 - Les accords pour les offres par e-mail et WhatsApp sont **séparés, facultatifs, décochés par défaut**, datés et retirables depuis le compte. Une case laissée décochée sur une nouvelle commande ne retire pas un accord déjà donné.
 - Le numéro d'un proche sert uniquement à la livraison, jamais aux offres.
-- La suppression du compte efface aussi les coordonnées sauvegardées et les accords.
+- La suppression du compte efface aussi les coordonnées sauvegardées, les accords et les favoris. Les avis publiés sont anonymisés (**proposition**) ; les avis non publiés sont supprimés.
+- Un avis public affiche seulement le prénom et l'initiale du nom.
 
 - Collecter uniquement le nécessaire et expliquer pourquoi.
 - Publier une politique de confidentialité avant la mise en ligne.
