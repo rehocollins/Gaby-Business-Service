@@ -4,7 +4,7 @@
 
 ## État
 
-Cœur des commandes et des paiements, **aperçu** de la boutique lisant la base, connexion, favoris et espace client de base.
+Cœur des commandes et des paiements, **aperçu** de la boutique lisant la base, connexion, favoris, espace client de base, et administration du catalogue et du stock.
 
 | Fait et testé | Pas encore fait |
 | --- | --- |
@@ -17,8 +17,9 @@ Cœur des commandes et des paiements, **aperçu** de la boutique lisant la base,
 | `RecordPayment` et `Balance` : encaissements, remboursements et soldes | Report entre commandes, reçus, déclarations des livreurs, modèle de retour |
 | Refus de démarrer en production avec une variable d'émulateur | Commande réelle depuis la boutique, et écrans d'administration |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
-| Connexion Google et équipe, sessions, rôles par `staff:role` | Gestion du personnel à l'écran, journal des actions, suppression de compte |
+| Connexion Google et équipe, sessions, rôles par `staff:role` | Gestion du personnel à l'écran, suppression de compte |
 | Favoris ; liste des commandes et suggestions sur « Mon compte » | Détail d'une commande, reçus, coordonnées, accords |
+| Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photos, vidéo, import, lots, écran du journal ; changer les choix d'un produit existant ; le supprimer |
 
 - `CreateOrder` suppose que l'appelant a **déjà vérifié la session et la connexion Google**.
 - Les autres services reçoivent l'identifiant de l'auteur **depuis la session**, et relisent eux-mêmes son rôle.
@@ -41,7 +42,7 @@ Le chargement est refusé hors développement, ou si le catalogue, les zones ou 
 - Le panier ne garde sur l'appareil que les articles et les quantités ; [CartQuote](app/Domain/Cart/CartQuote.php) calcule avec les prix et le stock actuels, sans rien réserver.
 - La page de livraison contrôle la saisie avec les mêmes règles que `CreateOrder`, puis montre le message WhatsApp. **Aucune commande n'est créée ni envoyée.**
 - Comparateur, codes de réduction et WhatsApp sont désactivés. Les cases « sauvegarder » et « offres » sont sans effet.
-- Il n'y a **pas encore d'administration** pour saisir le catalogue, ni de gestion des photos.
+- Le catalogue se saisit dans l'[administration](#administration-du-catalogue-et-du-stock) ; les photos ne sont pas encore gérées.
 
 ```powershell
 npm install
@@ -77,7 +78,7 @@ Ils sont réservés à un poste de **développement**. Le mot de passe de `gaby_
 | `/equipe/connexion` | Personnel, avec e-mail et mot de passe. Aucun compte n'est créé. |
 | `/compte` | Profil ; pour un client : ses commandes et des suggestions d'après ses favoris |
 | `/favoris` | Favoris du client. Le cœur est sur la fiche article. |
-| `/equipe` | Page minimale du personnel |
+| `/equipe` | Accueil du personnel, avec les écrans permis par son rôle |
 
 Après la connexion, un client revient à **l'accueil** (ou à la page qui l'avait demandée) ; l'icône ronde en haut ouvre son compte. Il reste connecté tant qu'il revient ([durées](../docs/securite.md#connexion)).
 
@@ -85,7 +86,7 @@ La commande en ligne n'étant pas ouverte, la liste des commandes reste vide dan
 
 Comme la boutique, ces pages sont **introuvables hors développement** pour le moment. Les règles sont dans [Sécurité](../docs/securite.md#connexion).
 
-**Sur le vrai service Firebase**, le serveur doit pouvoir agir au nom du [compte de service](../docs/installation.md#compte-de-service). En développement, les identifiants créés par `gcloud` suffisent, avec `FIREBASE_CREDENTIALS` vide. Sans identifiants, la connexion répond « momentanément indisponible ». La demande Google inclut l'adresse e-mail.
+**Sur le vrai service Firebase**, le serveur doit pouvoir agir au nom du [compte de service](../docs/installation.md#compte-de-service). En développement, les identifiants créés par `gcloud` suffisent, avec `FIREBASE_CREDENTIALS` vide. Sans identifiants, la connexion répond « momentanément indisponible ». La demande Google inclut l'adresse e-mail. Sur le vrai service, elle peut ne figurer que dans la méthode Google du compte et manquer dans le jeton : le serveur la reprend alors depuis la fiche Firebase.
 
 **Créer un membre du personnel :** ajoutez son compte e-mail et mot de passe dans la console Firebase (Authentication), copiez son **User UID**, puis lancez :
 
@@ -102,6 +103,25 @@ firebase emulators:start --only auth --project demo-gaby
 ```
 
 Pour un compte d'équipe fictif **dans l'émulateur seulement**, utilisez par exemple `equipe-essai@example.test` avec le mot de passe `essai-emulateur-seulement`. La connexion Google simulée ouvre une seconde fenêtre : le navigateur intégré de l'application Claude ne le permet pas, utilisez un navigateur ordinaire.
+
+## Administration du catalogue et du stock
+
+Après la connexion de l'équipe, introuvable hors développement pour le moment.
+
+| Écran | Rôles | Contenu |
+| --- | --- | --- |
+| `/equipe/categories` | Propriétaire, gérant | Créer, renommer, déplacer, réordonner et supprimer ([règles](../docs/categories.md)) |
+| `/equipe/produits` | Propriétaire, gérant | Fiche, catégories, caractéristiques, prix par variante, publication |
+| `/equipe/stock` | Propriétaire, gérant ; préparateur en lecture | Quantités, stocks bas, entrées, retraits, corrections et historique |
+
+- Un nouveau produit est **non publié**, avec un stock à 0. Ses variantes sont toutes les combinaisons de ses choix (3 choix et 100 variantes au plus), au même prix de départ.
+- Le **stock** ne change que par un mouvement. Un même formulaire n'est appliqué qu'une fois ; une correction après comptage est refusée si le stock a changé entre-temps.
+- Les droits sont vérifiés à l'entrée de chaque écran, puis **de nouveau par chaque service**, au moment d'écrire.
+- Créations, changements de prix, publications, catégories, stock et rôles sont inscrits dans `audit_logs`. L'application ne fait qu'y ajouter des lignes ; il n'y a pas encore d'écran pour les lire.
+
+**Choix retenus dans le code, à valider :** prix de détail obligatoire et jusqu'à 100 000 000 FCFA ; prix de gros au plus égal au détail ; un mouvement de stock d'au plus 1 000 000 d'unités ; le préparateur consulte le stock sans le modifier.
+
+**Pas encore possible :** ajouter ou retirer une valeur de choix (une taille, par exemple) après la création, et supprimer un produit. On peut désactiver une variante ou dépublier un produit.
 
 ## Tests
 

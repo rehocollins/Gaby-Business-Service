@@ -1,21 +1,28 @@
 @php
+    use App\Domain\Staff\Ability;
+    use App\Domain\Staff\Role;
+
     $libelles = ['owner' => 'Propriétaire', 'manager' => 'Gérant', 'preparer' => 'Préparateur-vendeur', 'courier' => 'Livreur'];
+    $role = Role::tryFrom($user->role);
 @endphp
 
-<x-mise-en-page titre="Espace équipe">
-    <div class="conteneur max-w-md py-10">
-        <h1 class="text-2xl font-bold text-vert">Espace équipe</h1>
+<x-equipe titre="Espace équipe">
+    <p class="mt-4 rounded-xl bg-creme p-4 text-sm">
+        Connecté : <strong>{{ $user->name }}</strong><br>
+        Rôle : <strong>{{ $libelles[$user->role] ?? $user->role }}</strong>
+    </p>
 
-        <p class="mt-4 rounded-xl bg-creme p-4 text-sm">
-            Connecté : <strong>{{ $user->name }}</strong><br>
-            Rôle : <strong>{{ $libelles[$user->role] ?? $user->role }}</strong>
-        </p>
+    <ul class="mt-5 grid gap-3 sm:grid-cols-3">
+        @if (Ability::ManageCatalog->allows($role))
+            <li><a href="{{ route('staff.products') }}" class="bloc block bg-white hover:border-vert"><strong class="text-vert">Produits</strong><span class="mt-1 block text-sm text-neutral-600">Fiches, prix et publication</span></a></li>
+        @endif
+        @if (Ability::ViewStock->allows($role))
+            <li><a href="{{ route('staff.stock') }}" class="bloc block bg-white hover:border-vert"><strong class="text-vert">Stock</strong><span class="mt-1 block text-sm text-neutral-600">{{ Ability::AdjustStock->allows($role) ? 'Quantités, entrées et corrections' : 'Consultation des quantités' }}</span></a></li>
+        @endif
+        @if (Ability::ManageCatalog->allows($role))
+            <li><a href="{{ route('staff.categories') }}" class="bloc block bg-white hover:border-vert"><strong class="text-vert">Catégories</strong><span class="mt-1 block text-sm text-neutral-600">Rayons de la boutique</span></a></li>
+        @endif
+    </ul>
 
-        <p class="mt-4 text-sm text-neutral-600">L’administration du catalogue, du stock et des commandes reste à construire.</p>
-
-        <form method="post" action="{{ route('logout') }}" class="mt-6">
-            @csrf
-            <button class="bouton-secondaire w-full">Se déconnecter</button>
-        </form>
-    </div>
-</x-mise-en-page>
+    <p class="mt-5 text-sm text-neutral-600">La gestion des commandes reste à construire.</p>
+</x-equipe>

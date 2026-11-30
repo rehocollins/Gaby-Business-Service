@@ -4,7 +4,11 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\PreviewCheckoutController;
 use App\Http\Controllers\PreviewShopController;
+use App\Http\Controllers\Staff\CategoryController;
+use App\Http\Controllers\Staff\ProductController;
+use App\Http\Controllers\Staff\StockController;
 use App\Http\Middleware\PreviewOnly;
+use App\Http\Middleware\RequireAbility;
 use App\Http\Middleware\RequireGoogle;
 use App\Http\Middleware\RequireStaff;
 use Illuminate\Support\Facades\Route;
@@ -46,5 +50,35 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
             Route::post('/favoris/{product}', 'store')->name('favorites.store');
             Route::delete('/favoris/{product}', 'destroy')->name('favorites.destroy');
         });
+    });
+});
+
+// Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
+Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant'])->group(function () {
+    Route::middleware(RequireAbility::class.':manage_catalog')->group(function () {
+        Route::controller(CategoryController::class)->group(function () {
+            Route::get('/categories', 'index')->name('staff.categories');
+            Route::post('/categories', 'store')->name('staff.categories.store');
+            Route::get('/categories/{category}', 'edit')->name('staff.category');
+            Route::put('/categories/{category}', 'update')->name('staff.category.update');
+            Route::delete('/categories/{category}', 'destroy')->name('staff.category.destroy');
+        });
+        Route::controller(ProductController::class)->group(function () {
+            Route::get('/produits', 'index')->name('staff.products');
+            Route::get('/produits/nouveau', 'create')->name('staff.products.create');
+            Route::post('/produits', 'store')->name('staff.products.store');
+            Route::get('/produits/{product}', 'edit')->name('staff.product');
+            Route::put('/produits/{product}', 'update')->name('staff.product.update');
+            Route::put('/produits/{product}/variantes', 'variants')->name('staff.product.variants');
+            Route::put('/produits/{product}/caracteristiques', 'attributes')->name('staff.product.attributes');
+            Route::put('/produits/{product}/publication', 'publish')->name('staff.product.publish');
+        });
+    });
+    Route::controller(StockController::class)->group(function () {
+        Route::middleware(RequireAbility::class.':view_stock')->group(function () {
+            Route::get('/stock', 'index')->name('staff.stock');
+            Route::get('/stock/{variant}', 'show')->name('staff.variant');
+        });
+        Route::post('/stock/{variant}', 'adjust')->middleware(RequireAbility::class.':adjust_stock')->name('staff.stock.adjust');
     });
 });

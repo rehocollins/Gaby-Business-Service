@@ -39,6 +39,7 @@ final class AssignRole
                 throw new InvalidArgumentException('Il doit toujours rester au moins un propriétaire actif.');
             }
 
+            $previous = $user->exists ? $user->role : null;
             if ($name !== '') {
                 $user->name = $name;
             }
@@ -49,6 +50,8 @@ final class AssignRole
 
             // Ferme les sessions enregistrées en base ; le contrôle à chaque requête couvre les autres.
             DB::table('sessions')->where('user_id', $user->id)->delete();
+            // Auteur vide : commande lancée sur le serveur.
+            AuditLog::record(null, 'staff_role_set', 'user', $user->id, ['role' => $previous], ['role' => $role->value]);
 
             return $user->refresh();
         });

@@ -1,0 +1,39 @@
+<x-equipe titre="Produits">
+    <div class="mt-4 flex flex-wrap items-end justify-between gap-3">
+        <form method="get" class="flex flex-wrap items-end gap-2">
+            <label class="text-sm font-semibold">Nom
+                <input name="q" type="search" maxlength="80" value="{{ $search }}" class="saisie">
+            </label>
+            <label class="text-sm font-semibold">État
+                <select name="etat" class="saisie">
+                    <option value="">Tous</option>
+                    <option value="publie" @selected($state === 'publie')>Publiés</option>
+                    <option value="brouillon" @selected($state === 'brouillon')>Non publiés</option>
+                </select>
+            </label>
+            <button class="bouton-secondaire !py-2.5">Filtrer</button>
+        </form>
+        <a href="{{ route('staff.products.create') }}" class="bouton-principal">Nouveau produit</a>
+    </div>
+
+    <p class="mt-4 text-sm text-neutral-600">{{ $products->total() }} produit(s)</p>
+    <ul class="mt-2 space-y-2">
+        @forelse ($products as $product)
+            <li>
+                <a href="{{ route('staff.product', $product->id) }}" class="bloc flex flex-wrap items-center justify-between gap-2 bg-white !p-3 text-sm hover:border-vert">
+                    <span>
+                        <strong>{{ $product->name }}</strong>
+                        <span class="block text-neutral-600">{{ $tree->path((int) $product->primary_category_id) }}</span>
+                    </span>
+                    <span class="flex items-center gap-3">
+                        <span>{{ $product->active_variants }} variante(s) · stock {{ $product->stock }}</span>
+                        <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $product->published ? 'bg-vert text-white' : 'bg-neutral-200' }}">{{ $product->published ? 'Publié' : 'Non publié' }}</span>
+                    </span>
+                </a>
+            </li>
+        @empty
+            <li class="bloc bg-white text-sm text-neutral-600">Aucun produit.</li>
+        @endforelse
+    </ul>
+    <div class="mt-4">{{ $products->links() }}</div>
+</x-equipe>

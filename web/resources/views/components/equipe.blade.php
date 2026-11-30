@@ -1,0 +1,72 @@
+@props(['titre'])
+
+@php
+    use App\Domain\Staff\Ability;
+    use App\Domain\Staff\Role;
+
+    $role = Role::tryFrom((string) auth()->user()?->role);
+    $liens = array_filter([
+        // adresse, libellé, droit, pages qui allument ce lien
+        ['staff.home', 'Accueil', true, ['staff.home']],
+        ['staff.products', 'Produits', Ability::ManageCatalog->allows($role), ['staff.product', 'staff.product.*', 'staff.products', 'staff.products.*']],
+        ['staff.stock', 'Stock', Ability::ViewStock->allows($role), ['staff.stock', 'staff.variant']],
+        ['staff.categories', 'Catégories', Ability::ManageCatalog->allows($role), ['staff.categories', 'staff.category']],
+    ], fn (array $lien) => $lien[2]);
+@endphp
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{ $titre }} · Équipe Gaby</title>
+    @fonts
+    @vite(['resources/css/app.css'])
+</head>
+<body class="bg-neutral-50">
+    <p class="bg-epice px-4 py-2 text-center text-xs font-semibold text-white">
+        APERÇU : administration en développement, sur cet ordinateur. Les photos ne sont pas encore gérées.
+    </p>
+
+    <header class="border-b border-neutral-200 bg-white">
+        <div class="conteneur flex flex-wrap items-center justify-between gap-3 py-3">
+            <p class="font-bold text-vert">Gaby · Équipe</p>
+            <div class="flex items-center gap-3 text-sm">
+                <a href="{{ route('home') }}" class="underline">Voir la boutique</a>
+                <form method="post" action="{{ route('logout') }}">
+                    @csrf
+                    <button class="underline">Se déconnecter</button>
+                </form>
+            </div>
+        </div>
+        <nav aria-label="Administration" class="conteneur flex flex-wrap gap-2 pb-3 text-sm font-semibold">
+            @foreach ($liens as [$route, $libelle, , $pages])
+                @php $actif = request()->routeIs(...$pages); @endphp
+                <a href="{{ route($route) }}" @if ($actif) aria-current="page" @endif
+                   class="whitespace-nowrap rounded-full px-4 py-2 {{ $actif ? 'bg-vert text-white' : 'bg-creme text-vert' }}">{{ $libelle }}</a>
+            @endforeach
+        </nav>
+    </header>
+
+    <main class="conteneur py-6">
+        <h1 class="text-2xl font-bold text-vert">{{ $titre }}</h1>
+
+        @if (session('succes'))
+            <p role="status" class="mt-3 rounded-xl border border-vert bg-white p-3 text-sm font-semibold text-vert">{{ session('succes') }}</p>
+        @endif
+        @if ($errors->any())
+            <div role="alert" class="mt-3 rounded-xl border border-epice bg-white p-3 text-sm font-semibold text-epice">
+                <p>Rien n’a été enregistré :</p>
+                <ul class="mt-1 list-disc pl-5">
+                    @foreach ($errors->all() as $erreur)
+                        <li>{{ $erreur }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        {{ $slot }}
+    </main>
+</body>
+</html>
