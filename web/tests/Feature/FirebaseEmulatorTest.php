@@ -56,6 +56,24 @@ class FirebaseEmulatorTest extends TestCase
         $this->assertSame('Client Google', $identity->name);
     }
 
+    public function test_the_google_address_is_kept_when_the_main_record_has_none(): void
+    {
+        // Cas constaté sur le vrai service : adresse dans la méthode Google, pas sur la fiche principale.
+        $this->withoutVite();
+        $email = $this->email();
+        $sub = Str::random(21);
+        $uid = $this->verifier()->verify($this->googleToken($email, 'Sans adresse', $sub))->uid;
+        $this->admin()->updateUser($uid, ['deleteEmail' => true]);
+
+        $record = $this->admin()->getUser($uid);
+        $this->assertEmpty($record->email, 'La fiche principale devait être sans adresse.');
+        $this->assertSame($email, FirebaseIdentityVerifier::googleEmail(Identity::GOOGLE, $record));
+        $this->assertNull(FirebaseIdentityVerifier::googleEmail(Identity::PASSWORD, $record));
+
+        $this->postJson('/session', ['id_token' => $this->googleToken($email, 'Sans adresse', $sub)])->assertOk();
+        $this->assertDatabaseHas('users', ['firebase_uid' => $uid, 'email' => $email]);
+    }
+
     public function test_a_google_sign_in_opens_a_laravel_session_end_to_end(): void
     {
         $this->withoutVite();
@@ -135,9 +153,9 @@ class FirebaseEmulatorTest extends TestCase
     }
 
     /** L'émulateur accepte une identité Google simulée, non signée. */
-    private function googleToken(string $email, string $name): string
+    private function googleToken(string $email, string $name, ?string $sub = null): string
     {
-        $fake = json_encode(['sub' => Str::random(21), 'email' => $email, 'email_verified' => true, 'name' => $name]);
+        $fake = json_encode(['sub' => $sub ?? Str::random(21), 'email' => $email, 'email_verified' => true, 'name' => $name]);
 
         return $this->emulator('accounts:signInWithIdp', [
             'postBody' => http_build_query(['id_token' => $fake, 'providerId' => 'google.com']),

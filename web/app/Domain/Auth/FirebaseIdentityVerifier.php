@@ -4,6 +4,7 @@ namespace App\Domain\Auth;
 
 use DateTimeInterface;
 use Illuminate\Contracts\Cache\Repository as Cache;
+use Kreait\Firebase\Auth\UserRecord;
 use Kreait\Firebase\Contract\Auth as FirebaseAuth;
 use Kreait\Firebase\Exception\Auth\FailedToVerifyToken;
 use Kreait\Firebase\Exception\Auth\RevokedIdToken;
@@ -33,7 +34,7 @@ final class FirebaseIdentityVerifier implements IdentityVerifier
             // Le second argument demande le contrôle de révocation : sans lui, un jeton révoqué passe.
             $token = $auth->verifyIdToken($idToken, true);
             $uid = (string) $token->claims()->get('sub');
-            $disabled = $auth->getUser($uid)->disabled;
+            $record = $auth->getUser($uid);
         } catch (RevokedIdToken|UserNotFound $e) {
             throw new SignInRefused(SignInRefused::INVALID_TOKEN, $e);
         } catch (FailedToVerifyToken $e) {
@@ -45,23 +46,43 @@ final class FirebaseIdentityVerifier implements IdentityVerifier
             throw new SignInRefused(SignInRefused::UNAVAILABLE, $e);
         }
 
-        if ($disabled) {
+        if ($record->disabled) {
             throw new SignInRefused(SignInRefused::ACCOUNT_DISABLED);
         }
 
         $claims = $token->claims();
         $authTime = $claims->get('auth_time');
         $firebase = (array) $claims->get('firebase', []);
+        $provider = (string) ($firebase['sign_in_provider'] ?? '');
         $email = $claims->get('email');
         $name = $claims->get('name');
 
         return new Identity(
             uid: $uid,
-            provider: (string) ($firebase['sign_in_provider'] ?? ''),
+            provider: $provider,
             authenticatedAt: $authTime instanceof DateTimeInterface ? $authTime->getTimestamp() : (int) $authTime,
-            email: is_string($email) ? $email : null,
+            email: is_string($email) && $email !== '' ? $email : self::googleEmail($provider, $record),
             name: is_string($name) ? $name : null,
         );
+    }
+
+    /**
+     * Constaté sur le vrai service : l'adresse peut manquer sur la fiche principale,
+     * donc dans le jeton, et n'exister que dans la méthode Google. Elle sert à
+     * joindre la personne, jamais à l'identifier : seul l'identifiant du compte compte.
+     */
+    public static function googleEmail(string $signInProvider, UserRecord $record): ?string
+    {
+        if ($signInProvider !== Identity::GOOGLE) {
+            return null;
+        }
+        foreach ($record->providerData as $method) {
+            if ($method->providerId === Identity::GOOGLE) {
+                return $method->email ?: null;
+            }
+        }
+
+        return null;
     }
 
     private function auth(): FirebaseAuth
