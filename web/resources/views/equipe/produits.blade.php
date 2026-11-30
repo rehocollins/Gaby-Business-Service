@@ -21,9 +21,16 @@
         @forelse ($products as $product)
             <li>
                 <a href="{{ route('staff.product', $product->id) }}" class="bloc flex flex-wrap items-center justify-between gap-2 bg-white !p-3 text-sm hover:border-vert">
+                    <span class="flex min-w-0 items-center gap-3">
+                    @if ($product->photo)
+                        <img src="{{ \App\Domain\Catalog\ProductPhotos::urls($product->photo)['thumb'] }}" alt="" loading="lazy" class="size-12 shrink-0 rounded-lg bg-neutral-100 object-contain">
+                    @else
+                        <span class="grid size-12 shrink-0 place-items-center rounded-lg bg-neutral-100 text-center text-[10px] text-neutral-500">Sans photo</span>
+                    @endif
                     <span>
                         <strong>{{ $product->name }}</strong>
                         <span class="block text-neutral-600">{{ $tree->path((int) $product->primary_category_id) }}</span>
+                    </span>
                     </span>
                     <span class="flex items-center gap-3">
                         <span>{{ $product->active_variants }} variante(s) · stock {{ $product->stock }}</span>

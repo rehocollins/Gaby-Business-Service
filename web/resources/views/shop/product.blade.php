@@ -16,17 +16,32 @@
         <div class="grid gap-6 lg:grid-cols-12">
             {{-- Colonne gauche : galerie et vendeur --}}
             <div class="lg:col-span-5">
-                <div class="flex gap-3">
-                    <ul class="hidden w-20 shrink-0 space-y-3 sm:block" aria-label="Autres vues">
-                        @foreach (['Vue 1', 'Vue 2', 'Vue 3'] as $vue)
-                            <li class="overflow-hidden rounded-lg border {{ $loop->first ? 'border-2 border-vert' : 'border-neutral-200' }}">
-                                <x-visuel :tint="$product['tint']" :libelle="$vue"/>
-                            </li>
-                        @endforeach
-                    </ul>
+                <div class="flex flex-col-reverse gap-3 sm:flex-row" data-galerie>
+                    @if ($product['images'])
+                        @if (count($product['images']) > 1)
+                            <ul class="flex gap-2 overflow-x-auto sm:block sm:w-20 sm:shrink-0 sm:space-y-3" aria-label="Autres photos">
+                                @foreach ($product['images'] as $photo)
+                                    <li class="w-16 shrink-0 sm:w-auto">
+                                        {{-- Sans JavaScript, le lien ouvre la photo en grand. --}}
+                                        <a href="{{ $photo['large'] }}" data-vignette @if ($loop->first) aria-current="true" @endif class="block overflow-hidden rounded-lg border border-neutral-200 aria-[current=true]:border-2 aria-[current=true]:border-vert">
+                                            <img src="{{ $photo['thumb'] }}" alt="Photo {{ $loop->iteration }}" loading="lazy" class="block aspect-square w-full bg-neutral-100 object-contain">
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    @else
+                        <ul class="hidden w-20 shrink-0 space-y-3 sm:block" aria-label="Autres vues">
+                            @foreach (['Vue 1', 'Vue 2', 'Vue 3'] as $vue)
+                                <li class="overflow-hidden rounded-lg border {{ $loop->first ? 'border-2 border-vert' : 'border-neutral-200' }}">
+                                    <x-visuel :tint="$product['tint']" :libelle="$vue"/>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
                     <div class="min-w-0 flex-1">
                         <div class="relative overflow-hidden rounded-2xl">
-                            <x-visuel :tint="$product['tint']"/>
+                            <x-visuel :tint="$product['tint']" :image="$product['images'][0]['large'] ?? null" :alt="$product['name']" data-photo-principale/>
                             <x-coeur :produit="$product"/>
                             <button disabled title="Comparateur : bientôt disponible" class="absolute bottom-3 right-3 cursor-not-allowed rounded-full bg-neutral-800/80 px-4 py-2 text-xs font-semibold text-white">Comparer</button>
                         </div>

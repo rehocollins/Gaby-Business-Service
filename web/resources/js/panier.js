@@ -88,6 +88,13 @@ function dessinerLignes(page, lignes) {
                 champ(nom).hidden = !texte;
             };
             el.querySelectorAll('[data-teinte]').forEach((forme) => forme.setAttribute('fill', ligne.tint));
+            if (ligne.image) {
+                const photo = el.querySelector('[data-photo]');
+                photo.src = ligne.image;
+                photo.hidden = false;
+                // Un élément SVG n'a pas la propriété « hidden » : on pose l'attribut et le style.
+                el.querySelector('[data-dessin]').style.display = 'none';
+            }
             champ('pastille').textContent = String(ligne.q);
             champ('nom').textContent = ligne.name;
             if (ligne.url) champ('nom').href = ligne.url;

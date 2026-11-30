@@ -22,6 +22,20 @@ document.querySelectorAll('[data-ajouter]').forEach((bouton) => {
     });
 });
 
+// Galerie : toucher une miniature affiche la photo en grand.
+document.querySelectorAll('[data-galerie]').forEach((galerie) => {
+    const grande = galerie.querySelector('[data-photo-principale]');
+    const vignettes = galerie.querySelectorAll('[data-vignette]');
+    vignettes.forEach((vignette) => {
+        vignette.addEventListener('click', (evenement) => {
+            evenement.preventDefault();
+            grande.src = vignette.getAttribute('href');
+            vignettes.forEach((v) => v.removeAttribute('aria-current'));
+            vignette.setAttribute('aria-current', 'true');
+        });
+    });
+});
+
 const fcfa = (n) => `${new Intl.NumberFormat('fr-FR').format(n)} FCFA`;
 
 // Onglets : sans JavaScript, tous les contenus restent visibles.

@@ -47,6 +47,16 @@ return [
             'report' => false,
         ],
 
+        // Photos des produits. Adresse relative : elle vaut aussi derrière un tunnel ou un autre nom de domaine.
+        'photos' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/photos'),
+            'url' => '/storage/photos',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

@@ -224,12 +224,13 @@ final class CatalogReader
                 'product_options.position as option_position', 'product_option_values.position as value_position',
             ]);
         $attributes = DB::table('product_attributes')->whereIn('product_id', $ids)->orderBy('position')->get()->groupBy('product_id');
+        $images = DB::table('product_images')->whereIn('product_id', $ids)->orderBy('position')->orderBy('id')->get(['product_id', 'path'])->groupBy('product_id');
 
         $valuesByVariant = $values->groupBy('variant_id');
         $variantsByProduct = $variants->groupBy('product_id');
         $valuesByProduct = $values->groupBy('product_id');
 
-        return array_map(function (object $p) use ($variantsByProduct, $valuesByVariant, $valuesByProduct, $attributes) {
+        return array_map(function (object $p) use ($variantsByProduct, $valuesByVariant, $valuesByProduct, $attributes, $images) {
             $options = [];
             // Seules les valeurs portées par une variante active sont proposées.
             foreach ($valuesByProduct->get($p->id, collect()) as $value) {
@@ -243,6 +244,8 @@ final class CatalogReader
                 'description' => (string) $p->description,
                 'primary_category_id' => (int) $p->primary_category_id,
                 'tint' => self::TINTS[$p->id % count(self::TINTS)],
+                // La première est la photo principale ; sans photo, une image neutre est dessinée.
+                'images' => $images->get($p->id, collect())->map(fn ($i) => ProductPhotos::urls($i->path))->values()->all(),
                 'keywords' => array_values(array_filter(array_map('trim', explode(',', (string) $p->keywords)))),
                 'options' => array_map('array_keys', $options),
                 'attributes' => $attributes->get($p->id, collect())->pluck('value', 'name')->all(),

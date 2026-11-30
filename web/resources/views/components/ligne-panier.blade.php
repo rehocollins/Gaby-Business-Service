@@ -3,7 +3,8 @@
 
 <li class="flex gap-3 py-4" data-ligne-panier>
     <div class="relative w-16 shrink-0 sm:w-20">
-        <svg viewBox="0 0 200 200" class="block aspect-square w-full rounded-lg bg-neutral-100" aria-hidden="true">
+        <img data-photo alt="" class="block aspect-square w-full rounded-lg bg-neutral-100 object-contain" hidden>
+        <svg data-dessin viewBox="0 0 200 200" class="block aspect-square w-full rounded-lg bg-neutral-100" aria-hidden="true">
             <path data-teinte d="M62 66h76l-6 92a8 8 0 0 1-8 7H76a8 8 0 0 1-8-7z"/>
             <rect data-teinte x="72" y="46" width="56" height="20" rx="5" opacity=".75"/>
             <rect x="78" y="92" width="44" height="40" rx="4" fill="#fff8ec"/>

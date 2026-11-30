@@ -6,6 +6,7 @@ use App\Http\Controllers\PreviewCheckoutController;
 use App\Http\Controllers\PreviewShopController;
 use App\Http\Controllers\Staff\CategoryController;
 use App\Http\Controllers\Staff\ProductController;
+use App\Http\Controllers\Staff\ProductPhotoController;
 use App\Http\Controllers\Staff\StockController;
 use App\Http\Middleware\PreviewOnly;
 use App\Http\Middleware\RequireAbility;
@@ -54,7 +55,7 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
 });
 
 // Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
-Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant'])->group(function () {
+Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo'])->group(function () {
     Route::middleware(RequireAbility::class.':manage_catalog')->group(function () {
         Route::controller(CategoryController::class)->group(function () {
             Route::get('/categories', 'index')->name('staff.categories');
@@ -72,6 +73,11 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
             Route::put('/produits/{product}/variantes', 'variants')->name('staff.product.variants');
             Route::put('/produits/{product}/caracteristiques', 'attributes')->name('staff.product.attributes');
             Route::put('/produits/{product}/publication', 'publish')->name('staff.product.publish');
+        });
+        Route::controller(ProductPhotoController::class)->group(function () {
+            Route::post('/produits/{product}/photos', 'store')->name('staff.product.photos');
+            Route::put('/produits/{product}/photos/{photo}/principale', 'main')->name('staff.product.photo.main');
+            Route::delete('/produits/{product}/photos/{photo}', 'destroy')->name('staff.product.photo.destroy');
         });
     });
     Route::controller(StockController::class)->group(function () {

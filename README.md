@@ -2,9 +2,9 @@
 
 > Vos achats, notre expertise.
 
-Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne basée à Yaoundé (Cameroun). La version 1 est une **application web Laravel** qui réunit la boutique et l'administration. La boutique est pensée pour le téléphone et **installable (PWA)**. Les données du commerce sont dans une base **MySQL** ; **Firebase** gère les comptes, les photos, les notifications et, avec **Firestore**, le signal de mise à jour du catalogue. Les commandes sont enregistrées dans la plateforme, puis envoyées par le client sur **WhatsApp** avec un récapitulatif.
+Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne basée à Yaoundé (Cameroun). La version 1 est une **application web Laravel** qui réunit la boutique et l'administration. La boutique est pensée pour le téléphone et **installable (PWA)**. Les données du commerce sont dans une base **MySQL** ; **Firebase** gère les comptes, les notifications et, avec **Firestore**, le signal de mise à jour du catalogue. Les **photos** des produits sont rangées sur le serveur de l'application. Les commandes sont enregistrées dans la plateforme, puis envoyées par le client sur **WhatsApp** avec un récapitulatif.
 
-> **État du projet :** développement commencé. Ce README et les documents liés décrivent la **cible** ; le [code actuel](web/README.md) couvre le cœur des commandes et des paiements, un **aperçu** de la boutique, la connexion, les favoris, une première page « Mon compte » et une première administration du catalogue et du stock. La connexion des clients et de l'équipe a été essayée en local avec le projet Firebase de développement. La commande en ligne, la gestion des commandes et le reste de l'administration sont à construire ; les photos, les notifications et l'hébergeur restent à tester.
+> **État du projet :** développement commencé. Ce README et les documents liés décrivent la **cible** ; le [code actuel](web/README.md) couvre le cœur des commandes et des paiements, un **aperçu** de la boutique, la connexion, les favoris, une première page « Mon compte » et une première administration du catalogue, des photos et du stock. La connexion des clients et de l'équipe a été essayée en local avec le projet Firebase de développement. La commande en ligne, la gestion des commandes et le reste de l'administration sont à construire ; les notifications et l'hébergeur restent à tester.
 >
 > **Décisions :** les choix confirmés, les points ouverts et les informations manquantes sont dans [Décisions](docs/decisions.md).
 
@@ -107,11 +107,11 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
   Laravel (PHP) ----> | ----> MySQL (données du commerce)
        |              |
        v              v
-  Firebase : Authentication · Storage · Cloud Messaging · Firestore (signal)
+  Firebase : Authentication · Cloud Messaging · Firestore (signal)
 ```
 
 - **Laravel décide :** prix, stock, commandes, paiements, droits d'accès et notifications sont traités sur le serveur. Le navigateur envoie des demandes ; il ne décide jamais d'un prix.
-- **Le navigateur n'écrit rien directement dans Firestore ni dans Storage.** Il y lit seulement un signal de mise à jour du catalogue et les photos.
+- **Le navigateur n'écrit rien directement dans Firestore.** Il y lit seulement un signal de mise à jour du catalogue. Les photos sont servies par le serveur de l'application.
 - **MySQL fait foi** pour le catalogue, le stock, les commandes et les paiements. Firestore ne contient qu'un signal de mise à jour : aucune donnée du commerce n'est dupliquée.
 - **Source de vérité :** la commande enregistrée dans l'administration fait foi, pas le message WhatsApp, que le client peut modifier avant de l'envoyer.
 
@@ -126,7 +126,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 | Signal du catalogue | Cloud Firestore (écriture par l'API REST, à valider) |
 | Liaison avec Firebase | `kreait/laravel-firebase` (bibliothèque communautaire) |
 | Authentification | Firebase Authentication et session Laravel |
-| Photos | Firebase Storage |
+| Photos | Serveur de l'application (disque `photos` de Laravel) |
 | Notifications | Firebase Cloud Messaging |
 | Tâches de fond | Planificateur, file de tâches Laravel et tâche cron du serveur |
 | Hébergement | Serveur compatible PHP et MySQL (**à choisir**) |

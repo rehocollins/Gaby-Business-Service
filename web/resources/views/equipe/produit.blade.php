@@ -24,6 +24,8 @@
         </form>
     </section>
 
+    @include('equipe._photos')
+
     <form method="post" action="{{ route('staff.product.variants', $product->id) }}" class="bloc mt-5 bg-white">
         @csrf
         @method('PUT')

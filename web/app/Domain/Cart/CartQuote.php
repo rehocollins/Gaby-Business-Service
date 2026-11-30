@@ -55,6 +55,7 @@ final class CartQuote
             $line = [
                 'p' => $product['slug'], 'v' => $variant['id'], 'q' => $item['q'],
                 'name' => $product['name'], 'variant' => $variant['label'], 'tint' => $product['tint'],
+                'image' => $product['images'][0]['thumb'] ?? null,
                 'url' => route('product', ['slug' => $product['slug'], 'v' => $variant['id']], false),
                 'stock' => $variant['stock'], 'problem' => null,
             ];

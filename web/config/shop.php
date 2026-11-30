@@ -2,6 +2,18 @@
 
 return [
 
+    // Photos des produits, rangées sur le serveur.
+    'photos' => [
+        'disk' => 'photos',
+        'max_per_product' => 8,              // confirmé
+        'max_bytes' => 10 * 1024 * 1024,     // les autres valeurs sont provisoires
+        'max_pixels' => 30000000,
+        'min_side' => 200,
+        'large' => 1200,                     // plus grand côté, en pixels
+        'thumb' => 400,
+        'quality' => 82,
+    ],
+
     // Connexion (valeurs provisoires, à valider).
     'login_max_age_seconds' => 300,   // le jeton doit venir d'une connexion récente
     'sessions' => [

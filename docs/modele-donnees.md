@@ -8,7 +8,7 @@
 | --- | --- |
 | **MySQL** | **Source de vérité :** catalogue, stock, paniers des clients connectés, commandes, paiements, paramètres, rôles ; ainsi que les sessions, le cache et la file de tâches de Laravel |
 | Firebase Authentication | Identités et mots de passe |
-| Firebase Storage | Photos et vidéos des produits |
+| Disque du serveur | Photos des produits, en WebP (`web/storage/app/public/photos`) ; vidéos : rangement à décider |
 | Cloud Firestore | Un seul document, `public/catalog` : signal de mise à jour du catalogue |
 | Cloud Messaging | Envoi des notifications |
 

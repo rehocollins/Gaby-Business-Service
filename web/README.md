@@ -4,11 +4,11 @@
 
 ## État
 
-Cœur des commandes et des paiements, **aperçu** de la boutique lisant la base, connexion, favoris, espace client de base, et administration du catalogue et du stock.
+Cœur des commandes et des paiements, **aperçu** de la boutique lisant la base, connexion, favoris, espace client de base, et administration du catalogue, des photos et du stock.
 
 | Fait et testé | Pas encore fait |
 | --- | --- |
-| Tables : comptes, catégories, produits, options, caractéristiques, variantes, zones, points de retrait, commandes, historique, paiements, mouvements de stock | Paniers enregistrés, photos, codes de réduction, lots, retours, avis et autres tables |
+| Tables : comptes, catégories, produits, options, caractéristiques, variantes, zones, points de retrait, commandes, historique, paiements, mouvements de stock | Paniers enregistrés, codes de réduction, lots, retours, avis et autres tables |
 | Calcul du prix de détail, de gros et des frais de livraison | Connexion en production et chez l'hébergeur |
 | `CreateOrder` : validation, verrous, doublons, limite, stock | Modification d'une commande |
 | `UpdateOrderStatus` et droits par rôle ; `AssignCourier` | Date prévue, tentatives de livraison, encaissements des livreurs |
@@ -19,7 +19,7 @@ Cœur des commandes et des paiements, **aperçu** de la boutique lisant la base,
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
 | Connexion Google et équipe, sessions, rôles par `staff:role` | Gestion du personnel à l'écran, suppression de compte |
 | Favoris ; liste des commandes et suggestions sur « Mon compte » | Détail d'une commande, reçus, coordonnées, accords |
-| Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photos, vidéo, import, lots, écran du journal ; changer les choix d'un produit existant ; le supprimer |
+| Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, vidéo, import, lots, écran du journal ; changer les choix d'un produit existant ; le supprimer |
 
 - `CreateOrder` suppose que l'appelant a **déjà vérifié la session et la connexion Google**.
 - Les autres services reçoivent l'identifiant de l'auteur **depuis la session**, et relisent eux-mêmes son rôle.
@@ -42,7 +42,7 @@ Le chargement est refusé hors développement, ou si le catalogue, les zones ou 
 - Le panier ne garde sur l'appareil que les articles et les quantités ; [CartQuote](app/Domain/Cart/CartQuote.php) calcule avec les prix et le stock actuels, sans rien réserver.
 - La page de livraison contrôle la saisie avec les mêmes règles que `CreateOrder`, puis montre le message WhatsApp. **Aucune commande n'est créée ni envoyée.**
 - Comparateur, codes de réduction et WhatsApp sont désactivés. Les cases « sauvegarder » et « offres » sont sans effet.
-- Le catalogue se saisit dans l'[administration](#administration-du-catalogue-et-du-stock) ; les photos ne sont pas encore gérées.
+- Le catalogue et les photos se saisissent dans l'[administration](#administration-du-catalogue-et-du-stock). Un produit sans photo montre une image neutre.
 
 ```powershell
 npm install
@@ -114,6 +114,7 @@ Après la connexion de l'équipe, introuvable hors développement pour le moment
 | `/equipe/produits` | Propriétaire, gérant | Fiche, catégories, caractéristiques, prix par variante, publication |
 | `/equipe/stock` | Propriétaire, gérant ; préparateur en lecture | Quantités, stocks bas, entrées, retraits, corrections et historique |
 
+- **Photos :** 8 au plus par produit, en JPEG, PNG ou WebP, 10 Mo chacune au plus ; la première est la principale. Elles sont réécrites en WebP, sans leurs informations cachées ([installation](../docs/installation.md#photos-des-produits)). Une photo reste visible par qui connaît son adresse, même pour un produit non publié.
 - Un nouveau produit est **non publié**, avec un stock à 0. Ses variantes sont toutes les combinaisons de ses choix (3 choix et 100 variantes au plus), au même prix de départ.
 - Le **stock** ne change que par un mouvement. Un même formulaire n'est appliqué qu'une fois ; une correction après comptage est refusée si le stock a changé entre-temps.
 - Les droits sont vérifiés à l'entrée de chaque écran, puis **de nouveau par chaque service**, au moment d'écrire.

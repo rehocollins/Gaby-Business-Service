@@ -26,7 +26,7 @@
 </head>
 <body class="bg-neutral-50">
     <p class="bg-epice px-4 py-2 text-center text-xs font-semibold text-white">
-        APERÇU : administration en développement, sur cet ordinateur. Les photos ne sont pas encore gérées.
+        APERÇU : administration en développement. Les données et les photos sont enregistrées sur cet ordinateur.
     </p>
 
     <header class="border-b border-neutral-200 bg-white">

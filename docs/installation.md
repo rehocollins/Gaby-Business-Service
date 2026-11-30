@@ -6,7 +6,7 @@
 
 ## Prérequis
 
-- PHP 8.3 ou plus récent, avec les extensions demandées par Laravel, dont `pdo_mysql`, et **`sodium`**, exigée par la bibliothèque Firebase
+- PHP 8.3 ou plus récent, avec les extensions demandées par Laravel, dont `pdo_mysql`, **`sodium`** (exigée par la bibliothèque Firebase), **`gd`** avec JPEG, PNG et WebP, et **`exif`** (photos des produits)
 - [Composer](https://getcomposer.org/)
 - Serveur **MySQL**, dans une version prise en charge par Laravel
 - Node.js (version LTS) et npm, pour construire les fichiers CSS et JavaScript
@@ -156,9 +156,22 @@ Les alertes de secours demandent un **service d'envoi d'e-mails** (SMTP ou API).
 
 L'import Excel demande une bibliothèque de lecture à choisir, avec les extensions PHP qu'elle exige.
 
+## Photos des produits
+
+Les photos sont rangées sur le serveur, dans `web/storage/app/public/photos`, et servies à l'adresse `/storage/photos`.
+
+1. Dans `php.ini` : `upload_max_filesize = 10M` et `post_max_size = 90M` (8 photos à la fois). Réglez aussi la limite du serveur web, puis **redémarrez** PHP.
+2. Créer le lien une fois : `php artisan storage:link`.
+3. Chez l'hébergeur, vérifiez que ce dossier **survit à une mise à jour** de l'application, et **sauvegardez-le** avec la base : sans les fichiers, la base ne suffit pas.
+4. Vérifiez que le serveur web n'exécute aucun script dans le dossier des photos.
+
+Le serveur relit chaque image et la réécrit en WebP, en deux tailles : le fichier envoyé n'est pas gardé, ni les informations cachées comme le lieu de la prise de vue. La mémoire PHP est portée à 384 Mo pendant ce travail : l'hébergeur doit le permettre.
+
 ## Envoi des vidéos
 
-Pour accepter les vidéos produit (jusqu’à 30 Mo), réglez les limites d'envoi de PHP (`upload_max_filesize`, `post_max_size`), celles du serveur web et, le cas échéant, de Livewire. Vérifiez que l'hébergeur les autorise. La lecture des vidéos consomme du trafic Firebase Storage : suivez ce coût.
+Le rangement des vidéos reste à décider.
+
+Pour accepter les vidéos produit (jusqu’à 30 Mo), réglez les limites d'envoi de PHP (`upload_max_filesize`, `post_max_size`), celles du serveur web et, le cas échéant, de Livewire. Vérifiez que l'hébergeur les autorise. La lecture des vidéos consomme du trafic : suivez ce coût là où elles seront rangées.
 
 ## PWA
 

@@ -12,7 +12,7 @@ Côté Firebase, le compte de service utilisé par Laravel **contourne les règl
 | --- | --- |
 | Firestore `public/catalog` | Lecture seule |
 | Tout le reste de Firestore | Refusé |
-| Storage, photos et vidéos des produits | Lecture seule |
+| Storage | Non utilisé pour les photos ; les règles du dépôt n'autorisent que la lecture de `products/**` |
 | Écriture Storage et tout autre fichier | Refusé |
 
 Les photos et vidéos sont envoyées par Laravel. Un fichier, même d'un produit non publié, est accessible à qui connaît son adresse : ne pas y placer de document privé.

@@ -41,6 +41,7 @@ final class AdminCatalog
             ->select(['id', 'name', 'slug', 'published', 'primary_category_id'])
             ->selectSub($variants()->selectRaw('count(*)')->where('active', true), 'active_variants')
             ->selectSub($variants()->selectRaw('coalesce(sum(stock), 0)')->where('active', true), 'stock')
+            ->selectSub(DB::table('product_images')->select('path')->whereColumn('product_id', 'products.id')->orderBy('position')->orderBy('id')->limit(1), 'photo')
             ->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
     }
 
@@ -61,6 +62,7 @@ final class AdminCatalog
             'options' => $options->groupBy('name')->map(fn ($rows) => $rows->pluck('label')->all())->all(),
             'variants' => DB::table('product_variants')->where('product_id', $id)->orderBy('id')->get()->all(),
             'attributes' => DB::table('product_attributes')->where('product_id', $id)->orderBy('position')->get()->all(),
+            'photos' => DB::table('product_images')->where('product_id', $id)->orderBy('position')->orderBy('id')->get()->all(),
         ];
     }
 

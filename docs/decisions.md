@@ -11,7 +11,8 @@
 | Application mobile | **PWA** : la boutique web, adaptée au téléphone et installable. Remplace la décision précédente d'inclure Flutter dans la V1. |
 | Architecture | **Laravel et Firebase** : Laravel porte les écrans et la logique serveur. React, Flutter et les Cloud Functions sont retirés. |
 | Écrans | **Blade, Livewire et Tailwind CSS.** |
-| Bases de données | **MySQL en base principale** (catalogue, stock, commandes, paiements), pour le développement, les tests et la production. Firestore sert seulement à signaler les mises à jour du catalogue. Firebase garde les comptes, les photos et les notifications. |
+| Bases de données | **MySQL en base principale** (catalogue, stock, commandes, paiements), pour le développement, les tests et la production. Firestore sert seulement à signaler les mises à jour du catalogue. Firebase garde les comptes et les notifications. |
+| Photos des produits | **Rangées sur le serveur de l'application**, et non dans Firebase Storage, qui demande désormais le forfait payant Blaze (30 novembre 2026). L'hébergeur doit conserver les fichiers et ils doivent être sauvegardés. Le rangement des **vidéos** reste à décider. |
 
 ### Commandes et argent
 
