@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureSessionStillValid;
+use App\Http\Middleware\LocalContentLength;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(LocalContentLength::class);   // en développement seulement
         $middleware->web(append: [EnsureSessionStillValid::class]);
         // Sans cela, Laravel ferait passer « auth » avant ce contrôle : un compte désactivé le franchirait.
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnsureSessionStillValid::class);

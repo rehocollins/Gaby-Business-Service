@@ -123,6 +123,15 @@ Après la connexion de l'équipe, introuvable hors développement pour le moment
 
 **Pas encore possible :** ajouter ou retirer une valeur de choix (une taille, par exemple) après la création, et supprimer un produit. On peut désactiver une variante ou dépublier un produit.
 
+## Essayer sur un téléphone
+
+Un tunnel de développement (par exemple le panneau **Ports** de VS Code, port 8000) rend l'aperçu accessible au téléphone.
+
+- **Gardez le tunnel privé** (*Port Visibility → Private*) et fermez-le après l'essai. **Public, il donne l'aperçu à toute personne qui connaît son adresse.**
+- Avec un tunnel, gardez `APP_DEBUG=false` dans `.env` : les pages d'erreur de débogage montrent des détails internes.
+- En développement (`APP_ENV=local`), l'application reconnaît l'adresse publique annoncée par le tunnel et indique la taille de ses pages ([LocalTunnel](app/Support/LocalTunnel.php), [LocalContentLength](app/Http/Middleware/LocalContentLength.php)).
+- La connexion Google par un tunnel demande d'ajouter son domaine aux domaines autorisés de Firebase ; **elle n'a pas été essayée**.
+
 ## Tests
 
 Créer un fichier `.env.testing` (non suivi par Git) à partir de `.env.example`, avec `APP_ENV=testing`, une clé `APP_KEY` et une base dont le nom est `gaby_test`.
