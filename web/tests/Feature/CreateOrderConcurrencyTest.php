@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Process;
 use Tests\Support\MakesShopData;
+use Tests\Support\RunsWorkers;
 use Tests\TestCase;
 
 /**
@@ -14,7 +14,7 @@ use Tests\TestCase;
  */
 class CreateOrderConcurrencyTest extends TestCase
 {
-    use DatabaseMigrations, MakesShopData;
+    use DatabaseMigrations, MakesShopData, RunsWorkers;
 
     private const ROUNDS = 3;
 
@@ -26,7 +26,7 @@ class CreateOrderConcurrencyTest extends TestCase
 
         for ($round = 0; $round < self::ROUNDS; $round++) {
             $this->reset($variant, 1);
-            $outcomes = $this->race(array_map(
+            $outcomes = $this->orderRace(array_map(
                 fn (int $user) => [$user, $this->orderInput($variant, 1, $zone, 3500)], $users,
             ));
 
@@ -44,7 +44,7 @@ class CreateOrderConcurrencyTest extends TestCase
         for ($round = 0; $round < self::ROUNDS; $round++) {
             $this->reset($variant, 10);
             $input = $this->orderInput($variant, 1, $zone, 3500);
-            $outcomes = $this->race(array_fill(0, 5, [$user, $input]));
+            $outcomes = $this->orderRace(array_fill(0, 5, [$user, $input]));
 
             $this->assertSame(['CREATED' => 1, 'DUPLICATE' => 4], $outcomes);
             $this->assertState($variant, orders: 1, stock: 9);
@@ -59,7 +59,7 @@ class CreateOrderConcurrencyTest extends TestCase
 
         for ($round = 0; $round < self::ROUNDS; $round++) {
             $this->reset($variant, 10);
-            $outcomes = $this->race(array_map(
+            $outcomes = $this->orderRace(array_map(
                 fn () => [$user, $this->orderInput($variant, 1, $zone, 3500)], range(1, 6),
             ));
 
@@ -75,7 +75,7 @@ class CreateOrderConcurrencyTest extends TestCase
         $zone = $this->makeZone();
         $users = array_map(fn () => $this->makeCustomer()->id, range(1, 4));
 
-        $outcomes = $this->race(array_map(function (int $i) use ($users, $first, $second, $zone) {
+        $outcomes = $this->orderRace(array_map(function (int $i) use ($users, $first, $second, $zone) {
             $ids = $i % 2 ? [$first, $second] : [$second, $first];
 
             return [$users[$i], $this->orderInput($first, 1, $zone, 6000, [
@@ -100,34 +100,9 @@ class CreateOrderConcurrencyTest extends TestCase
         $this->assertSame($stock, (int) DB::table('product_variants')->where('id', $variant)->value('stock'));
     }
 
-    /**
-     * @param  list<array{0: int, 1: array<string, mixed>}>  $attempts
-     * @return array<string, int> nombre de tentatives par résultat
-     */
-    private function race(array $attempts): array
+    /** @param list<array{0: int, 1: array<string, mixed>}> $attempts */
+    private function orderRace(array $attempts): array
     {
-        $connection = config('database.connections.'.config('database.default'));
-        $env = [
-            'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'CACHE_STORE' => 'array',
-            'DB_CONNECTION' => config('database.default'), 'DB_HOST' => $connection['host'],
-            'DB_PORT' => (string) $connection['port'], 'DB_DATABASE' => $connection['database'],
-            'DB_USERNAME' => $connection['username'], 'DB_PASSWORD' => $connection['password'],
-        ];
-        $startAt = sprintf('%.4F', microtime(true) + 4);
-
-        $running = array_map(fn (array $a) => Process::path(base_path())->env($env)->timeout(120)->start([
-            PHP_BINARY, base_path('tests/Support/order_worker.php'),
-            (string) $a[0], $startAt, base64_encode(json_encode($a[1])),
-        ]), $attempts);
-
-        $outcomes = [];
-        foreach ($running as $process) {
-            $result = $process->wait();
-            $output = trim($result->output()) ?: 'AUCUNE_SORTIE '.substr($result->errorOutput(), 0, 300);
-            $outcomes[$output] = ($outcomes[$output] ?? 0) + 1;
-        }
-        ksort($outcomes);
-
-        return $outcomes;
+        return $this->race(array_map(fn (array $a) => ['create', ['user' => $a[0], 'input' => $a[1]]], $attempts));
     }
 }

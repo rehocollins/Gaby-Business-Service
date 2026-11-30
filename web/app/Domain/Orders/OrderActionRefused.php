@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Domain\Orders;
+
+use RuntimeException;
+
+/** Action refusée sur une commande : rien n'a été modifié. */
+final class OrderActionRefused extends RuntimeException
+{
+    public const FORBIDDEN = 'forbidden';
+
+    public const NOT_FOUND = 'not_found';
+
+    public const TRANSITION_NOT_ALLOWED = 'transition_not_allowed';
+
+    public const COURIER_REQUIRED = 'courier_required';
+
+    public const INVALID_COURIER = 'invalid_courier';
+
+    public const REASON_REQUIRED = 'reason_required';
+
+    /** La marchandise partie en livraison doit être revenue avant l'annulation. */
+    public const GOODS_NOT_RETURNED = 'goods_not_returned';
+
+    public function __construct(public readonly string $reason)
+    {
+        parent::__construct("Action refusée : $reason");
+    }
+}

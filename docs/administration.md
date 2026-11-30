@@ -27,6 +27,7 @@ Chaque personne a son propre compte (e-mail et mot de passe) et **un seul rôle*
 | Exports | ✅ | ✅ | — | — |
 
 - Le **livreur** voit uniquement les commandes qui lui sont attribuées et encore à traiter : nom, numéros, adresse, repère, note, articles et montant à encaisser.
+- Sur ses commandes, le livreur peut les passer à « en livraison » puis à « livrée ». Il ne confirme, n'attribue et n'annule rien (**interprétation retenue dans le code**, à valider).
 - Il reste toujours **au moins un propriétaire** actif.
 - Le premier propriétaire est créé par une commande Artisan sur le serveur.
 - Un changement de rôle ou une désactivation prend effet immédiatement et ferme les sessions.

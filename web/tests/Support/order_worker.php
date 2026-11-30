@@ -1,10 +1,15 @@
 <?php
 
-// Processus de test : une tentative de commande avec sa propre connexion MySQL.
-// Usage : php order_worker.php <userId> <heure de départ> <entrée en base64>
+// Processus de test : une action sur les commandes avec sa propre connexion MySQL.
+// Usage : php order_worker.php <action> <heure de départ> <arguments JSON en base64>
 
+use App\Domain\Orders\CancelOrder;
 use App\Domain\Orders\CreateOrder;
+use App\Domain\Orders\ExpireOrders;
+use App\Domain\Orders\OrderActionRefused;
 use App\Domain\Orders\OrderRejected;
+use App\Domain\Orders\OrderStatus;
+use App\Domain\Orders\UpdateOrderStatus;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
@@ -18,8 +23,8 @@ if (! $app->environment('testing') || ! str_ends_with(DB::connection()->getDatab
     exit(1);
 }
 
-[, $userId, $startAt, $encoded] = $argv;
-$input = json_decode(base64_decode($encoded), true, flags: JSON_THROW_ON_ERROR);
+[, $action, $startAt, $encoded] = $argv;
+$args = json_decode(base64_decode($encoded), true, flags: JSON_THROW_ON_ERROR);
 
 DB::connection()->getPdo();
 $late = microtime(true) > (float) $startAt;
@@ -28,9 +33,13 @@ while (microtime(true) < (float) $startAt) {
 }
 
 try {
-    $result = $app->make(CreateOrder::class)->handle((int) $userId, $input);
-    $output = $result['created'] ? 'CREATED' : 'DUPLICATE';
-} catch (OrderRejected $e) {
+    $output = match ($action) {
+        'create' => $app->make(CreateOrder::class)->handle($args['user'], $args['input'])['created'] ? 'CREATED' : 'DUPLICATE',
+        'cancel' => $app->make(CancelOrder::class)->handle($args['actor'], $args['order'], 'essai') ? 'CANCELLED' : 'ALREADY_CANCELLED',
+        'confirm' => $app->make(UpdateOrderStatus::class)->handle($args['actor'], $args['order'], OrderStatus::Confirmed) ? 'CONFIRMED' : 'ALREADY_CONFIRMED',
+        'expire' => $app->make(ExpireOrders::class)->expire($args['order']) ? 'EXPIRED' : 'NOT_EXPIRED',
+    };
+} catch (OrderRejected|OrderActionRefused $e) {
     $output = 'REJECTED:'.$e->reason;
 } catch (Throwable $e) {
     $output = 'ERROR:'.$e::class.':'.substr($e->getMessage(), 0, 200);

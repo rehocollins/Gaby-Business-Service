@@ -97,6 +97,9 @@ Tout autre passage est refusé par le serveur. Qui peut agir dépend du [rôle](
 - Le client voit qu'une commande a expiré et peut en passer une nouvelle.
 - Il demande une annulation sur WhatsApp ; un administrateur l'effectue.
 - Si la marchandise revenue est abîmée, une correction de stock la retire après l'annulation.
+- Pour annuler une commande « en livraison », la personne doit **attester que la marchandise est revenue**.
+- Toute annulation par le personnel demande un **motif**, conservé dans l'historique.
+- Le passage à « en livraison » exige un livreur **actif**. L'attribution concerne une commande confirmée ou en livraison.
 
 ## Modification d'une commande
 
