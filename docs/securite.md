@@ -43,6 +43,12 @@ Dans ce tableau, « Administrateur » désigne le personnel **dont le [rôle](ad
 3. Laravel vérifie sa signature, son projet, son expiration, sa révocation et le mode de connexion.
 4. Il retrouve ou crée l'utilisateur par son `firebase_uid`, ouvre une session et en renouvelle l'identifiant.
 
+> **Danger : variables d'émulateur.** Quand `FIREBASE_AUTH_EMULATOR_HOST` est définie, la bibliothèque **ne vérifie plus la signature des jetons** : un faux jeton a été accepté à l'[essai technique](installation.md#résultats-de-lessai). En production, n'importe qui pourrait se faire passer pour un client ou un membre du personnel.
+> - L'application **refuse de démarrer** si l'environnement est la production et qu'une variable d'émulateur (`FIREBASE_AUTH_EMULATOR_HOST`, `FIRESTORE_EMULATOR_HOST`, `FIREBASE_STORAGE_EMULATOR_HOST`, `STORAGE_EMULATOR_HOST`) est définie. Un test automatisé le vérifie.
+> - Ces variables ne figurent jamais dans la configuration de production, ni dans celle du serveur.
+
+- La vérification demande **explicitement le contrôle de révocation** : sans lui, un jeton révoqué est encore accepté.
+
 - Cookies de session sécurisés (`Secure`, `HttpOnly`, `SameSite`), durée limitée, déconnexion qui invalide la session.
 - Un membre du personnel a un `role` autre que client et un compte non désactivé dans MySQL, vérifiés **à chaque requête** avec les permissions de ce rôle : un retrait prend effet immédiatement. Une connexion sociale ne donne jamais un rôle du personnel : la connexion du personnel se fait par e-mail et mot de passe.
 - Un compte e-mail créé librement dans Firebase reste un compte sans rôle : il n'obtient aucun droit.

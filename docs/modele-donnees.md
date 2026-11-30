@@ -142,7 +142,7 @@ Les noms, prix et conditions de livraison sont **figés dans la commande** : un 
 - Les lignes concernées sont **verrouillées** (`lockForUpdate`) avant lecture puis modification.
 - Verrouiller toujours dans le même ordre — client, commande, code de réduction, puis variantes par identifiant croissant — pour limiter les interblocages, et rejouer la transaction si l'un se produit.
 - L'utilisation d'un code est vérifiée et comptée avec sa ligne verrouillée.
-- Verrouiller la ligne du client avant de compter ses commandes en attente.
+- Dans `CreateOrder`, le verrou de la ligne du client est la **première lecture de la transaction**. Avec l'isolation par défaut de MySQL (`REPEATABLE READ`), une lecture ordinaire faite avant ce verrou fige ce que la transaction voit : le comptage des commandes en attente ignore alors celles validées entre-temps. À l'[essai technique](installation.md#résultats-de-lessai) (MySQL 8.4.9), cet ordre a laissé passer **6 commandes au lieu de 3** à chacun des 5 tours.
 - Aucun appel à Firebase pendant une transaction : les effets extérieurs partent **après validation**, par la file de tâches.
 
 ## Services Laravel

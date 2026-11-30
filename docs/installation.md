@@ -2,16 +2,16 @@
 
 [← Retour au README](../README.md)
 
-> Ces étapes supposent que le code et les fichiers de configuration ont été créés. Elles n'ont pas encore été testées.
+> Ces étapes supposent que le code et les fichiers de configuration ont été créés. Hormis les points de l'[essai technique](#résultats-de-lessai), elles n'ont pas encore été testées.
 
 ## Prérequis
 
-- PHP 8.3 ou plus récent, avec les extensions demandées par Laravel, dont `pdo_mysql`
+- PHP 8.3 ou plus récent, avec les extensions demandées par Laravel, dont `pdo_mysql`, et **`sodium`**, exigée par la bibliothèque Firebase
 - [Composer](https://getcomposer.org/)
 - Serveur **MySQL**, dans une version prise en charge par Laravel
 - Node.js (version LTS) et npm, pour construire les fichiers CSS et JavaScript
 - Firebase CLI : `npm install -g firebase-tools`
-- Java (JDK), nécessaire aux émulateurs Firestore et Storage
+- Java (JDK) **21 ou plus récent**, nécessaire aux émulateurs Firestore et Storage avec les versions récentes de Firebase CLI
 - Deux projets Firebase : **développement** et **production**
 
 Utiliser la **même version majeure** de MySQL en développement, en test et en production. L'hébergeur doit proposer MySQL, et non seulement MariaDB.
@@ -20,14 +20,59 @@ Utiliser la **même version majeure** de MySQL en développement, en test et en 
 
 **À faire avant de développer.** La liaison Laravel–Firebase passe par [`kreait/laravel-firebase`](https://packagist.org/packages/kreait/laravel-firebase), une bibliothèque communautaire : vérifier la version compatible au moment de l'installation.
 
-- [ ] Créer un projet Laravel d'essai, relié à MySQL
-- [ ] Deux demandes simultanées sur le dernier article : une seule réussit
-- [ ] Installer la bibliothèque et vérifier un jeton Firebase Authentication
-- [ ] Envoyer une photo dans Storage et une notification d'essai
-- [ ] Écrire le document `public/catalog` dans Firestore **par l'API REST** ([documentation](https://firebase.google.com/docs/firestore/use-rest-api)), sans l'extension `grpc`
+- [x] Créer un projet Laravel d'essai, relié à MySQL
+- [x] Deux demandes simultanées sur le dernier article : une seule réussit
+- [x] Installer la bibliothèque sans l'extension `grpc`
+- [x] Vérifier un jeton Firebase Authentication (**émulateur**)
+- [x] Envoyer une photo dans Storage (**émulateur**)
+- [x] Écrire le document `public/catalog` dans Firestore **par l'API REST** ([documentation](https://firebase.google.com/docs/firestore/use-rest-api)), sans l'extension `grpc` (**émulateur**)
+- [ ] Refaire ces trois essais sur le **projet Firebase de développement**, avec un compte de service
+- [ ] Envoyer une notification d'essai (impossible avec les émulateurs)
 - [ ] Vérifier que l'hébergeur envisagé répond aux besoins ci-dessous
 
 Le client Firestore principal pour PHP [exige l'extension gRPC](https://docs.cloud.google.com/php/docs/reference/cloud-firestore/latest/FirestoreClient). Comme Laravel n'écrit qu'un seul document, l'API REST devrait permettre de s'en passer : **l'essai doit le confirmer**, ainsi que l'installation des bibliothèques sans cette extension.
+
+### Résultats de l'essai
+
+Essai local du 30 novembre 2026 sous Windows : PHP 8.5.13, Laravel 13.44.1, `kreait/laravel-firebase` 7.3.0, MySQL 8.4.9 (isolation `REPEATABLE READ`). Chaque tentative tournait dans un processus séparé, sur un schéma simplifié : une variante, des clients et des commandes. Le code d'essai est jetable et ne fait pas partie du dépôt.
+
+| Scénario | Résultat |
+| --- | --- |
+| 2 clients sur le dernier article | Une seule commande, stock à 0, à chacun des 20 tours |
+| 8 clients sur le dernier article | Une seule commande à chacun des 5 tours |
+| Même demande envoyée 5 fois en même temps | Une seule commande à chacun des 5 tours |
+| 6 demandes simultanées d'un même client | Exactement 3 commandes à chacun des 5 tours |
+| Témoin sans verrou | Dernier article vendu **deux fois** à chacun des 5 tours : le test détecte bien la faille |
+| Lecture ordinaire avant le verrou du client | **6 commandes au lieu de 3** à chacun des 5 tours : voir [la règle](modele-donnees.md#transactions-et-concurrence) |
+
+- La bibliothèque Firebase s'installe sans l'extension `grpc`. Le paquet PHP `grpc/grpc`, installé comme dépendance, n'est pas cette extension.
+- `sodium` est indispensable : un PHP qui ne la propose pas ne convient pas.
+
+#### Liaison Firebase, sur les émulateurs
+
+Projet fictif `demo-gaby`, Java 21, Firebase CLI 15.36.0, règles conformes à la [page de sécurité](securite.md). Les **22 contrôles** du dernier passage ont réussi.
+
+| Contrôle | Résultat |
+| --- | --- |
+| Jeton e-mail et connexion Google **simulée** | Vérifiés ; le mode de connexion est lisible |
+| Jeton d'un autre projet ou expiré | Refusé |
+| Jeton révoqué | Refusé **seulement si le contrôle de révocation est demandé** ; sinon encore accepté |
+| Faux jeton, **avec** `FIREBASE_AUTH_EMULATOR_HOST` | **Accepté** : la signature n'est pas vérifiée |
+| Faux jeton, **sans** cette variable (sans signature, ou signé avec une clé inconnue) | Refusé |
+| Photo envoyée puis relue | Identique avec l'envoi reprenable |
+| Visiteur sur Storage | Lit une photo de produit ; ne lit pas d'autre fichier et n'envoie rien |
+| `public/catalog` par l'API REST | Écriture et incrément réussis |
+| Visiteur et utilisateur connecté sur Firestore | Écritures et lectures interdites refusées ; le visiteur lit `public/catalog` |
+
+Trois règles en découlent :
+
+1. **L'application refuse de démarrer en production** si une variable d'émulateur est définie ([sécurité](securite.md#connexion)).
+2. La vérification d'une connexion demande **toujours le contrôle de révocation**.
+3. **Envoi des fichiers vers Storage en mode reprenable** (`resumable`), puis contrôle de l'intégrité. Avec l'envoi par défaut, une image de 70 octets est revenue avec 2 octets ajoutés au début, donc corrompue, sur l'émulateur. Le comportement du vrai service n'est pas connu. En mode reprenable, des fichiers de 70 octets et d'environ 1 Mo sont revenus identiques. L'essai a utilisé directement le client `google/cloud-storage` pour viser l'émulateur.
+
+**Certificats HTTPS :** le PHP installé par `winget` sous Windows n'en avait aucun de configuré, et la connexion aux clés publiques de Google échouait. Renseignez `curl.cainfo` et `openssl.cafile` dans `php.ini` avec un fichier de certificats à jour. **Ne désactivez jamais la vérification HTTPS.** Sur le poste d'essai, le fichier fourni par Git pour Windows a été utilisé.
+
+**Non testés :** le vrai service Firebase (dont l'authentification du serveur par compte de service, nécessaire à l'écriture REST), la vraie connexion Google dans un navigateur, les notifications, l'hébergeur, et le code complet d'une commande (prix, réductions, lots, retours). Les tests de la [page de qualité](exploitation.md) restent à écrire.
 
 ## Base de données locale
 

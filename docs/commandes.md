@@ -62,12 +62,13 @@ Le navigateur envoie un identifiant de demande (`request_id`), les articles, le 
 
 Dans une seule transaction SQL, avec [verrouillage des lignes](modele-donnees.md#transactions-et-concurrence), le service Laravel :
 
-1. vérifie si cette demande a déjà créé une commande ; si oui, elle renvoie la même, sans rien déduire de nouveau ;
-2. vérifie la limite de 3 commandes en attente ;
-3. contrôle la publication, les variantes, les quantités et le stock ;
-4. contrôle la zone ou le point de retrait, le choix de paiement et le code de réduction ;
-5. recalcule tous les prix ;
-6. crée la commande, attribue son numéro, décrémente le stock, enregistre les mouvements et l'utilisation du code.
+1. **verrouille la ligne du client, avant toute autre lecture** ([pourquoi](modele-donnees.md#transactions-et-concurrence)) ;
+2. vérifie si cette demande a déjà créé une commande ; si oui, il renvoie la même, sans rien déduire de nouveau ;
+3. vérifie la limite de 3 commandes en attente ;
+4. contrôle la publication, les variantes, les quantités et le stock ;
+5. contrôle la zone ou le point de retrait, le choix de paiement et le code de réduction ;
+6. recalcule tous les prix ;
+7. crée la commande, attribue son numéro, décrémente le stock, enregistre les mouvements et l'utilisation du code.
 
 Le navigateur réutilise le même `request_id` lors d'une nouvelle tentative (double clic, coupure réseau). Il le conserve sur l'appareil jusqu'à la réponse du serveur, pour qu'une fermeture de la page ne provoque pas de doublon. Si le contenu de la demande change, il en génère un nouveau.
 
