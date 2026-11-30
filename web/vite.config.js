@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/connexion.js'],
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/connexion.js', 'resources/js/partage.js'],
             refresh: true,
             fonts: [
                 // Police de l'identité visuelle, servie ensuite par l'application.

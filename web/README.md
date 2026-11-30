@@ -131,6 +131,19 @@ Après la connexion de l'équipe, introuvable hors développement pour le moment
 
 Tant que la commande en ligne n'est pas ouverte, seuls les favoris donnent un indice. Les ventes en boutique ou par WhatsApp ne sont pas comptées, les retours pas encore déduits, et les consultations de pages ne sont pas mesurées.
 
+## Partager un produit sur les réseaux sociaux
+
+Bouton **Partager** de la liste des produits ou de la fiche, pour le propriétaire et le gérant. Réseaux proposés : WhatsApp, Facebook, Instagram et TikTok.
+
+- Le texte reprend le nom, la description, les caractéristiques, le prix à l'unité, le prix de gros avec sa quantité minimale et la **quantité en stock**, pour chaque variante proposée à la vente. Chaque partie peut être retirée et le texte retouché ; les retouches ne sont pas enregistrées. La quantité est celle du moment : une publication en ligne ne se met pas à jour.
+- Les photos sont fournies en **JPEG** (certains réseaux refusent le WebP).
+- **Rien n'est publié automatiquement** et aucun identifiant de réseau social n'est demandé : la personne publie elle-même dans l'application choisie.
+- **Sur un appareil qui sait transmettre des fichiers** (surtout les téléphones, en `https`), un bouton ouvre la liste des applications avec les photos et le texte. Certaines applications ignorent le texte : il est aussi copié, il suffit de le coller.
+- **Sinon**, on télécharge les photos, on copie le texte et on ouvre le site du réseau. WhatsApp accepte en plus le texte seul par un lien.
+- Le texte ne contient **ni lien vers la boutique** (elle n'est pas encore en ligne) **ni numéro** : à ajouter à la main si besoin.
+
+**Pas encore essayé :** le partage sur un vrai téléphone, vers chacun des quatre réseaux. La publication automatique par les API des réseaux n'est pas prévue ici.
+
 ## Essayer sur un téléphone
 
 Un tunnel de développement (par exemple le panneau **Ports** de VS Code, port 8000) rend l'aperçu accessible au téléphone.

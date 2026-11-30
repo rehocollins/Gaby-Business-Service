@@ -1,0 +1,105 @@
+@php
+    $reseaux = [
+        // clé => [nom, adresse du site, ce qu'il faut savoir]
+        'whatsapp' => ['WhatsApp', null, 'Pour un statut, un groupe ou une discussion.'],
+        'facebook' => ['Facebook', 'https://www.facebook.com/', 'Facebook ne reprend pas toujours le texte : collez-le dans votre publication.'],
+        'instagram' => ['Instagram', 'https://www.instagram.com/', 'Au moins une photo est nécessaire. Collez le texte dans la légende.'],
+        'tiktok' => ['TikTok', 'https://www.tiktok.com/upload', 'Au moins une photo est nécessaire (publication « photo »). Collez le texte dans la description.'],
+    ];
+@endphp
+
+<x-equipe titre="Partager : {{ $product->name }}">
+    <p class="mt-1 text-sm"><a href="{{ route('staff.product', $product->id) }}" class="underline">← Retour à la fiche</a></p>
+    <p class="mt-3 max-w-2xl text-sm text-neutral-600">Cette page prépare le texte et les photos. <strong>Rien n’est publié à votre place</strong> : vous appuyez vous-même sur « Publier » dans le réseau choisi. Aucun mot de passe de vos réseaux ne vous est demandé.</p>
+
+    @unless ($product->published)
+        <p class="mt-3 max-w-2xl rounded-xl border border-epice bg-white p-3 text-sm font-semibold text-epice">Attention : ce produit n’est pas publié dans votre boutique.</p>
+    @endunless
+
+    <form method="get" class="bloc mt-5 max-w-2xl bg-white">
+        <h2 class="font-bold">1. Ce que le texte contient</h2>
+        <input type="hidden" name="choix" value="1">
+        <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            @foreach (\App\Domain\Catalog\ShareText::PARTS as $cle => $libelle)
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" name="contenu[]" value="{{ $cle }}" @checked(in_array($cle, $parts, true)) class="size-4 accent-vert">
+                    {{ $libelle }}
+                </label>
+            @endforeach
+        </div>
+        @if ($noWholesale)
+            <p class="mt-2 text-sm text-neutral-600">Aucun prix de gros n’est enregistré pour ce produit : il n’apparaît donc pas. <a href="{{ route('staff.product', $product->id) }}" class="underline">L’ajouter</a></p>
+        @endif
+        <button class="bouton-secondaire mt-3">Refaire le texte</button>
+    </form>
+
+    <section class="bloc mt-5 max-w-2xl bg-white" aria-labelledby="titre-texte">
+        <h2 id="titre-texte" class="font-bold">2. Le texte</h2>
+        <label class="mt-1 block text-sm text-neutral-600" for="texte-partage">Vous pouvez le modifier, par exemple pour dire comment commander. Vos retouches ne sont pas enregistrées.</label>
+        <textarea id="texte-partage" rows="14" class="saisie">{{ $text }}</textarea>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <button type="button" class="bouton-secondaire" data-copier>Copier le texte</button>
+            <span class="text-xs text-neutral-600"><span data-compteur>{{ mb_strlen($text) }}</span> caractères (Instagram en accepte 2 200 au plus)</span>
+        </div>
+        @if (in_array('quantite', $parts, true))
+            <p class="mt-2 text-xs text-neutral-600">La quantité est celle d’aujourd’hui : une publication déjà en ligne ne se met pas à jour.</p>
+        @endif
+    </section>
+
+    <section class="bloc mt-5 max-w-2xl bg-white" aria-labelledby="titre-photos">
+        <h2 id="titre-photos" class="font-bold">3. Les photos</h2>
+        @if ($photos)
+            <ul class="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
+                @foreach ($photos as $photo)
+                    <li class="text-xs">
+                        <label class="block">
+                            <img src="{{ \App\Domain\Catalog\ProductPhotos::urls($photo->path)['thumb'] }}" alt="Photo {{ $loop->iteration }}" loading="lazy" class="aspect-square w-full rounded-lg bg-neutral-100 object-contain">
+                            <span class="mt-1 flex items-center gap-1">
+                                <input type="checkbox" checked class="size-4 accent-vert" data-photo="{{ route('staff.product.share.photo', [$product->id, $photo->id]) }}" data-nom="{{ $product->slug }}-{{ $loop->iteration }}.jpg">
+                                Photo {{ $loop->iteration }}
+                            </span>
+                        </label>
+                        <a href="{{ route('staff.product.share.photo', [$product->id, $photo->id]) }}" class="underline">Télécharger<span class="sr-only"> la photo {{ $loop->iteration }}</span></a>
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            <p class="mt-2 text-sm text-neutral-600">Ce produit n’a pas de photo. <a href="{{ route('staff.product', $product->id) }}" class="underline">En ajouter</a></p>
+        @endif
+    </section>
+
+    <section class="mt-5 max-w-2xl" aria-labelledby="titre-reseau">
+        <h2 id="titre-reseau" class="font-bold">4. Où publier ?</h2>
+        <p role="status" class="mt-1 text-sm font-semibold text-vert" data-message></p>
+        <div class="mt-2 space-y-2">
+            @foreach ($reseaux as $cle => [$nom, $site, $conseil])
+                <details name="reseau" class="bloc bg-white">
+                    <summary class="cursor-pointer font-semibold text-vert">{{ $nom }}</summary>
+                    <p class="mt-2 text-sm text-neutral-600">{{ $conseil }}</p>
+
+                    {{-- Affiché seulement si l'appareil sait transmettre des photos à une application (surtout les téléphones). --}}
+                    <div class="mt-3" data-partage-direct hidden>
+                        <button type="button" class="bouton-principal" data-partager="{{ $nom }}">Envoyer les photos et le texte</button>
+                        <p class="mt-1 text-xs text-neutral-600">La liste des applications de votre appareil s’ouvre : choisissez {{ $nom }}. Le texte est aussi copié : s’il n’apparaît pas, collez-le.</p>
+                    </div>
+
+                    <p class="mt-3 text-sm font-semibold" data-titre-secours>Sur cet appareil :</p>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        @if ($cle === 'whatsapp')
+                            <a href="https://wa.me/?text={{ rawurlencode($text) }}" target="_blank" rel="noopener noreferrer" class="bouton-secondaire" data-whatsapp>Envoyer le texte seul sur WhatsApp</a>
+                        @endif
+                        @if ($photos)
+                            <button type="button" class="bouton-secondaire" data-telecharger>Télécharger les photos cochées</button>
+                        @endif
+                        <button type="button" class="bouton-secondaire" data-copier>Copier le texte</button>
+                        @if ($site)
+                            <a href="{{ $site }}" target="_blank" rel="noopener noreferrer" class="bouton-secondaire">Ouvrir {{ $nom }}</a>
+                        @endif
+                    </div>
+                </details>
+            @endforeach
+        </div>
+    </section>
+
+    @vite(['resources/js/partage.js'])
+</x-equipe>

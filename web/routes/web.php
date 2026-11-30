@@ -8,6 +8,7 @@ use App\Http\Controllers\Staff\CategoryController;
 use App\Http\Controllers\Staff\DemandController;
 use App\Http\Controllers\Staff\ProductController;
 use App\Http\Controllers\Staff\ProductPhotoController;
+use App\Http\Controllers\Staff\ShareController;
 use App\Http\Controllers\Staff\StockController;
 use App\Http\Middleware\PreviewOnly;
 use App\Http\Middleware\RequireAbility;
@@ -77,6 +78,10 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
             Route::put('/produits/{product}/variantes', 'variants')->name('staff.product.variants');
             Route::put('/produits/{product}/caracteristiques', 'attributes')->name('staff.product.attributes');
             Route::put('/produits/{product}/publication', 'publish')->name('staff.product.publish');
+        });
+        Route::controller(ShareController::class)->group(function () {
+            Route::get('/produits/{product}/partager', 'show')->name('staff.product.share');
+            Route::get('/produits/{product}/photos/{photo}/jpeg', 'photo')->name('staff.product.share.photo');
         });
         Route::controller(ProductPhotoController::class)->group(function () {
             Route::post('/produits/{product}/photos', 'store')->name('staff.product.photos');

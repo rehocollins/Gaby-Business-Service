@@ -17,10 +17,10 @@
     </div>
 
     <p class="mt-4 text-sm text-neutral-600">{{ $products->total() }} produit(s)</p>
-    <ul class="mt-2 space-y-2">
+    <ul class="mt-2 space-y-4 sm:space-y-2">
         @forelse ($products as $product)
-            <li>
-                <a href="{{ route('staff.product', $product->id) }}" class="bloc flex flex-wrap items-center justify-between gap-2 bg-white !p-3 text-sm hover:border-vert">
+            <li class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+                <a href="{{ route('staff.product', $product->id) }}" class="bloc flex min-w-0 flex-wrap items-center justify-between gap-2 bg-white !p-3 text-sm hover:border-vert sm:flex-1">
                     <span class="flex min-w-0 items-center gap-3">
                     @if ($product->photo)
                         <img src="{{ \App\Domain\Catalog\ProductPhotos::urls($product->photo)['thumb'] }}" alt="" loading="lazy" class="size-12 shrink-0 rounded-lg bg-neutral-100 object-contain">
@@ -37,6 +37,7 @@
                         <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $product->published ? 'bg-vert text-white' : 'bg-neutral-200' }}">{{ $product->published ? 'Publié' : 'Non publié' }}</span>
                     </span>
                 </a>
+                <a href="{{ route('staff.product.share', $product->id) }}" class="bouton-secondaire shrink-0 self-end bg-white !py-1.5 text-sm sm:self-center">Partager<span class="sr-only"> {{ $product->name }}</span></a>
             </li>
         @empty
             <li class="bloc bg-white text-sm text-neutral-600">Aucun produit.</li>

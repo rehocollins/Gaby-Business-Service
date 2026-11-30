@@ -16,12 +16,15 @@
                 <a href="{{ route('product', $product->slug) }}" class="underline">Voir la fiche</a>
             @endif
         </p>
+        <div class="flex flex-wrap items-center gap-2">
+        <a href="{{ route('staff.product.share', $product->id) }}" class="bouton-secondaire">Partager</a>
         <form method="post" action="{{ route('staff.product.publish', $product->id) }}">
             @csrf
             @method('PUT')
             <input type="hidden" name="published" value="{{ $product->published ? 0 : 1 }}">
             <button class="{{ $product->published ? 'bouton-secondaire' : 'bouton-principal' }}">{{ $product->published ? 'Dépublier' : 'Publier' }}</button>
         </form>
+        </div>
     </section>
 
     @include('equipe._photos')
