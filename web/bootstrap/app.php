@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureSessionStillValid;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,7 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->web(append: [EnsureSessionStillValid::class]);
+        // Sans cela, Laravel ferait passer « auth » avant ce contrôle : un compte désactivé le franchirait.
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnsureSessionStillValid::class);
+        $middleware->redirectGuestsTo(
+            fn (Request $request) => route($request->is('equipe', 'equipe/*') ? 'staff.login' : 'login'),
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

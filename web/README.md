@@ -4,12 +4,12 @@
 
 ## État
 
-Cœur des commandes et des paiements, et **aperçu** de la boutique lisant la base.
+Cœur des commandes et des paiements, **aperçu** de la boutique lisant la base, et connexion essayée avec l'émulateur.
 
 | Fait et testé | Pas encore fait |
 | --- | --- |
 | Tables : comptes, catégories, produits, options, caractéristiques, variantes, zones, points de retrait, commandes, historique, paiements, mouvements de stock | Paniers enregistrés, photos, codes de réduction, lots, retours, avis et autres tables |
-| Calcul du prix de détail, de gros et des frais de livraison | Connexion Firebase dans l'application |
+| Calcul du prix de détail, de gros et des frais de livraison | Connexion essayée sur le **vrai** service Firebase |
 | `CreateOrder` : validation, verrous, doublons, limite, stock | Modification d'une commande |
 | `UpdateOrderStatus` et droits par rôle ; `AssignCourier` | Date prévue, tentatives de livraison, encaissements des livreurs |
 | `CancelOrder` : annulation et remise en stock une seule fois | Frais retenus à l'annulation (conditions de vente non publiées) |
@@ -17,6 +17,7 @@ Cœur des commandes et des paiements, et **aperçu** de la boutique lisant la ba
 | `RecordPayment` et `Balance` : encaissements, remboursements et soldes | Report entre commandes, reçus, déclarations des livreurs, modèle de retour |
 | Refus de démarrer en production avec une variable d'émulateur | Commande réelle depuis la boutique, et écrans d'administration |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
+| Connexion Google et équipe, sessions, rôles par `staff:role` | Gestion du personnel à l'écran, journal des actions, suppression de compte |
 
 - `CreateOrder` suppose que l'appelant a **déjà vérifié la session et la connexion Google**.
 - Les autres services reçoivent l'identifiant de l'auteur **depuis la session**, et relisent eux-mêmes son rôle.
@@ -38,7 +39,7 @@ Le chargement est refusé hors développement, ou si le catalogue, les zones ou 
 - [CatalogReader](app/Domain/Catalog/CatalogReader.php) ne montre que les produits publiés, non supprimés, ayant une variante active ; une branche de catégories sans produit visible est masquée. Recherche, filtres, tri et pagination sont faits par MySQL, sans cache pour le moment.
 - Le panier ne garde sur l'appareil que les articles et les quantités ; [CartQuote](app/Domain/Cart/CartQuote.php) calcule avec les prix et le stock actuels, sans rien réserver.
 - La page de livraison contrôle la saisie avec les mêmes règles que `CreateOrder`, puis montre le message WhatsApp. **Aucune commande n'est créée ni envoyée.**
-- Favoris, comparateur, codes de réduction, compte et WhatsApp sont désactivés. Les cases « sauvegarder » et « offres » sont sans effet.
+- Favoris, comparateur, codes de réduction et WhatsApp sont désactivés. Les cases « sauvegarder » et « offres » sont sans effet.
 - Il n'y a **pas encore d'administration** pour saisir le catalogue, ni de gestion des photos.
 
 ```powershell
@@ -65,6 +66,36 @@ Ils sont réservés à un poste de **développement**. Le mot de passe de `gaby_
 2. Installer les dépendances avec `composer install`.
 3. Copier `.env.example` vers `.env`, renseigner les variables `DB_*`, puis lancer `php artisan key:generate` et `php artisan migrate`.
 
+**Configuration web Firebase :** renseignez `FIREBASE_PROJECT_ID` dans `.env` avec le projet de **développement**, puis lancez [config-firebase.ps1](../scripts/config-firebase.ps1). Il lit le bloc `firebaseConfig` copié depuis la console, vérifie qu'il correspond à ce projet et remplit les lignes `VITE_FIREBASE_*`. Il refuse une clé de compte de service.
+
+## Connexion
+
+| Page | Pour qui |
+| --- | --- |
+| `/connexion` | Clients, avec Google. Le compte est créé à la première connexion. |
+| `/equipe/connexion` | Personnel, avec e-mail et mot de passe. Aucun compte n'est créé. |
+| `/compte`, `/equipe` | Pages personnelles minimales |
+
+Comme la boutique, ces pages sont **introuvables hors développement** pour le moment. Les règles sont dans [Sécurité](../docs/securite.md#connexion).
+
+**Sur le vrai service Firebase**, le serveur a besoin d'un [compte de service](../docs/installation.md#compte-de-service) (`FIREBASE_CREDENTIALS`). Sans lui, la connexion répond « momentanément indisponible » et aucune session n'est ouverte.
+
+**Créer un membre du personnel :** ajoutez son compte e-mail et mot de passe dans la console Firebase (Authentication), copiez son **User UID**, puis lancez :
+
+```powershell
+php artisan staff:role IDENTIFIANT owner --name="Nom de la personne"
+```
+
+Rôles : `owner`, `manager`, `preparer`, `courier`, et `customer` pour retirer les droits. Le dernier propriétaire actif ne peut pas être retiré.
+
+**Essayer sans le vrai service :** lancez l'émulateur depuis la racine du dépôt, puis l'aperçu avec la configuration `gaby-web-emulateur` de `.claude/launch.json` (projet fictif `demo-gaby`).
+
+```powershell
+firebase emulators:start --only auth --project demo-gaby
+```
+
+Pour un compte d'équipe fictif **dans l'émulateur seulement**, utilisez par exemple `equipe-essai@example.test` avec le mot de passe `essai-emulateur-seulement`. La connexion Google simulée ouvre une seconde fenêtre : le navigateur intégré de l'application Claude ne le permet pas, utilisez un navigateur ordinaire.
+
 ## Tests
 
 Créer un fichier `.env.testing` (non suivi par Git) à partir de `.env.example`, avec `APP_ENV=testing`, une clé `APP_KEY` et une base dont le nom est `gaby_test`.
@@ -77,6 +108,12 @@ php artisan test
 
 Les tests de concurrence lancent de vrais processus simultanés ; l'ensemble dure environ quatre minutes.
 
+Les tests des vrais jetons sont **ignorés** sans l'émulateur. Pour les lancer, depuis la racine du dépôt, avec un PHP qui dispose de `sodium` :
+
+```powershell
+firebase emulators:exec --only auth --project demo-gaby "cd web && php artisan test --filter=FirebaseEmulatorTest"
+```
+
 ## Organisation
 
 | Dossier | Contenu |
@@ -84,7 +121,9 @@ Les tests de concurrence lancent de vrais processus simultanés ; l'ensemble dur
 | `app/Domain/Pricing` | Calculs en FCFA |
 | `app/Domain/Orders` | Création, statuts, livreur, annulation, expiration |
 | `app/Domain/Payments` | Paiements, remboursements et solde |
-| `app/Domain/Staff` | Rôles |
+| `app/Domain/Staff` | Rôles et leur attribution |
+| `app/Domain/Auth` | Vérification du jeton et compte correspondant |
+| `app/Http` | Écrans, session et contrôles d'accès |
 | `app/Support` | Protections de démarrage |
 | `tests/Unit` | Prix et protection contre les émulateurs |
 | `tests/Feature` | Commandes et concurrence, sur MySQL |

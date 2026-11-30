@@ -47,8 +47,17 @@ Dans ce tableau, « Administrateur » désigne le personnel **dont le [rôle](ad
 > - L'application **refuse de démarrer** si l'environnement est la production et qu'une variable d'émulateur (`FIREBASE_AUTH_EMULATOR_HOST`, `FIRESTORE_EMULATOR_HOST`, `FIREBASE_STORAGE_EMULATOR_HOST`, `STORAGE_EMULATOR_HOST`) est définie. Un test automatisé le vérifie.
 > - Ces variables ne figurent jamais dans la configuration de production, ni dans celle du serveur.
 
-- La vérification demande **explicitement le contrôle de révocation** : sans lui, un jeton révoqué est encore accepté.
+- La vérification demande **explicitement le contrôle de révocation** : sans lui, un jeton révoqué est encore accepté. Un compte désactivé chez Firebase est aussi refusé.
+- Les droits du personnel exigent à la fois un rôle dans MySQL **et** une session ouverte par e-mail et mot de passe.
+- Une connexion par e-mail et mot de passe n'est acceptée que pour un membre du personnel **déjà enregistré** ; elle ne crée aucun compte.
+- Un compte du personnel est désigné par son identifiant Firebase, jamais par son adresse e-mail.
 
+**Choix retenus dans le code, à valider :**
+- le jeton doit venir d'une connexion de **moins de 5 minutes** ;
+- une session dure **12 heures au plus**, même avec une activité continue, et expire après 120 minutes sans activité (réglage `SESSION_LIFETIME` du poste d'essai) ;
+- 20 tentatives de connexion par minute et par adresse IP : à surveiller, car plusieurs clients d'un même opérateur mobile peuvent partager une adresse.
+
+La révocation est contrôlée **à l'ouverture** de la session. Ensuite, Laravel revérifie à chaque requête le compte dans MySQL, mais **n'interroge plus Firebase** : pour couper un accès tout de suite, désactiver le compte ou changer son rôle dans MySQL.
 - Cookies de session sécurisés (`Secure`, `HttpOnly`, `SameSite`), durée limitée, déconnexion qui invalide la session.
 - Un membre du personnel a un `role` autre que client et un compte non désactivé dans MySQL, vérifiés **à chaque requête** avec les permissions de ce rôle : un retrait prend effet immédiatement. Une connexion sociale ne donne jamais un rôle du personnel : la connexion du personnel se fait par e-mail et mot de passe.
 - Un compte e-mail créé librement dans Firebase reste un compte sans rôle : il n'obtient aucun droit.

@@ -103,7 +103,7 @@ La connexion Google par redirection demande une configuration particulière lors
 
 ### Compte de service
 
-Le serveur a besoin d'un compte de service du projet. En local avec les émulateurs, vérifiez ce que la bibliothèque exige ; en production, rangez la clé **hors du dépôt et hors de `public`** (voir [Sécurité](securite.md#accès-et-secrets)).
+Le serveur a besoin d'un compte de service du projet, **même pour la seule connexion** : sans lui, la bibliothèque refuse de créer son module d'authentification sur le vrai service. Les tests avec l'émulateur d'authentification s'en passent. En développement comme en production, rangez la clé **hors du dépôt et hors de `public`** (voir [Sécurité](securite.md#accès-et-secrets)).
 
 ## Variables
 

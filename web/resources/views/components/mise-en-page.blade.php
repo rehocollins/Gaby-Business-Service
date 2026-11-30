@@ -12,6 +12,7 @@
     <title>{{ $titre ? $titre.' · ' : '' }}Gaby Business &amp; Services</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('scripts')
 </head>
 <body>
     <p class="bg-epice px-4 py-2 text-center text-xs font-semibold text-white">
@@ -37,7 +38,9 @@
                 <a href="{{ route('cart') }}" class="rounded-full bg-creme px-3 py-2 text-vert ring-1 ring-vert/30 hover:ring-vert">
                     Panier <span data-compteur-panier class="ml-1 inline-block min-w-5 rounded-full bg-or px-1 text-center text-vert-fonce" hidden>0</span>
                 </a>
-                <span class="rounded-full bg-neutral-100 px-3 py-2 text-neutral-500" title="Bientôt disponible">Compte</span>
+                <a href="{{ auth()->check() ? route('account') : route('login') }}" class="rounded-full bg-creme px-3 py-2 text-vert ring-1 ring-vert/30 hover:ring-vert">
+                    {{ auth()->check() ? 'Mon compte' : 'Connexion' }}
+                </a>
             </div>
         </div>
 

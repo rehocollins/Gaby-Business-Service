@@ -1,6 +1,10 @@
 <?php
 
 return [
+
+    // Connexion (valeurs provisoires, à valider).
+    'login_max_age_seconds' => 300,   // le jeton doit venir d'une connexion récente
+    'session_max_hours' => 12,        // durée maximale, même avec une activité continue
     // Décisions confirmées.
     'max_pending_orders' => 3,
     'pending_expiry_hours' => 48,
