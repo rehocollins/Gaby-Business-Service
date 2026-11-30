@@ -48,7 +48,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 ### Côté client
 
 - Accueil avec bannière, catégories et produits mis en avant.
-- Navigation dans les [catégories et sous-catégories](docs/categories.md), sur trois niveaux au maximum.
+- Navigation dans les [catégories et sous-catégories](docs/categories.md) : sous-catégories facultatives, trois niveaux au maximum.
 - Recherche par mot-clé, filtres par catégorie, prix et disponibilité.
 - Fiche produit : photos, **variantes** (taille, couleur, poids, conditionnement), prix de détail et de gros, stock.
 - Panier ouvert à tous, avec prix de gros automatique.

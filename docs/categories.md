@@ -2,6 +2,25 @@
 
 [← Retour au README](../README.md) · [Modèle de données](modele-donnees.md) · [Décisions](decisions.md)
 
+## Sous-catégories facultatives
+
+**Une catégorie peut exister sans aucune sous-catégorie.** On crée des sous-catégories seulement quand elles sont utiles. Les trois niveaux sont un **maximum**, pas une obligation, et chaque branche peut avoir une profondeur différente.
+
+```
+Épices                         aucune sous-catégorie : les produits y sont placés directement
+Soins de peau                  deux niveaux
+└── Savons
+Sous-vêtements                 trois niveaux
+└── Femmes
+    └── Soutiens-gorge
+```
+
+Ces exemples sont illustratifs.
+
+- Aucun produit n'est obligé d'être dans une sous-catégorie : il peut être placé directement dans une catégorie de niveau 1.
+- Une catégorie sans sous-catégorie affiche directement ses produits, sans étape de navigation supplémentaire.
+- L'administration ne crée jamais de sous-catégorie automatiquement.
+
 ## Trois niveaux au maximum
 
 ```
@@ -13,13 +32,14 @@ Sous-vêtements                 niveau 1 : catégorie
 Cet exemple est illustratif. L'administrateur crée sa propre arborescence.
 
 - Une catégorie de niveau 1 ou 2 peut avoir des sous-catégories ; le niveau 3 est le dernier.
-- Un produit appartient à **une seule catégorie**, de n'importe quel niveau (**proposition**).
+- Un produit peut être placé à **n'importe quel niveau**, y compris dans une catégorie qui a des sous-catégories.
+- Un produit appartient à **une seule catégorie** (**proposition**).
 - Deux catégories placées au même endroit ne peuvent pas porter le même nom. Le même nom reste possible ailleurs (« Femmes » sous deux catégories différentes).
 
 ## Dans la boutique
 
 - La navigation descend niveau par niveau, avec un **fil d'Ariane** : Sous-vêtements › Femmes › Soutiens-gorge. Sur téléphone, un bouton de retour remonte d'un niveau.
-- La page d'une catégorie montre ses sous-catégories et les produits **de toute sa branche**.
+- La page d'une catégorie montre ses sous-catégories, s'il y en a, et les produits **de toute sa branche**.
 - Le filtre par catégorie et la recherche incluent aussi les sous-catégories.
 - Une branche sans aucun produit publié est masquée aux clients (**proposition**).
 
@@ -75,6 +95,8 @@ La suppression d'une catégorie est définitive. La confirmation l'indique clair
 
 ## Tests à réussir
 
+- [ ] Une catégorie sans sous-catégorie reçoit des produits et les affiche directement
+- [ ] Un produit placé dans une catégorie qui a des sous-catégories reste visible sur sa page
 - [ ] Création jusqu'au niveau 3 ; un quatrième niveau est refusé, y compris par un déplacement
 - [ ] Une catégorie ne peut pas être placée dans sa propre branche
 - [ ] Deux noms identiques au même endroit sont refusés, y compris au niveau 1

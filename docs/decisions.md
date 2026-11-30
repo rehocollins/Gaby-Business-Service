@@ -17,7 +17,7 @@
 | Expiration | Une commande non payée et non confirmée expire après **48 h**. Maximum **3 commandes en attente** par client. |
 | Visibilité | Prix de gros et quantités disponibles en ligne visibles par tous. |
 | Zone desservie | **Livraison à Yaoundé uniquement**, sans expédition vers d'autres villes. |
-| Catégories | **Trois niveaux** au maximum ; toutes peuvent être modifiées ou supprimées. Avant une suppression, le contenu est **déplacé**, jamais supprimé ([règles](categories.md)). |
+| Catégories | **Sous-catégories facultatives**, sur **trois niveaux** au maximum ; un produit peut être placé à n'importe quel niveau ; toutes peuvent être modifiées ou supprimées. Avant une suppression, le contenu est **déplacé**, jamais supprimé ([règles](categories.md)). |
 | Paiement d'avance | Demandé **uniquement après confirmation** de la commande, pour éviter qu'un client paie une commande sur le point d'expirer. |
 | Paiement et expiration | Une commande avec un paiement enregistré n'expire pas. |
 | Trop-perçu | Signalé, notamment après une annulation ou une baisse du total, jusqu'à l'enregistrement du remboursement. La plateforme ne rembourse rien elle-même. |
@@ -47,7 +47,7 @@ La [page de livraison](page-livraison.md) doit contenir les informations de la p
 
 ## Catégories : points à confirmer
 
-- Un produit peut être placé à n'importe quel niveau, dans une seule catégorie.
+- Un produit appartient à une seule catégorie.
 - Une branche sans produit publié est masquée aux clients.
 - Renommer une catégorie ne change pas l'adresse de sa page.
 
