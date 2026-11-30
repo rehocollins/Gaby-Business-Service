@@ -1,0 +1,134 @@
+# Commandes et panier
+
+[← Retour au README](../README.md) · [Décisions](decisions.md)
+
+## Parcours client
+
+Le parcours est le même sur le web et sur Android.
+
+1. Sur la fiche produit, le client choisit une variante et une quantité, puis ajoute au panier.
+2. Le compteur du panier se met à jour immédiatement.
+3. Dans le panier, il modifie les quantités, retire un article ou vide le panier.
+4. Il se connecte avec Google s'il ne l'est pas déjà.
+5. Il saisit son **nom**, son **téléphone**, son **quartier** à Yaoundé et un **point de repère** (obligatoires), avec une note facultative.
+6. Il vérifie le récapitulatif et valide.
+7. La commande est enregistrée et le panier vidé.
+8. La page de confirmation affiche le numéro de commande, la date limite de confirmation et le bouton **Envoyer sur WhatsApp**.
+
+WhatsApp s'ouvre **sur une action du client** : sur le web, une ouverture automatique après l'enregistrement risque d'être bloquée par le navigateur. Sur Android, si le lien ne peut pas être ouvert, l'application l'indique et permet de copier le récapitulatif et le numéro. Le bouton reste disponible dans l'historique. La plateforme ne peut pas savoir si le message a réellement été envoyé : l'administrateur surveille donc les commandes en attente dans l'administration, même sans message.
+
+## Règles de calcul
+
+| Règle | Détail |
+| --- | --- |
+| Prix unitaire | Prix de gros si la quantité de la variante atteint `minWholesaleQty`, sinon prix de détail ; les variantes ne s'additionnent pas |
+| Sous-total | Somme de `prix unitaire × quantité` pour chaque ligne |
+| Économie gros | Différence avec le prix de détail, affichée au client |
+| Livraison | Tarif du quartier ; gratuite si le sous-total atteint `freeAbove` ; jamais gratuite si ce champ est vide |
+| Total | Sous-total + livraison |
+| Montants | Nombres entiers en FCFA |
+
+Exemple : poivre de Penja, détail 2 500 FCFA, gros 2 000 FCFA dès 12 unités.
+
+| Quantité | Prix unitaire | Total | Économie |
+| --- | --- | --- | --- |
+| 5 | 2 500 | 12 500 | 0 |
+| 12 | 2 000 | 24 000 | 6 000 |
+
+## Panier
+
+- Il est ouvert à tout visiteur et contient des couples produit/variante avec leur quantité.
+- Visiteur non connecté : panier gardé sur l'appareil (`localStorage` sur le web, `shared_preferences` sur mobile).
+- Client connecté : panier enregistré dans `carts/{userId}` et retrouvé sur ses appareils.
+- **Fusion à la connexion :** pour une même variante, on garde la **plus grande** des deux quantités, dans la limite du stock. Répéter la fusion ne gonfle donc pas le panier. Le panier local est vidé après un enregistrement réussi.
+- La quantité est plafonnée au stock disponible, avec un message clair.
+- Les montants affichés sont une **estimation** : le serveur recalcule tout.
+
+## Validation par `createOrder`
+
+L'application envoie un identifiant de demande (`requestId`), les articles, le quartier, les coordonnées, la note et le total affiché (`expectedTotal`).
+
+Dans une seule transaction, la fonction :
+
+1. vérifie si cette demande a déjà créé une commande ; si oui, elle renvoie la même, sans rien déduire de nouveau ;
+2. vérifie la limite de 3 commandes en attente ;
+3. contrôle la publication, les variantes, les quantités et le stock ;
+4. recalcule tous les prix ;
+5. crée la commande, attribue son numéro, décrémente le stock et enregistre les mouvements.
+
+L'application réutilise le même `requestId` lors d'une nouvelle tentative (double clic, coupure réseau). Elle le conserve sur l'appareil jusqu'à la réponse du serveur, pour qu'une fermeture de l'application ne provoque pas de doublon. Si le contenu de la demande change, elle en génère un nouveau.
+
+**Si un prix, le stock ou un article a changé**, ou si le total diffère de `expectedTotal`, aucune commande n'est créée. Le client voit les changements, ajuste son panier et valide de nouveau. **Aucun article n'est retiré sans son accord.**
+
+## Statuts
+
+| Statut | Passages autorisés | Qui |
+| --- | --- | --- |
+| `pending` (en attente) | `confirmed` | Administrateur |
+| | `cancelled` | Administrateur ou expiration automatique |
+| `confirmed` (confirmée) | `delivering`, `cancelled` | Administrateur |
+| `delivering` (en livraison) | `delivered` | Administrateur |
+| | `cancelled`, après le retour de la marchandise | Administrateur |
+| `delivered` (livrée) | Aucun | |
+| `cancelled` (annulée) | Aucun | |
+
+Tout autre passage est refusé par le serveur. Les retours après livraison sont traités hors de ce cycle : un article remis en vente est réintégré par un mouvement de stock.
+
+## Expiration et annulation
+
+- Une tâche planifiée annule les commandes restées `pending` **et sans paiement enregistré** au-delà de **48 h**, avec le motif `expired`. Elle revérifie ces deux conditions dans la transaction.
+- `cancelOrder` et l'expiration utilisent la même logique : dans une transaction, vérifier que le passage est autorisé, annuler et rétablir le stock. **Le stock n'est rétabli qu'une seule fois.**
+- Si la confirmation et l'expiration arrivent en même temps, la première transaction validée l'emporte.
+- Le client voit qu'une commande a expiré et peut en passer une nouvelle.
+- Il demande une annulation sur WhatsApp ; un administrateur l'effectue.
+- Si la marchandise revenue est abîmée, une correction de stock la retire après l'annulation.
+
+## Modification d'une commande
+
+Après accord du client, un administrateur peut modifier une commande `pending` ou `confirmed` avec `updateOrder` : quantité, remplacement, coordonnées ou quartier.
+
+- Les lignes conservées gardent leurs conditions figées (prix de détail, prix de gros, seuil).
+- Un article ajouté ou une autre variante prend le prix actuel.
+- La livraison garde ses conditions figées, sauf changement de quartier.
+- Le total et le stock sont recalculés dans la même transaction.
+- L'historique conserve l'auteur, la date, le motif, l'ancienne et la nouvelle version.
+- La modification ne relance pas le délai d'expiration.
+
+## Paiements
+
+Le client paie **avant la livraison ou à la réception**, hors de la plateforme. Aucune donnée bancaire ni code de paiement n'y est saisi.
+
+- La commande conserve `amountPaid` : les encaissements moins les remboursements.
+- **Solde** = montant dû − `amountPaid`. Le montant dû est le total de la commande, ou zéro si elle est annulée.
+- Solde positif : reste à payer. Solde nul avec un montant dû : payée. Solde négatif : à rembourser.
+- Un administrateur enregistre chaque encaissement ou remboursement avec `recordPayment` : montant, moyen, référence. Une répétition de la même demande n'est comptée qu'une fois, et `amountPaid` ne devient jamais négatif.
+- Un paiement peut être enregistré quel que soit le statut, y compris s'il arrive après une annulation : il apparaît alors comme montant à rembourser.
+- Vérifier la réception réelle de l'argent sur le compte ou en main propre : **une capture d'écran envoyée par le client ne suffit pas**.
+- Marquer une commande « livrée » ne la marque pas « payée ». L'administration signale les commandes livrées avec un solde restant.
+- L'annulation ou la modification d'une commande ne rembourse rien automatiquement. Le montant à rembourser reste signalé jusqu'à son enregistrement.
+- Un paiement d'avance n'est demandé **qu'après confirmation** de la commande.
+
+## Stock en ligne
+
+Le stock en ligne est une **réserve séparée du magasin**. Les ventes en magasin ne sont pas saisies dans la plateforme et ne doivent pas être prélevées sur cette réserve. Il faut la ranger ou l'étiqueter à part.
+
+- **Ajout :** des articles entrent dans la réserve.
+- **Retrait :** des articles disponibles repartent au magasin ; ce retrait est saisi **avant** de les déplacer.
+- **Correction :** casse, perte ou écart d'inventaire.
+
+Toute variation passe par une Cloud Function et crée un mouvement : commande, annulation, ajout, retrait ou correction. Le stock affiché est la quantité encore disponible : les articles des commandes en cours en sont déjà déduits et restent mis de côté. Il ne devient jamais négatif. En cas d'écart, l'administrateur corrige la réserve puis traite les commandes concernées.
+
+## Message WhatsApp
+
+Il est généré à partir de la commande enregistrée.
+
+```
+Bonjour, je souhaite commander chez Gaby Business & Services :
+- 12 × Poivre de Penja 100 g (2 000 FCFA) = 24 000 FCFA
+- 2 × Savon au karité (1 500 FCFA) = 3 000 FCFA
+Livraison (Bastos) : 1 000 FCFA
+Total : 28 000 FCFA
+Commande n° GBS-000123
+```
+
+L'administrateur retrouve la commande par son numéro et **se fie aux données enregistrées**. Après une modification, le bouton reprend la nouvelle version. Les prix et tarifs de cet exemple sont fictifs.

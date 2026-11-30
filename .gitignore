@@ -1,0 +1,23 @@
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
+service-account*.json
+*serviceAccount*.json
+
+# Dépendances et fichiers générés
+node_modules/
+dist/
+build/
+.dart_tool/
+.firebase/
+*.log
+
+# Système et éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.claude/settings.local.json
