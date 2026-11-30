@@ -153,6 +153,19 @@ Un tunnel de développement (par exemple le panneau **Ports** de VS Code, port 8
 - En développement (`APP_ENV=local`), l'application reconnaît l'adresse publique annoncée par le tunnel et indique la taille de ses pages ([LocalTunnel](app/Support/LocalTunnel.php), [LocalContentLength](app/Http/Middleware/LocalContentLength.php)).
 - La connexion Google par un tunnel demande d'ajouter son domaine aux domaines autorisés de Firebase ; **elle n'a pas été essayée**.
 
+## Sauvegarder la base et les photos
+
+Sur le poste de développement, [sauvegarder.ps1](../scripts/sauvegarder.ps1) crée un fichier `.zip` dans `Sauvegardes-Gaby`, dans votre dossier utilisateur :
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ..\scripts\sauvegarder.ps1
+```
+
+- Il copie la base (sans les sessions ni le cache, qui peut contenir un jeton d'accès Firebase), les photos et les images des catégories. Les fichiers `.env` et les identifiants Google n'y sont pas.
+- Il **vérifie** la copie : relecture du fichier, puis restauration dans la base de test et comparaison table par table. **La base de test est vidée** : ne le lancez pas pendant les tests.
+- Le fichier contient des **données personnelles**, n'est **pas chiffré** et ne doit aller ni sur GitHub ni dans une messagerie. Gardez-en une copie hors de l'ordinateur, sur un support chiffré.
+- En production, les sauvegardes automatiques restent à mettre en place chez l'hébergeur ([exploitation](../docs/exploitation.md)).
+
 ## Tests
 
 Créer un fichier `.env.testing` (non suivi par Git) à partir de `.env.example`, avec `APP_ENV=testing`, une clé `APP_KEY` et une base dont le nom est `gaby_test`.
