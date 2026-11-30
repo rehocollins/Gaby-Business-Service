@@ -1,0 +1,262 @@
+<?php
+
+namespace App\Domain\Orders;
+
+use App\Domain\Pricing\PriceCalculator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+
+/**
+ * Crée une commande dans une seule transaction.
+ *
+ * L'appelant doit déjà avoir vérifié la session et la connexion Google ;
+ * $userId ne vient jamais des données envoyées par le navigateur.
+ *
+ * Pas encore pris en charge : codes de réduction, lots et péremption.
+ */
+final class CreateOrder
+{
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array{order_id: int, created: bool}
+     */
+    public function handle(int $userId, array $input): array
+    {
+        $data = $this->validate($input);
+
+        return DB::transaction(function () use ($userId, $data) {
+            // 1. Verrou du client : PREMIÈRE lecture de la transaction. Une lecture
+            //    ordinaire avant lui contournerait la limite de commandes.
+            $user = DB::table('users')->where('id', $userId)->lockForUpdate()->first();
+            if ($user === null || $user->disabled_at !== null) {
+                throw new OrderRejected(OrderRejected::ACCOUNT_DISABLED);
+            }
+
+            // 2. Même demande déjà enregistrée : rien n'est déduit de nouveau.
+            $existing = DB::table('orders')->where('user_id', $userId)->where('request_id', $data['request_id'])->value('id');
+            if ($existing !== null) {
+                return ['order_id' => (int) $existing, 'created' => false];
+            }
+
+            // 3. Limite de commandes en attente.
+            if (DB::table('orders')->where('user_id', $userId)->where('status', 'pending')->count() >= config('shop.max_pending_orders')) {
+                throw new OrderRejected(OrderRejected::PENDING_LIMIT);
+            }
+
+            // 4. Articles, prix et stock.
+            [$lines, $subtotal] = $this->priceLines($data['items']);
+
+            // 5. Réception.
+            $reception = $data['fulfillment_method'] === 'delivery'
+                ? $this->delivery($data, $subtotal)
+                : $this->pickup($data);
+
+            $total = $subtotal + $reception['delivery_fee'];
+            if ($total !== $data['expected_total']) {
+                throw new OrderRejected(OrderRejected::CART_CHANGED, [
+                    'problems' => [], 'expected_total' => $data['expected_total'], 'total' => $total,
+                ]);
+            }
+
+            // 6. Enregistrement.
+            $now = now();
+            $orderId = DB::table('orders')->insertGetId($reception + [
+                'user_id' => $userId,
+                'request_id' => $data['request_id'],
+                'fulfillment_method' => $data['fulfillment_method'],
+                'contact' => $data['contact'],
+                'first_name' => $data['first_name'],
+                'last_name' => $data['last_name'],
+                'whatsapp_phone' => $data['whatsapp_phone'],
+                'secondary_phone' => $data['secondary_phone'] ?? null,
+                'note' => $data['note'] ?? null,
+                'billing_same' => ! isset($data['billing_address']),
+                'billing_address' => isset($data['billing_address']) ? json_encode($data['billing_address'], JSON_UNESCAPED_UNICODE) : null,
+                'payment_choice' => $data['payment_choice'],
+                'subtotal' => $subtotal,
+                'total' => $total,
+                'status' => 'pending',
+                'expires_at' => $now->copy()->addHours(config('shop.pending_expiry_hours')),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            DB::table('orders')->where('id', $orderId)->update(['number' => sprintf('GBS-%06d', $orderId)]);
+
+            foreach ($lines as $line) {
+                DB::table('order_items')->insert($line + ['order_id' => $orderId, 'created_at' => $now, 'updated_at' => $now]);
+                DB::table('product_variants')->where('id', $line['variant_id'])->decrement('stock', $line['quantity']);
+                DB::table('stock_movements')->insert([
+                    'variant_id' => $line['variant_id'], 'delta' => -$line['quantity'], 'reason' => 'order',
+                    'order_id' => $orderId, 'user_id' => $userId, 'created_at' => $now, 'updated_at' => $now,
+                ]);
+            }
+
+            return ['order_id' => $orderId, 'created' => true];
+        }, 5); // rejouée en cas d'interblocage
+    }
+
+    /**
+     * Verrouille les produits puis les variantes (identifiants croissants), et calcule les lignes.
+     *
+     * Toutes les lectures décisives sont verrouillantes : elles voient les
+     * dernières valeurs validées, même après une attente.
+     *
+     * @param  list<array{variant_id: int, quantity: int}>  $items
+     * @return array{0: list<array<string, mixed>>, 1: int}
+     */
+    private function priceLines(array $items): array
+    {
+        $wanted = collect($items)->pluck('quantity', 'variant_id')->sortKeys();
+
+        // Le produit d'une variante ne change jamais : cette lecture simple est sûre.
+        $productIds = DB::table('product_variants')->whereIn('id', $wanted->keys())->pluck('product_id')->unique()->sort()->values();
+        $products = DB::table('products')->whereIn('id', $productIds)->orderBy('id')->sharedLock()->get()->keyBy('id');
+        $variants = DB::table('product_variants')->whereIn('id', $wanted->keys())->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+        $lines = [];
+        $problems = [];
+        $subtotal = 0;
+
+        foreach ($wanted as $variantId => $quantity) {
+            $variant = $variants->get($variantId);
+            $product = $variant ? $products->get($variant->product_id) : null;
+
+            if (! $variant || ! $product || ! $variant->active || ! $product->published || $product->deleted_at !== null) {
+                $problems[] = ['variant_id' => $variantId, 'problem' => 'unavailable'];
+
+                continue;
+            }
+            if ($variant->stock < $quantity) {
+                $problems[] = ['variant_id' => $variantId, 'problem' => 'insufficient_stock', 'available' => (int) $variant->stock];
+
+                continue;
+            }
+
+            $price = PriceCalculator::line(
+                (int) $variant->price,
+                $variant->wholesale_price === null ? null : (int) $variant->wholesale_price,
+                $variant->min_wholesale_qty === null ? null : (int) $variant->min_wholesale_qty,
+                $quantity,
+            );
+            $subtotal += $price['total'];
+            $lines[] = [
+                'product_id' => $product->id,
+                'variant_id' => $variant->id,
+                'product_name' => $product->name,
+                'variant_label' => $variant->label,
+                'quantity' => $quantity,
+                'retail_price' => $variant->price,
+                'wholesale_price' => $variant->wholesale_price,
+                'min_wholesale_qty' => $variant->min_wholesale_qty,
+                'unit_price' => $price['unit_price'],
+                'total' => $price['total'],
+            ];
+        }
+
+        // Aucun article n'est retiré sans l'accord du client : tout ou rien.
+        if ($problems !== []) {
+            throw new OrderRejected(OrderRejected::CART_CHANGED, ['problems' => $problems]);
+        }
+
+        return [$lines, $subtotal];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function delivery(array $data, int $subtotal): array
+    {
+        $zone = DB::table('delivery_zones')->where('id', $data['delivery_zone_id'])->sharedLock()->first();
+        if (! $zone || ! $zone->active) {
+            throw new OrderRejected(OrderRejected::DELIVERY_UNAVAILABLE);
+        }
+
+        return [
+            'country' => config('shop.country'),
+            'city' => config('shop.city'),
+            'neighborhood' => $data['neighborhood'],
+            'landmark' => $data['landmark'],
+            'delivery_zone_id' => $zone->id,
+            'delivery_zone_name' => $zone->name,
+            'delivery_base_fee' => $zone->fee,
+            'delivery_free_above' => $zone->free_above,
+            'delay_text' => $zone->delay_text,
+            'delivery_fee' => PriceCalculator::deliveryFee(
+                (int) $zone->fee,
+                $zone->free_above === null ? null : (int) $zone->free_above,
+                $subtotal,
+            ),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function pickup(array $data): array
+    {
+        $location = DB::table('pickup_locations')->where('id', $data['pickup_location_id'])->sharedLock()->first();
+        if (! $location || ! $location->active) {
+            throw new OrderRejected(OrderRejected::DELIVERY_UNAVAILABLE);
+        }
+
+        return [
+            'pickup_location_id' => $location->id,
+            'pickup_name' => $location->name,
+            'pickup_address' => $location->address,
+            'delivery_fee' => 0,
+        ];
+    }
+
+    /**
+     * Les champs non listés (prix, total, statut, identifiant client…) sont ignorés.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function validate(array $input): array
+    {
+        $delivery = ($input['fulfillment_method'] ?? null) === 'delivery';
+        $phone = ['string', 'max:32', 'regex:/^\+?[0-9][0-9 .\-]{7,}$/'];
+
+        $data = Validator::make($input, [
+            'request_id' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/'],
+            'fulfillment_method' => ['required', Rule::in(['delivery', 'pickup'])],
+            'expected_total' => ['required', 'integer', 'min:0'],
+            'items' => ['required', 'array', 'list', 'min:1', 'max:'.config('shop.max_lines_per_order')],
+            'items.*.variant_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:'.config('shop.max_quantity_per_line')],
+            'contact' => ['required', 'string', 'max:191'],
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'whatsapp_phone' => ['required', ...$phone],
+            'secondary_phone' => ['nullable', ...$phone],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'city' => $delivery ? ['required', Rule::in([config('shop.city')])] : ['exclude'],
+            'neighborhood' => $delivery ? ['required', 'string', 'max:120'] : ['exclude'],
+            'landmark' => $delivery ? ['required', 'string', 'max:255'] : ['exclude'],
+            'delivery_zone_id' => $delivery ? ['required', 'integer'] : ['exclude'],
+            'pickup_location_id' => $delivery ? ['exclude'] : ['required', 'integer'],
+            'payment_choice' => ['required', Rule::in(['on_delivery', 'advance'])],
+            'billing_address' => ['nullable', 'array:country,first_name,last_name,address,city,province,postal_code,phone'],
+            'billing_address.country' => ['required_with:billing_address', 'string', 'max:60'],
+            'billing_address.first_name' => ['required_with:billing_address', 'string', 'max:100'],
+            'billing_address.last_name' => ['required_with:billing_address', 'string', 'max:100'],
+            'billing_address.address' => ['required_with:billing_address', 'string', 'max:255'],
+            'billing_address.city' => ['required_with:billing_address', 'string', 'max:100'],
+            'billing_address.province' => ['nullable', 'string', 'max:100'],
+            'billing_address.postal_code' => ['nullable', 'string', 'max:20'],
+            'billing_address.phone' => ['nullable', ...$phone],
+        ])->validate();
+
+        $data['expected_total'] = (int) $data['expected_total'];
+        $data['items'] = array_map(
+            fn (array $i) => ['variant_id' => (int) $i['variant_id'], 'quantity' => (int) $i['quantity']],
+            $data['items'],
+        );
+
+        return $data;
+    }
+}

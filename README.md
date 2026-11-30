@@ -4,7 +4,7 @@
 
 Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne basée à Yaoundé (Cameroun). La version 1 est une **application web Laravel** qui réunit la boutique et l'administration. La boutique est pensée pour le téléphone et **installable (PWA)**. Les données du commerce sont dans une base **MySQL** ; **Firebase** gère les comptes, les photos, les notifications et, avec **Firestore**, le signal de mise à jour du catalogue. Les commandes sont enregistrées dans la plateforme, puis envoyées par le client sur **WhatsApp** avec un récapitulatif.
 
-> **État du projet :** conception. Le code reste à écrire : ce README et les documents liés décrivent la cible. Un [essai technique](docs/installation.md#étape-0--essai-technique) doit d'abord valider la liaison entre Laravel, MySQL et Firebase.
+> **État du projet :** développement commencé. Ce README et les documents liés décrivent la **cible** ; seule une première brique du [back-end](web/README.md) est codée (prix et création de commande), sans écran. L'[essai technique](docs/installation.md#étape-0--essai-technique) est réussi en local ; le vrai service Firebase et l'hébergeur restent à tester.
 >
 > **Décisions :** les choix confirmés, les points ouverts et les informations manquantes sont dans [Décisions](docs/decisions.md).
 

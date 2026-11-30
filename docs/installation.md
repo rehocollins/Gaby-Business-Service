@@ -2,7 +2,7 @@
 
 [← Retour au README](../README.md)
 
-> Ces étapes supposent que le code et les fichiers de configuration ont été créés. Hormis les points de l'[essai technique](#résultats-de-lessai), elles n'ont pas encore été testées.
+> Le code est [en cours d'écriture](../web/README.md). Hormis l'[essai technique](#résultats-de-lessai) et les tests décrits dans le README de l'application, ces étapes n'ont pas encore été testées.
 
 ## Prérequis
 
