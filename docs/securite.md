@@ -67,6 +67,7 @@ Les textes saisis par les clients sont affichés échappés (`{{ }}` dans Blade)
 - `user_id` vient de la session vérifiée, jamais des données envoyées.
 - Maximum 3 commandes en attente par client ; expiration après 48 h sans confirmation ni paiement.
 - Quantité et nombre de lignes plafonnés par commande (valeurs à définir).
+- Limiter les essais de **codes de réduction** et ne pas révéler les codes existants.
 - Protection **CSRF** sur les actions et **limitation de débit** sur la connexion, la validation des commandes et l'enregistrement des notifications.
 - Firebase App Check peut compléter la protection des services Firebase appelés par le navigateur.
 - Numéros d'encaissement communiqués uniquement par l'entreprise ; informer les clients du risque de faux messages demandant un paiement.
@@ -94,7 +95,11 @@ Ces mesures freinent les abus sans les supprimer : plusieurs comptes peuvent enc
 
 ## Données personnelles
 
-La plateforme collecte le nom, le téléphone, le point de repère, les commandes et l'identité du compte Google.
+La plateforme collecte les noms, le contact, les numéros de téléphone (dont celui d'un proche, s'il est donné), les adresses de livraison et de facturation, les commandes et l'identité du compte Google.
+
+- Les accords pour les offres par e-mail et WhatsApp sont **séparés, facultatifs, décochés par défaut**, datés et retirables depuis le compte. Une case laissée décochée sur une nouvelle commande ne retire pas un accord déjà donné.
+- Le numéro d'un proche sert uniquement à la livraison, jamais aux offres.
+- La suppression du compte efface aussi les coordonnées sauvegardées et les accords.
 
 - Collecter uniquement le nécessaire et expliquer pourquoi.
 - Publier une politique de confidentialité avant la mise en ligne.

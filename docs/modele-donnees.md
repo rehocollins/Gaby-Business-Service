@@ -22,9 +22,12 @@ Le schéma est créé par les **migrations Laravel**, avec le moteur InnoDB et l
 
 | Table | Colonnes principales |
 | --- | --- |
-| `users` | `id`, `firebase_uid` (unique), `name`, `email`, `is_admin` (**serveur**), `disabled_at` |
+| `users` | `id`, `firebase_uid` (unique), `name`, `email`, `is_admin` (**serveur**), `disabled_at`, `email_offers_consent_at`, `whatsapp_offers_consent_at` (vides sans accord) |
+| `delivery_profiles` | `user_id` (unique) et coordonnées sauvegardées à la demande du client |
 | `settings` | `key` (unique), `value` : `whatsapp_number`, `currency` |
-| `delivery_zones` | `name` (unique), `fee`, `free_above` (facultatif), `active` |
+| `delivery_zones` | Zones de Yaoundé : `name` (unique), `neighborhoods`, `fee`, `free_above` (facultatif), `position`, `active` |
+| `pickup_locations` | Points de retrait à Yaoundé : `name`, `address`, `preparation_delay`, `position`, `active` |
+| `discount_codes` | `code` (unique), `type`, `value`, `min_subtotal`, `starts_at`, `ends_at`, `max_uses`, `max_uses_per_user`, `used_count` (**serveur**), `active` |
 | `device_tokens` | Jeton FCM (unique), navigateur, `user_id` éventuel |
 
 Aucun mot de passe n'est enregistré dans MySQL. Le premier administrateur est désigné par une commande Artisan exécutée sur le serveur, jamais par un formulaire public.
@@ -63,8 +66,14 @@ Colonnes de `orders` :
 | --- | --- |
 | `number` | Numéro lisible et unique (`GBS-000123`), tiré de l'identifiant ; des sauts de numéros sont possibles |
 | `user_id`, `request_id` | Client et identifiant de la demande |
-| `customer_name`, `customer_phone`, `landmark`, `note` | Coordonnées de livraison |
+| `fulfillment_method` | Livraison à domicile ou retrait |
+| `contact`, `first_name`, `last_name`, `whatsapp_phone`, `secondary_phone`, `note` | Contact et destinataire |
+| `country`, `city`, `neighborhood`, `landmark` | Adresse, vide pour un retrait |
 | `delivery_zone_id`, `delivery_zone_name`, `delivery_base_fee`, `delivery_free_above`, `delivery_fee` | Conditions de livraison |
+| `pickup_location_id`, `pickup_name`, `pickup_address` | Point de retrait |
+| `billing_same`, `billing_address` | Adresse de facturation, détaillée seulement si elle diffère |
+| `payment_choice` | Paiement à la réception ou d'avance |
+| `discount_code_id`, `discount_code`, `discount_terms`, `discount_amount` | Réduction et conditions figées |
 | `subtotal`, `total` | Montants calculés par le serveur |
 | `status`, `cancel_reason` | Statut et motif d'annulation |
 | `amount_paid` | Montant net encaissé, 0 à la création ; l'état du paiement s'en déduit ([règles](commandes.md#paiements)) |
@@ -86,7 +95,8 @@ Les noms, prix et conditions de livraison sont **figés dans la commande** : un 
 
 - Les commandes, paiements et mouvements de stock sont écrits dans une **transaction SQL** : tout réussit ou rien n'est enregistré.
 - Les lignes concernées sont **verrouillées** (`lockForUpdate`) avant lecture puis modification.
-- Verrouiller toujours dans le même ordre — client, commande, puis variantes par identifiant croissant — pour limiter les interblocages, et rejouer la transaction si l'un se produit.
+- Verrouiller toujours dans le même ordre — client, commande, code de réduction, puis variantes par identifiant croissant — pour limiter les interblocages, et rejouer la transaction si l'un se produit.
+- L'utilisation d'un code est vérifiée et comptée avec sa ligne verrouillée.
 - Verrouiller la ligne du client avant de compter ses commandes en attente.
 - Aucun appel à Firebase pendant une transaction : les effets extérieurs partent **après validation**, par la file de tâches.
 

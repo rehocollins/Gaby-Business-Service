@@ -10,7 +10,7 @@ Le parcours est le même dans le navigateur et dans la PWA installée. Une conne
 2. Le compteur du panier se met à jour immédiatement.
 3. Dans le panier, il modifie les quantités, retire un article ou vide le panier.
 4. Il se connecte avec Google s'il ne l'est pas déjà.
-5. Il saisit son **nom**, son **téléphone**, son **quartier** à Yaoundé et un **point de repère** (obligatoires), avec une note facultative.
+5. Sur la [page de livraison](page-livraison.md), il saisit son contact, choisit la **livraison à domicile** ou le **retrait en boutique**, ses coordonnées, le paiement et l'adresse de facturation. Il peut appliquer un code de réduction.
 6. Il vérifie le récapitulatif et valide.
 7. La commande est enregistrée et le panier vidé.
 8. La page de confirmation affiche le numéro de commande, la date limite de confirmation et le bouton **Envoyer sur WhatsApp**.
@@ -24,8 +24,9 @@ WhatsApp s'ouvre **sur une action du client** : une ouverture automatique après
 | Prix unitaire | Prix de gros si la quantité de la variante atteint `min_wholesale_qty`, sinon prix de détail ; les variantes ne s'additionnent pas |
 | Sous-total | Somme de `prix unitaire × quantité` pour chaque ligne |
 | Économie gros | Différence avec le prix de détail, affichée au client |
-| Livraison | Tarif du quartier ; gratuite si le sous-total atteint `free_above` ; jamais gratuite si ce champ est vide |
-| Total | Sous-total + livraison |
+| Réduction | Selon le code appliqué ([règles](#codes-de-réduction)) ; zéro sans code |
+| Livraison | Tarif de la zone ; gratuite si le sous-total **avant réduction** atteint `free_above` ; jamais gratuite si ce champ est vide. Toujours gratuite pour un retrait |
+| Total | Sous-total − réduction + livraison |
 | Montants | Nombres entiers en FCFA |
 
 Exemple : poivre de Penja, détail 2 500 FCFA, gros 2 000 FCFA dès 12 unités.
@@ -34,6 +35,17 @@ Exemple : poivre de Penja, détail 2 500 FCFA, gros 2 000 FCFA dès 12 unités.
 | --- | --- | --- | --- |
 | 5 | 2 500 | 12 500 | 0 |
 | 12 | 2 000 | 24 000 | 6 000 |
+
+## Codes de réduction
+
+Ces règles sont **proposées** ([à confirmer](decisions.md#page-de-livraison--points-à-confirmer)).
+
+- Un seul code par commande, d'un montant fixe ou d'un pourcentage.
+- Il réduit les articles, jamais la livraison, et ne dépasse pas le sous-total. Il se cumule avec le prix de gros.
+- Un pourcentage est arrondi au franc inférieur.
+- Il peut avoir des dates de validité, un sous-total minimum, un nombre total d'utilisations et une limite par client.
+- Le serveur le revérifie à la validation. L'utilisation est comptée dans la transaction de la commande et libérée **une seule fois** en cas d'annulation ou d'expiration.
+- La commande fige les conditions du code. Lors d'une modification, la réduction est recalculée avec ces conditions ; si le minimum n'est plus atteint, elle est retirée, avec l'accord du client.
 
 ## Panier
 
@@ -46,15 +58,16 @@ Exemple : poivre de Penja, détail 2 500 FCFA, gros 2 000 FCFA dès 12 unités.
 
 ## Validation par `CreateOrder`
 
-Le navigateur envoie un identifiant de demande (`request_id`), les articles, le quartier, les coordonnées, la note et le total affiché (`expected_total`).
+Le navigateur envoie un identifiant de demande (`request_id`), les articles, le mode de réception, la zone ou le point de retrait, le contact, les coordonnées, l'adresse de facturation, le choix de paiement, les cases cochées, le code de réduction, la note et le total affiché (`expected_total`).
 
 Dans une seule transaction SQL, avec [verrouillage des lignes](modele-donnees.md#transactions-et-concurrence), le service Laravel :
 
 1. vérifie si cette demande a déjà créé une commande ; si oui, elle renvoie la même, sans rien déduire de nouveau ;
 2. vérifie la limite de 3 commandes en attente ;
 3. contrôle la publication, les variantes, les quantités et le stock ;
-4. recalcule tous les prix ;
-5. crée la commande, attribue son numéro, décrémente le stock et enregistre les mouvements.
+4. contrôle la zone ou le point de retrait, le choix de paiement et le code de réduction ;
+5. recalcule tous les prix ;
+6. crée la commande, attribue son numéro, décrémente le stock, enregistre les mouvements et l'utilisation du code.
 
 Le navigateur réutilise le même `request_id` lors d'une nouvelle tentative (double clic, coupure réseau). Il le conserve sur l'appareil jusqu'à la réponse du serveur, pour qu'une fermeture de la page ne provoque pas de doublon. Si le contenu de la demande change, il en génère un nouveau.
 
@@ -66,10 +79,11 @@ Le navigateur réutilise le même `request_id` lors d'une nouvelle tentative (do
 | --- | --- | --- |
 | `pending` (en attente) | `confirmed` | Administrateur |
 | | `cancelled` | Administrateur ou expiration automatique |
-| `confirmed` (confirmée) | `delivering`, `cancelled` | Administrateur |
+| `confirmed` (confirmée) | `delivering` (livraison uniquement), `ready` (retrait uniquement), `cancelled` | Administrateur |
 | `delivering` (en livraison) | `delivered` | Administrateur |
 | | `cancelled`, après le retour de la marchandise | Administrateur |
-| `delivered` (livrée) | Aucun | |
+| `ready` (prête au retrait) | `delivered`, ou `cancelled` si elle n'est pas retirée | Administrateur |
+| `delivered` (livrée ou retirée) | Aucun | |
 | `cancelled` (annulée) | Aucun | |
 
 Tout autre passage est refusé par le serveur. Les retours après livraison sont traités hors de ce cycle : un article remis en vente est réintégré par un mouvement de stock.
@@ -85,11 +99,11 @@ Tout autre passage est refusé par le serveur. Les retours après livraison sont
 
 ## Modification d'une commande
 
-Après accord du client, un administrateur peut modifier une commande `pending` ou `confirmed` avec `UpdateOrder` : quantité, remplacement, coordonnées ou quartier.
+Après accord du client, un administrateur peut modifier une commande `pending` ou `confirmed` avec `UpdateOrder` : quantité, remplacement, coordonnées, zone, mode de réception ou point de retrait.
 
 - Les lignes conservées gardent leurs conditions figées (prix de détail, prix de gros, seuil).
 - Un article ajouté ou une autre variante prend le prix actuel.
-- La livraison garde ses conditions figées, sauf changement de quartier.
+- La livraison garde ses conditions figées, sauf changement de zone ou de mode de réception.
 - Le total et le stock sont recalculés dans la même transaction.
 - L'historique conserve l'auteur, la date, le motif, l'ancienne et la nouvelle version.
 - La modification ne relance pas le délai d'expiration.
@@ -126,9 +140,12 @@ Il est généré à partir de la commande enregistrée.
 Bonjour, je souhaite commander chez Gaby Business & Services :
 - 12 × Poivre de Penja 100 g (2 000 FCFA) = 24 000 FCFA
 - 2 × Savon au karité (1 500 FCFA) = 3 000 FCFA
-Livraison (Bastos) : 1 000 FCFA
+Livraison à domicile (Yaoundé, Bastos) : 1 000 FCFA
 Total : 28 000 FCFA
+Paiement : à la livraison
 Commande n° GBS-000123
 ```
+
+Pour un retrait, la ligne de livraison devient « Retrait en boutique : [nom du point] — gratuit ». Une réduction ajoute une ligne avant la livraison. Le message ne reprend ni l'adresse de facturation ni le second numéro.
 
 L'administrateur retrouve la commande par son numéro et **se fie aux données enregistrées**. Après une modification, le bouton reprend la nouvelle version. Les prix et tarifs de cet exemple sont fictifs.

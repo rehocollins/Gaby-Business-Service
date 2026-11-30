@@ -16,6 +16,7 @@
 | Compte | Compte Google obligatoire pour commander. |
 | Expiration | Une commande non payée et non confirmée expire après **48 h**. Maximum **3 commandes en attente** par client. |
 | Visibilité | Prix de gros et quantités disponibles en ligne visibles par tous. |
+| Zone desservie | **Livraison à Yaoundé uniquement**, sans expédition vers d'autres villes. |
 | Paiement d'avance | Demandé **uniquement après confirmation** de la commande, pour éviter qu'un client paie une commande sur le point d'expirer. |
 | Paiement et expiration | Une commande avec un paiement enregistré n'expire pas. |
 | Trop-perçu | Signalé, notamment après une annulation ou une baisse du total, jusqu'à l'enregistrement du remboursement. La plateforme ne rembourse rien elle-même. |
@@ -30,6 +31,18 @@
 | Moteur | MySQL ou MariaDB : en retenir un seul | Offre et version de l'hébergeur |
 | Liaison Firebase | `kreait/laravel-firebase` ; écriture du signal Firestore par l'API REST, sans gRPC | [Essai technique](installation.md#étape-0--essai-technique) obligatoire avant le développement |
 | Hébergement | VPS ou hébergement mutualisé compatible | PHP, base SQL, tâches de fond, sauvegardes, coût |
+
+## Page de livraison : points à confirmer
+
+La [page de livraison](page-livraison.md) doit contenir les informations de la page de référence choisie : **c'est demandé**. Les règles ci-dessous sont des propositions à valider.
+
+| Sujet | Proposition ou question |
+| --- | --- |
+| Zones | Fournir les noms, quartiers et tarifs de Gaby à Yaoundé. |
+| Retrait | Fournir les points de retrait, leurs adresses et délais. La réserve en ligne alimente aussi les retraits. |
+| Codes de réduction | Valider les [règles proposées](commandes.md#codes-de-réduction), dont le cumul avec le prix de gros et le seuil de livraison gratuite calculé avant réduction. |
+| Champs ajoutés | Point de repère obligatoire à la livraison ; nom et WhatsApp demandés au retrait. |
+| Offres et rappels | Accords enregistrés en V1, sans envoi automatique. |
 
 ## Question encore ouverte
 

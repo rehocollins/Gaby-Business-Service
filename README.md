@@ -13,6 +13,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 | Document | Contenu |
 | --- | --- |
 | [Décisions](docs/decisions.md) | Choix confirmés, points ouverts et pilotage |
+| [Page de livraison](docs/page-livraison.md) | Champs, livraison ou retrait, paiement et récapitulatif |
 | [Commandes et panier](docs/commandes.md) | Calculs, parcours, statuts, paiements, stock et WhatsApp |
 | [Modèle de données](docs/modele-donnees.md) | Tables SQL, rôle de Firestore et services Laravel |
 | [Sécurité et conformité](docs/securite.md) | Règles d'accès, abus, données personnelles |
@@ -51,7 +52,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 - Panier ouvert à tous, avec prix de gros automatique.
 - Connexion Google pour commander.
 - Paiement avant la livraison ou à la réception, hors de la plateforme ; état du paiement visible sur la commande.
-- Saisie du nom, du téléphone, du quartier et d'un point de repère.
+- [Page de livraison](docs/page-livraison.md) complète : livraison à domicile à Yaoundé ou retrait en boutique, coordonnées, facturation et code de réduction.
 - Page de confirmation avec un bouton **Envoyer sur WhatsApp**, disponible aussi depuis l'historique.
 - Historique des commandes.
 - Aperçu (photo, nom) des liens produit partagés.
@@ -69,9 +70,10 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 - Commandes : confirmation, modification avec accord du client, livraison, annulation, historique.
 - Paiements : enregistrement des encaissements et remboursements, soldes restants.
 - Stock en ligne, **séparé du magasin** : ajouts à la réserve, retraits, corrections, alerte de seuil bas.
-- Paramètres : numéro WhatsApp, quartiers de livraison et tarifs.
+- Paramètres : numéro WhatsApp, zones de livraison et tarifs, points de retrait.
+- Codes de réduction : création, limites et désactivation.
 
-**Hors V1 :** applications natives Android et iOS, commande hors connexion, connexion Apple, paiement intégré à la plateforme (Mobile Money), comptes revendeuses avancés, tableaux de statistiques.
+**Hors V1 :** applications natives Android et iOS, commande hors connexion, envoi automatique d'offres et de rappels de panier, connexion Apple, paiement intégré à la plateforme (Mobile Money), comptes revendeuses avancés, tableaux de statistiques.
 
 ## Architecture
 
