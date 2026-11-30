@@ -13,6 +13,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 | Document | Contenu |
 | --- | --- |
 | [Décisions](docs/decisions.md) | Choix confirmés, points ouverts et pilotage |
+| [Catégories](docs/categories.md) | Sous-catégories, modification et suppression |
 | [Page de livraison](docs/page-livraison.md) | Champs, livraison ou retrait, paiement et récapitulatif |
 | [Commandes et panier](docs/commandes.md) | Calculs, parcours, statuts, paiements, stock et WhatsApp |
 | [Modèle de données](docs/modele-donnees.md) | Tables SQL, rôle de Firestore et services Laravel |
@@ -47,6 +48,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 ### Côté client
 
 - Accueil avec bannière, catégories et produits mis en avant.
+- Navigation dans les [catégories et sous-catégories](docs/categories.md), sur trois niveaux au maximum.
 - Recherche par mot-clé, filtres par catégorie, prix et disponibilité.
 - Fiche produit : photos, **variantes** (taille, couleur, poids, conditionnement), prix de détail et de gros, stock.
 - Panier ouvert à tous, avec prix de gros automatique.
@@ -66,7 +68,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 
 - Accès contrôlé par Firebase Authentication et le rôle administrateur enregistré en SQL.
 - Produits et variantes : création, modification, publication et dépublication ; suppression.
-- Catégories (suppression bloquée si elles contiennent des produits).
+- [Catégories et sous-catégories](docs/categories.md) : création, renommage, déplacement et suppression à tous les niveaux ; avant une suppression, le contenu est déplacé.
 - Commandes : confirmation, modification avec accord du client, livraison, annulation, historique.
 - Paiements : enregistrement des encaissements et remboursements, soldes restants.
 - Stock en ligne, **séparé du magasin** : ajouts à la réserve, retraits, corrections, alerte de seuil bas.

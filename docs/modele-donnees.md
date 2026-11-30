@@ -36,7 +36,7 @@ Aucun mot de passe n'est enregistré dans MySQL. Le premier administrateur est d
 
 | Table | Colonnes principales |
 | --- | --- |
-| `categories` | `name`, `position` |
+| `categories` | `parent_id` (vide au niveau 1), `name`, `slug` (unique), `position` |
 | `products` | `category_id`, `name`, `slug` (unique), `description`, `published`, `notified_at` (**serveur**), `deleted_at` |
 | `product_images` | `product_id`, `path`, `position` (5 photos au plus par produit) |
 | `product_variants` | `product_id`, `label`, `price`, `wholesale_price`, `min_wholesale_qty`, `stock` (**serveur**), `low_stock_threshold`, `active` |
@@ -46,7 +46,9 @@ Aucun mot de passe n'est enregistré dans MySQL. Le premier administrateur est d
 - `stock` est la quantité disponible dans la réserve en ligne : un entier **jamais négatif**, à 0 à la création.
 - Un produit sans prix de gros laisse `wholesale_price` et `min_wholesale_qty` vides.
 - Le prix « à partir de » et la disponibilité sont calculés à partir des variantes actives : pas de copie à tenir à jour.
-- Une catégorie contenant des produits ne peut pas être supprimée. Un produit supprimé est seulement masqué (`deleted_at`), pour préserver l'historique.
+- Les catégories forment un arbre de **trois niveaux au maximum** : `parent_id` pointe vers une autre catégorie, sans suppression en cascade. Le niveau se déduit de la chaîne des parentes ([règles](categories.md)).
+- Le nom est unique parmi les catégories d'une même parente. Au niveau 1, `parent_id` est vide et un index unique ordinaire ne suffit pas : l'unicité doit être garantie aussi à ce niveau, par exemple avec une colonne calculée.
+- Avant la suppression d'une catégorie, ses produits (y compris masqués) et ses sous-catégories sont déplacés. Un produit supprimé est seulement masqué (`deleted_at`), pour préserver l'historique.
 
 ### Paniers et commandes
 
@@ -113,6 +115,7 @@ La logique métier est placée dans des services testables, appelés par les con
 | `ExpireOrders` | Annuler les commandes en attente, sans paiement, après 48 h (tâche planifiée) |
 | `RecordPayment` | Enregistrer un encaissement ou un remboursement, sans double application (administrateur) |
 | `AdjustStock` | Ajouter à la réserve en ligne, en retirer ou la corriger, sans double application (administrateur) |
+| `ManageCategory` | Créer, modifier, déplacer et supprimer les catégories (administrateur) |
 | `PublishProduct` | Publier ou dépublier un produit |
 | `SignalCatalogChange` | Mettre à jour `public/catalog` dans Firestore (file de tâches) |
 | `NotifyNewProduct` | Notifier à la première publication (file de tâches) |
