@@ -97,6 +97,12 @@ VITE_FIREBASE_VAPID_KEY=
 - Avec MariaDB, utilisez `DB_CONNECTION=mariadb`.
 - La table `settings` est la **référence** pour le numéro WhatsApp. `WHATSAPP_NUMBER` sert seulement de secours. Format international, sans `+` ni espaces.
 
+## E-mails au personnel
+
+Les alertes de secours demandent un **service d'envoi d'e-mails** (SMTP ou API). Renseignez les variables `MAIL_*` de Laravel dans `web/.env`, sans les ajouter au dépôt, et configurez les enregistrements du domaine demandés par le service. En local, utilisez `MAIL_MAILER=log`. La V1 n'envoie pas d'e-mails aux clients.
+
+L'import Excel demande une bibliothèque de lecture à choisir, avec les extensions PHP qu'elle exige.
+
 ## Envoi des vidéos
 
 Pour accepter les vidéos produit (jusqu'à 30 Mo, proposition), réglez les limites d'envoi de PHP (`upload_max_filesize`, `post_max_size`), celles du serveur web et, le cas échéant, de Livewire. Vérifiez que l'hébergeur les autorise. La lecture des vidéos consomme du trafic Firebase Storage : suivez ce coût.
@@ -147,7 +153,7 @@ Créez les tables. Les tables des sessions, du cache et de la file de tâches fo
 php artisan migrate
 ```
 
-La création des paramètres initiaux et du premier administrateur passera par des commandes du projet, à écrire et documenter.
+La création des paramètres initiaux et du premier propriétaire passera par des commandes du projet, à écrire et documenter.
 
 Lancez ensuite chacune de ces commandes dans son propre terminal. Les quatre premières depuis `web/` :
 

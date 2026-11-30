@@ -19,6 +19,8 @@ Les photos et vidéos sont envoyées par Laravel. Un fichier, même d'un produit
 
 ## Droits dans Laravel
 
+Dans ce tableau, « Administrateur » désigne le personnel **dont le [rôle](administration.md#rôles-du-personnel) autorise l'action**. Aucun rôle n'a tous les droits, sauf le propriétaire.
+
 | Données | Visiteur | Client connecté | Administrateur |
 | --- | --- | --- | --- |
 | Produits publiés, variantes actives, prix et stock | Lecture | Lecture | Gestion |
@@ -31,7 +33,7 @@ Les photos et vidéos sont envoyées par Laravel. Un fichier, même d'un produit
 | Avis publiés | Lecture | Lecture | Lecture et modération |
 | Avis non publiés | Aucun | Les siens ; création après achat livré | Modération, sans modifier le texte |
 
-- Les **valeurs serveur** (`stock`, `notified_at`, `amount_paid`, `is_admin`) ne sont jamais prises dans les formulaires. Les exclure de l'assignation de masse. Le stock ne change que par les services métier.
+- Les **valeurs serveur** (`stock`, `notified_at`, `amount_paid`, `returned_amount`, `cancellation_fee`, `role`) ne sont jamais prises dans les formulaires. Les exclure de l'assignation de masse. Le stock ne change que par les services métier.
 - Utiliser des **middlewares et des politiques d'autorisation**. Pour les composants Livewire, vérifier les droits **à chaque action**, et considérer les propriétés envoyées par le navigateur comme modifiables.
 
 ## Connexion
@@ -42,7 +44,11 @@ Les photos et vidéos sont envoyées par Laravel. Un fichier, même d'un produit
 4. Il retrouve ou crée l'utilisateur par son `firebase_uid`, ouvre une session et en renouvelle l'identifiant.
 
 - Cookies de session sécurisés (`Secure`, `HttpOnly`, `SameSite`), durée limitée, déconnexion qui invalide la session.
-- Un administrateur a `is_admin` activé et un compte non désactivé dans MySQL, vérifiés **à chaque requête** : un retrait prend effet immédiatement. Une connexion sociale ne donne jamais ce rôle.
+- Un membre du personnel a un `role` autre que client et un compte non désactivé dans MySQL, vérifiés **à chaque requête** avec les permissions de ce rôle : un retrait prend effet immédiatement. Une connexion sociale ne donne jamais un rôle du personnel : la connexion du personnel se fait par e-mail et mot de passe.
+- Un compte e-mail créé librement dans Firebase reste un compte sans rôle : il n'obtient aucun droit.
+- Les actions sensibles sont inscrites dans `audit_logs`, que l'application ne permet pas de modifier.
+- Le contenu des pages et des bannières est nettoyé ; les liens dangereux sont refusés.
+- Les fichiers importés sont limités en taille, lus sans exécuter de formules ni de macros, puis supprimés après le délai prévu.
 - Un compte désactivé ou supprimé ne doit pas conserver une session ouverte. Désactiver un compte dans l'administration renseigne `disabled_at`.
 
 ## Validation des saisies
@@ -109,7 +115,7 @@ La plateforme collecte les noms, le contact, les numéros de téléphone (dont c
 - Collecter uniquement le nécessaire et expliquer pourquoi.
 - Publier une politique de confidentialité avant la mise en ligne.
 - Fixer des durées de conservation.
-- Permettre la **suppression du compte** depuis la boutique. `DeleteAccount` est refusé tant qu'une commande est en cours ou qu'un solde reste à payer ou à rembourser. Il supprime le compte Firebase, le panier, les jetons et les sessions, puis anonymise la ligne `users` et les données personnelles des commandes et de leur historique, sauf obligation de conservation. Une étape Firebase qui échoue doit pouvoir être reprise.
+- Permettre la **suppression du compte** depuis la boutique. `DeleteAccount` est refusé tant qu'une commande ou un retour est en cours, ou qu'un solde reste à payer ou à rembourser. Il supprime le compte Firebase, le panier, les jetons et les sessions, puis anonymise la ligne `users` et les données personnelles des commandes et de leur historique, sauf obligation de conservation. Une étape Firebase qui échoue doit pouvoir être reprise.
 
 ## À vérifier avant le lancement
 

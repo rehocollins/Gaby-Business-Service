@@ -22,15 +22,15 @@ Le schéma est créé par les **migrations Laravel**, avec le moteur InnoDB et l
 
 | Table | Colonnes principales |
 | --- | --- |
-| `users` | `id`, `firebase_uid` (unique), `name`, `email`, `is_admin` (**serveur**), `disabled_at`, `email_offers_consent_at`, `whatsapp_offers_consent_at` (vides sans accord) |
+| `users` | `id`, `firebase_uid` (unique), `name`, `email`, `role` (client, propriétaire, gérant, préparateur-vendeur, livreur ; **serveur**), `disabled_at`, `email_offers_consent_at`, `whatsapp_offers_consent_at` (vides sans accord) |
 | `delivery_profiles` | `user_id` (unique) et coordonnées sauvegardées à la demande du client |
 | `settings` | `key` (unique), `value` : `whatsapp_number`, `currency` |
-| `delivery_zones` | Zones de Yaoundé : `name` (unique), `neighborhoods`, `fee`, `free_above` (facultatif), `position`, `active` |
+| `delivery_zones` | Zones de Yaoundé : `name` (unique), `neighborhoods`, `fee`, `free_above` (facultatif), `delay_text`, `position`, `active` |
 | `pickup_locations` | Points de retrait à Yaoundé : `name`, `address`, `preparation_delay`, `position`, `active` |
 | `discount_codes` | `code` (unique), `type`, `value`, `min_subtotal`, `starts_at`, `ends_at`, `max_uses`, `max_uses_per_user`, `used_count` (**serveur**), `active` |
 | `device_tokens` | Jeton FCM (unique), navigateur, `user_id` éventuel |
 
-Aucun mot de passe n'est enregistré dans MySQL. Le premier administrateur est désigné par une commande Artisan exécutée sur le serveur, jamais par un formulaire public.
+Aucun mot de passe n'est enregistré dans MySQL. Le premier propriétaire est désigné par une commande Artisan exécutée sur le serveur, jamais par un formulaire public.
 
 ### Catalogue
 
@@ -97,6 +97,32 @@ Colonnes de `orders` :
 
 Les noms, prix et conditions de livraison sont **figés dans la commande** : un changement du catalogue ne modifie pas les commandes passées.
 
+### Équipe, retours, livraisons, lots et contenus
+
+| Table ou colonne | Contenu |
+| --- | --- |
+| `audit_logs` | Actions sensibles : auteur, action, objet, avant, après, date |
+| `returns` | `number`, `order_id`, `status`, `reason`, `decision_note`, `merchandise_amount`, `delivery_refund`, `received_at` (traité une seule fois), auteurs |
+| `return_items` | `return_id`, `order_item_id`, `quantity`, `reason_type` (boutique ou client), `condition`, `amount` |
+| `orders` (ajouts) | `returned_amount`, `cancellation_fee` (**serveur**), `courier_id`, `delivery_date`, `delay_text`, `terms_version_id` |
+| `payments` (précision) | `method` inclut « report » ; `reference` commune aux deux écritures d'un report |
+| `delivery_attempts` | `order_id`, livreur, résultat, motif, date |
+| `courier_collections` | `order_id`, livreur, montant et moyen déclarés, validation, montant reçu, `payment_id` (un seul) |
+| `customer_notices` | `order_id`, événement, auteur et date du marquage « prévenu » |
+| `message_templates` | Textes des messages WhatsApp |
+| `stock_lots` | `variant_id`, `lot_number` (unique par variante), `expires_on`, `quantity_available` (non signée), `blocked_at` |
+| `order_item_lots` | `order_item_id`, `lot_id`, `quantity` |
+| `products` (ajouts) | `tracks_lots`, `min_days_before_expiry` |
+| `product_variants` (ajout) | `sku` (unique, facultatif hors import) |
+| `banners` | Image, texte alternatif, titre, lien, position, dates, active |
+| `pages` et `page_versions` | Identifiant de page, brouillon, versions publiées |
+| `home_features` | Catégories et produits mis en avant, avec leur ordre |
+| `imports` | Fichier, auteur, aperçu, résultat, empreinte pour repérer un double envoi |
+
+- `returned_amount` ne dépasse jamais `total` ; `cancellation_fee` non plus.
+- Les retours, lots et reports sont écrits en transaction, avec verrouillage : client, commandes par identifiant croissant, code, variantes puis lots par identifiant croissant.
+- Pour un produit suivi par lot, `stock` reste égal à la somme des quantités vendables de ses lots ([règles](lots-peremption.md)).
+
 ## Contraintes d'intégrité
 
 | Contrainte | Effet |
@@ -133,6 +159,14 @@ La logique métier est placée dans des services testables, appelés par les con
 | `SubmitReview` | Vérifier l'achat livré, créer ou modifier un avis en attente |
 | `ModerateReview` | Publier, refuser ou masquer un avis (administrateur) |
 | `ManageFavorites` | Ajouter et retirer les favoris du client connecté |
+| `ManageStaff` | Créer, désactiver et changer les rôles du personnel (propriétaire) |
+| `ProcessReturn` | Créer, décider et recevoir un retour ; calculer le montant et le stock |
+| `TransferCredit` | Reporter une somme à rembourser sur une autre commande du même client |
+| `NotifyStaffNewOrder` | Alerter le personnel, et rappeler avant l'expiration (file et tâche planifiée) |
+| `ManageDelivery` | Attribuer un livreur, enregistrer les tentatives |
+| `ValidateCollection` | Vérifier une déclaration de livreur et enregistrer le paiement une fois |
+| `ExpireLots` | Retirer du stock les lots arrivés à leur limite (tâche quotidienne) |
+| `ImportProducts` | Contrôler puis importer un fichier de produits |
 | `PublishProduct` | Publier ou dépublier un produit |
 | `SignalCatalogChange` | Mettre à jour `public/catalog` dans Firestore (file de tâches) |
 | `NotifyNewProduct` | Notifier à la première publication (file de tâches) |

@@ -11,6 +11,8 @@
 | Bases de données | **MySQL / MariaDB en base principale** (catalogue, stock, commandes, paiements). Firestore sert seulement à signaler les mises à jour du catalogue. Firebase garde les comptes, les photos et les notifications. |
 | Stock | **Séparé du magasin :** une quantité est réservée à la vente en ligne. |
 | Présentation des produits | Disposition **inspirée d'Alibaba** pour les cartes et la fiche article ([détail](page-produit.md)). **Avis clients, favoris, vidéo produit et comparateur** font partie de la V1. |
+| Compléments de la V1 | [Retours](retours.md), alerte de nouvelle commande, suivi du client, [rôles du personnel](administration.md), gestion de l'accueil et des pages, accueil d'administration, import de produits, [livraisons](livraisons.md), [reçus et espace client](espace-client.md), [lots et péremption](lots-peremption.md). |
+| Après la V1 | Marges, fournisseurs, export comptable, prix promotionnels, nouvelle commande en un clic, référencement et anglais sont [voulus](apres-v1.md) ; leur placement après la V1 est proposé. |
 | Variantes | Taille, couleur, poids, conditionnement ou autres options combinables, chaque variante ayant ses prix et son stock. Cela suffit pour la V1 : ni lots composés, ni vente au poids libre. |
 | Prix de gros | Quantité minimale atteinte **par variante**, sans mélange ; ouvert à tous. |
 | Paiement | **Avant la livraison ou à la réception**, selon le cas, hors de la plateforme. Le paiement est suivi dans la commande. |
@@ -45,6 +47,23 @@ La [page de livraison](page-livraison.md) doit contenir les informations de la p
 | Codes de réduction | Valider les [règles proposées](commandes.md#codes-de-réduction), dont le cumul avec le prix de gros et le seuil de livraison gratuite calculé avant réduction. |
 | Champs ajoutés | Point de repère obligatoire à la livraison ; nom et WhatsApp demandés au retrait. |
 | Offres et rappels | Accords enregistrés en V1, sans envoi automatique. |
+
+## Compléments : points à confirmer
+
+| Sujet | Proposition ou question |
+| --- | --- |
+| Retours | [Calcul](retours.md#calcul-du-montant-retourné) selon le motif, dont la perte du prix de gros si le client choisit de rendre ; livraison remboursée sur décision ; pas de portefeuille client |
+| Frais d'annulation | Retenus seulement si les conditions de vente les prévoient |
+| Rôles | Valider le [tableau des droits](administration.md#rôles-du-personnel), notamment pour le préparateur-vendeur |
+| Alertes | Écran, notification et e-mail ; rappel 12 h avant l'expiration ; choisir le service d'e-mails |
+| Messages au client | Envoyés à la main par WhatsApp en V1 |
+| Livraisons | Délai par zone, nombre de tentatives, remise de l'argent par les livreurs |
+| Lots | Produits concernés et durée minimale avant péremption |
+| Import | Aucun import partiel ; le stock des références existantes est ignoré |
+| Reçus | Vérifier si des factures sont obligatoires dès le lancement |
+| Après la V1 | Confirmer le report de ces fonctions, et leur ordre |
+
+**La V1 est maintenant grande.** Estimer sa charge avant de promettre une date. Si le budget ou le délai est serré, le comparateur et la vidéo sont de bons candidats au report ; ils restent dans la V1 tant que vous n'en décidez pas autrement.
 
 ## Présentation des produits : points à confirmer
 

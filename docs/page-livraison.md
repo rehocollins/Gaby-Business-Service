@@ -54,7 +54,8 @@ Deux choix présentés côte à côte : **Livraison à domicile** (par défaut) 
 
 - le nom de la zone (ex. « Yaoundé — Zone 1 ») ;
 - les quartiers couverts, **lisibles en entier**, avec un bouton « Voir tout » si la liste est longue ;
-- le tarif, ou « Gratuit ».
+- le tarif, ou « Gratuit » ;
+- le délai de livraison annoncé, présenté comme indicatif.
 
 L'administrateur crée, modifie, ordonne et désactive les zones. Si le quartier du client n'apparaît nulle part, un bouton propose de contacter la boutique sur WhatsApp. Le client confirme sa zone ; l'administrateur la vérifie à la confirmation.
 
@@ -102,6 +103,7 @@ Tant qu'aucune zone n'est choisie, le montant est présenté comme « Total hors
 ## 9. Validation
 
 - Bouton : **VALIDER LA COMMANDE — {total} FCFA**.
+- Au-dessus : « En validant, j'accepte les conditions de vente », avec un lien. La version acceptée est enregistrée avec la commande.
 - Il est désactivé pendant l'envoi.
 - Les erreurs apparaissent près des champs concernés, sans effacer la saisie.
 - À proximité : lien **Conditions générales et politiques** (conditions de vente, confidentialité, retours et remboursements, livraison).

@@ -19,6 +19,13 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 | [Commandes et panier](docs/commandes.md) | Calculs, parcours, statuts, paiements, stock et WhatsApp |
 | [Modèle de données](docs/modele-donnees.md) | Tables SQL, rôle de Firestore et services Laravel |
 | [Sécurité et conformité](docs/securite.md) | Règles d'accès, abus, données personnelles |
+| [Retours et remboursements](docs/retours.md) | Montant dû, retours, échanges et reports |
+| [Équipe, alertes et contenus](docs/administration.md) | Rôles, accueil d'administration, suivi du client, pages et import |
+| [Gestion des livraisons](docs/livraisons.md) | Livreurs, tentatives et encaissements |
+| [Lots et péremption](docs/lots-peremption.md) | Traçabilité et rappel de produits |
+| [Espace client et reçus](docs/espace-client.md) | Rubriques du compte et justificatifs |
+| [Juste après la V1](docs/apres-v1.md) | Marges, fournisseurs, exports, promotions et autres |
+| [Préparatifs du lancement](docs/lancement.md) | Liste à cocher pour l'entreprise |
 | [Installation et déploiement](docs/installation.md) | Configuration, lancement, mise en ligne |
 | [Qualité et exploitation](docs/exploitation.md) | Tests, performances, sauvegardes, suivi |
 
@@ -58,7 +65,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 - Paiement avant la livraison ou à la réception, hors de la plateforme ; état du paiement visible sur la commande.
 - [Page de livraison](docs/page-livraison.md) complète : livraison à domicile à Yaoundé ou retrait en boutique, coordonnées, facturation et code de réduction.
 - Page de confirmation avec un bouton **Envoyer sur WhatsApp**, disponible aussi depuis l'historique.
-- Historique des commandes.
+- [Espace client](docs/espace-client.md) : suivi des commandes, retours, favoris, avis, coordonnées, accords et reçus.
 - Aperçu (photo, nom) des liens produit partagés.
 - Installation sur l'écran d'accueil du téléphone (PWA), avec une page claire hors connexion.
 - Signalement des nouveautés du catalogue sur une page ouverte.
@@ -68,7 +75,13 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 
 ### Côté administrateur
 
-- Accès contrôlé par Firebase Authentication et le rôle administrateur enregistré en SQL.
+- Accès contrôlé par Firebase Authentication et par **[rôle](docs/administration.md#rôles-du-personnel)** : propriétaire, gérant, préparateur-vendeur, livreur.
+- Accueil des tâches à traiter, **alerte de nouvelle commande** et messages WhatsApp de suivi au client.
+- [Retours, échanges et remboursements](docs/retours.md).
+- [Livraisons](docs/livraisons.md) : attribution, tentatives et encaissements des livreurs.
+- [Lots et dates de péremption](docs/lots-peremption.md) des produits concernés.
+- Bannières, mise en avant et pages (à propos, FAQ, contact, conditions).
+- Import de produits (Excel ou CSV) et duplication de fiches.
 - Produits et variantes : création, modification, publication et dépublication ; suppression.
 - [Catégories et sous-catégories](docs/categories.md) : création, renommage, déplacement et suppression à tous les niveaux ; avant une suppression, le contenu est déplacé.
 - Commandes : confirmation, modification avec accord du client, livraison, annulation, historique.
@@ -144,7 +157,7 @@ Gaby-Business-Service/
 | --- | --- | --- |
 | **0. Cadrage** | Réussir l'essai technique, choisir l'hébergement, préparer le catalogue, fixer budget et calendrier | Essai technique réussi, informations réunies |
 | **1. V1** | Voir l'ordre de réalisation ci-dessous | Tests réussis, puis essai avec quelques clients |
-| **2. Mesure et croissance** | Suivi hebdomadaire, offre revendeuses, catalogue partageable | Critères de réussite atteints |
+| **2. Mesure et croissance** | [Fonctions prévues juste après la V1](docs/apres-v1.md), suivi hebdomadaire, offre revendeuses, catalogue partageable | Critères de réussite atteints |
 | **3. Paiement** | Mobile Money (MTN, Orange Money) via un agrégateur local branché sur Laravel, factures PDF | À définir |
 | **4. Extensions** | Application native si la PWA ne suffit pas (avec connexion Apple sur iOS), statistiques | À définir |
 | **5. Gaby Spices** | Boutique dédiée, coffrets cadeaux, vente à la diaspora | À définir |
@@ -152,10 +165,14 @@ Gaby-Business-Service/
 **Ordre de réalisation proposé pour la V1**
 
 1. Migrations SQL, services métier Laravel, règles Firebase et tests.
-2. Administration : catalogue, stock, commandes, paiements et paramètres.
-3. Boutique : parcours client complet.
-4. PWA et notifications.
-5. Tests d'ensemble et essai avec quelques clients.
+2. Administration essentielle : rôles, catalogue, stock et lots, commandes, paiements et paramètres.
+3. Boutique : parcours client complet et espace client.
+4. Alertes, livraisons, retours et reçus.
+5. Contenus, import, PWA et notifications.
+6. Avis, favoris, vidéo et comparateur.
+7. Tests d'ensemble et essai avec quelques clients.
+
+Cet ordre place en dernier les fonctions dont la vente peut se passer au besoin. La V1 est **grande** : estimer sa charge avant de fixer une date.
 
 ## Identité visuelle
 

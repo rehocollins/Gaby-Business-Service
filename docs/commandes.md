@@ -86,7 +86,7 @@ Le navigateur réutilise le même `request_id` lors d'une nouvelle tentative (do
 | `delivered` (livrée ou retirée) | Aucun | |
 | `cancelled` (annulée) | Aucun | |
 
-Tout autre passage est refusé par le serveur. Les retours après livraison sont traités hors de ce cycle : un article remis en vente est réintégré par un mouvement de stock.
+Tout autre passage est refusé par le serveur. Qui peut agir dépend du [rôle](administration.md#rôles-du-personnel). Le passage à « en livraison » demande un [livreur attribué](livraisons.md). Après la livraison, la commande garde son statut et les [retours](retours.md) sont suivis séparément.
 
 ## Expiration et annulation
 
@@ -113,7 +113,7 @@ Après accord du client, un administrateur peut modifier une commande `pending` 
 Le client paie **avant la livraison ou à la réception**, hors de la plateforme. Aucune donnée bancaire ni code de paiement n'y est saisi.
 
 - La commande conserve `amount_paid` : les encaissements moins les remboursements.
-- **Solde** = montant dû − `amount_paid`. Le montant dû est le total de la commande, ou zéro si elle est annulée.
+- **Solde** = montant dû − `amount_paid`. Le montant dû est `total` − `returned_amount` ; pour une commande annulée, c'est `cancellation_fee`, zéro par défaut ([détail](retours.md#montant-dû-et-solde)).
 - Solde positif : reste à payer. Solde nul avec un montant dû : payée. Solde négatif : à rembourser.
 - Un administrateur enregistre chaque encaissement ou remboursement avec `RecordPayment` : montant, moyen, référence. Une répétition de la même demande n'est comptée qu'une fois, et `amount_paid` ne devient jamais négatif.
 - Un paiement peut être enregistré quel que soit le statut, y compris s'il arrive après une annulation : il apparaît alors comme montant à rembourser.
@@ -130,7 +130,7 @@ Le stock en ligne est une **réserve séparée du magasin**. Les ventes en magas
 - **Retrait :** des articles disponibles repartent au magasin ; ce retrait est saisi **avant** de les déplacer.
 - **Correction :** casse, perte ou écart d'inventaire.
 
-Toute variation passe par un service Laravel et crée un mouvement : commande, annulation, ajout, retrait ou correction. Le stock affiché est la quantité encore disponible : les articles des commandes en cours en sont déjà déduits et restent mis de côté. Il ne devient jamais négatif. En cas d'écart, l'administrateur corrige la réserve puis traite les commandes concernées.
+Toute variation passe par un service Laravel et crée un mouvement : commande, annulation, retour, ajout, retrait, correction ou péremption. Certains produits sont en plus suivis [par lot](lots-peremption.md). Le stock affiché est la quantité encore disponible : les articles des commandes en cours en sont déjà déduits et restent mis de côté. Il ne devient jamais négatif. En cas d'écart, l'administrateur corrige la réserve puis traite les commandes concernées.
 
 ## Message WhatsApp
 
