@@ -2,7 +2,7 @@
 
 [← Retour au README](../README.md) · [Page de livraison](page-livraison.md) · [Équipe et alertes](administration.md)
 
-Livraison à **Yaoundé uniquement**. Les règles ci-dessous sont des **propositions**.
+Livraison à **Yaoundé uniquement**. La règle des deux tentatives est **confirmée** ; les autres règles sont des propositions.
 
 ## Attribution et délai
 
@@ -20,7 +20,9 @@ Livraison à **Yaoundé uniquement**. Les règles ci-dessous sont des **proposit
 | Refusée par le client | Tentative et motif enregistrés ; décision du gérant |
 | Autre échec | Tentative et motif enregistrés |
 
-Après un échec, le gérant ou le préparateur [prévient le client](administration.md#informer-le-client) et replanifie. Pour annuler, la marchandise doit d'abord **être revenue** ; le stock est alors rétabli une seule fois. Les éventuels frais suivent les [règles d'annulation](retours.md#annulation-après-un-échec-de-livraison). Le nombre de tentatives est à définir.
+Après un échec, le gérant ou le préparateur [prévient le client](administration.md#informer-le-client) et replanifie. Pour annuler, la marchandise doit d'abord **être revenue** ; le stock est alors rétabli une seule fois. Les éventuels frais suivent les [règles d'annulation](retours.md#annulation-après-un-échec-de-livraison).
+
+**Deux tentatives :** après un premier échec pour client absent ou injoignable, une nouvelle date est proposée. Après le second, le **gérant décide** d'annuler ou non (le propriétaire le peut aussi) ; rien n'est annulé automatiquement.
 
 ## Argent encaissé par le livreur
 

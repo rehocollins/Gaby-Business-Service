@@ -8,19 +8,19 @@
 
 - PHP 8.3 ou plus récent, avec les extensions demandées par Laravel, dont `pdo_mysql`
 - [Composer](https://getcomposer.org/)
-- Serveur **MySQL ou MariaDB**, dans une version prise en charge par Laravel
+- Serveur **MySQL**, dans une version prise en charge par Laravel
 - Node.js (version LTS) et npm, pour construire les fichiers CSS et JavaScript
 - Firebase CLI : `npm install -g firebase-tools`
 - Java (JDK), nécessaire aux émulateurs Firestore et Storage
 - Deux projets Firebase : **développement** et **production**
 
-Choisir **un seul moteur**, MySQL ou MariaDB, avec la même version majeure en développement, en test et en production.
+Utiliser la **même version majeure** de MySQL en développement, en test et en production. L'hébergeur doit proposer MySQL, et non seulement MariaDB.
 
 ## Étape 0 : essai technique
 
 **À faire avant de développer.** La liaison Laravel–Firebase passe par [`kreait/laravel-firebase`](https://packagist.org/packages/kreait/laravel-firebase), une bibliothèque communautaire : vérifier la version compatible au moment de l'installation.
 
-- [ ] Créer un projet Laravel d'essai, relié à MySQL ou MariaDB
+- [ ] Créer un projet Laravel d'essai, relié à MySQL
 - [ ] Deux demandes simultanées sur le dernier article : une seule réussit
 - [ ] Installer la bibliothèque et vérifier un jeton Firebase Authentication
 - [ ] Envoyer une photo dans Storage et une notification d'essai
@@ -94,7 +94,6 @@ VITE_FIREBASE_APP_ID=
 VITE_FIREBASE_VAPID_KEY=
 ```
 
-- Avec MariaDB, utilisez `DB_CONNECTION=mariadb`.
 - La table `settings` est la **référence** pour le numéro WhatsApp. `WHATSAPP_NUMBER` sert seulement de secours. Format international, sans `+` ni espaces.
 
 ## E-mails au personnel
@@ -105,7 +104,7 @@ L'import Excel demande une bibliothèque de lecture à choisir, avec les extensi
 
 ## Envoi des vidéos
 
-Pour accepter les vidéos produit (jusqu'à 30 Mo, proposition), réglez les limites d'envoi de PHP (`upload_max_filesize`, `post_max_size`), celles du serveur web et, le cas échéant, de Livewire. Vérifiez que l'hébergeur les autorise. La lecture des vidéos consomme du trafic Firebase Storage : suivez ce coût.
+Pour accepter les vidéos produit (jusqu’à 30 Mo), réglez les limites d'envoi de PHP (`upload_max_filesize`, `post_max_size`), celles du serveur web et, le cas échéant, de Livewire. Vérifiez que l'hébergeur les autorise. La lecture des vidéos consomme du trafic Firebase Storage : suivez ce coût.
 
 ## PWA
 
@@ -190,7 +189,7 @@ Reliez Laravel (y compris l'appel REST vers Firestore) et le JavaScript aux ému
 Firebase Hosting seul **n'exécute pas PHP**. L'hébergeur doit offrir :
 
 - PHP 8.3 ou plus récent, avec les extensions nécessaires ;
-- MySQL ou MariaDB, avec des sauvegardes possibles ;
+- MySQL, avec des sauvegardes possibles ;
 - HTTPS et une racine web pointant vers `web/public` ;
 - des connexions sortantes vers les services Firebase ;
 - une tâche planifiée chaque minute et le traitement de la file de tâches.

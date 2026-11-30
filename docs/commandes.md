@@ -38,7 +38,7 @@ Exemple : poivre de Penja, détail 2 500 FCFA, gros 2 000 FCFA dès 12 unités.
 
 ## Codes de réduction
 
-Ces règles sont **proposées** ([à confirmer](decisions.md#page-de-livraison--points-à-confirmer)).
+Le cumul avec le prix de gros est **confirmé** ; les autres règles sont **proposées** ([état des décisions](decisions.md#détails-encore-proposés)).
 
 - Un seul code par commande, d'un montant fixe ou d'un pourcentage.
 - Il réduit les articles, jamais la livraison, et ne dépasse pas le sous-total. Il se cumule avec le prix de gros.

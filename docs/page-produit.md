@@ -125,9 +125,9 @@ Dans cet ordre :
 4. **Populaires chez Gaby :** carrousel.
 5. **Recherches similaires :** pastilles cliquables.
 
-| Section | Origine des produits (proposition) |
+| Section | Origine des produits |
 | --- | --- |
-| Dans la même catégorie | Produits publiés de la même catégorie |
+| Dans la même catégorie | Produits publiés appartenant à la [catégorie principale](categories.md#plusieurs-catégories-et-catégorie-principale) |
 | Fréquemment achetés ensemble | Au début, produits associés choisis par l'administrateur ; plus tard, calcul à partir des commandes livrées, quand elles sont assez nombreuses |
 | Populaires chez Gaby | Au début, produits mis en avant ; ensuite, les plus vendus dans les commandes livrées. Le titre « Populaires » ne s'emploie que dans ce second cas, sinon « Notre sélection » |
 | Recherches similaires | Mots-clés du produit saisis par l'administrateur et catégories voisines |
@@ -147,7 +147,7 @@ Une seule colonne : galerie à faire glisser, nom et note, prix, options, caract
 
 ## Fonctions incluses dans la V1
 
-Les quatre fonctions sont **demandées**. Leurs règles ci-dessous sont des **propositions**.
+Les quatre fonctions sont dans la V1. Sont **confirmés** : les avis réservés aux acheteurs livrés et modérés avant publication, les limites de la vidéo et les 4 produits du comparateur. Les autres détails sont des **propositions**.
 
 ### Avis clients
 
@@ -167,7 +167,7 @@ Les quatre fonctions sont **demandées**. Leurs règles ci-dessous sont des **pr
 ### Vidéo produit
 
 - Une vidéo par produit, au format MP4 (H.264), avec une image d'aperçu.
-- Limites proposées : **30 Mo et 60 secondes**. La V1 ne convertit pas les vidéos : l'administrateur fournit un fichier compatible.
+- Limites : **30 Mo et 60 secondes**. La V1 ne convertit pas les vidéos : l'administrateur fournit un fichier compatible.
 - Pas de lecture ni de téléchargement automatiques : la vidéo se charge quand le client appuie sur lecture, avec son poids affiché.
 
 ### Comparateur

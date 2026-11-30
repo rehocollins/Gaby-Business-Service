@@ -2,7 +2,7 @@
 
 > Vos achats, notre expertise.
 
-Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne basée à Yaoundé (Cameroun). La version 1 est une **application web Laravel** qui réunit la boutique et l'administration. La boutique est pensée pour le téléphone et **installable (PWA)**. Les données du commerce sont dans une base **MySQL / MariaDB** ; **Firebase** gère les comptes, les photos, les notifications et, avec **Firestore**, le signal de mise à jour du catalogue. Les commandes sont enregistrées dans la plateforme, puis envoyées par le client sur **WhatsApp** avec un récapitulatif.
+Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne basée à Yaoundé (Cameroun). La version 1 est une **application web Laravel** qui réunit la boutique et l'administration. La boutique est pensée pour le téléphone et **installable (PWA)**. Les données du commerce sont dans une base **MySQL** ; **Firebase** gère les comptes, les photos, les notifications et, avec **Firestore**, le signal de mise à jour du catalogue. Les commandes sont enregistrées dans la plateforme, puis envoyées par le client sur **WhatsApp** avec un récapitulatif.
 
 > **État du projet :** conception. Le code reste à écrire : ce README et les documents liés décrivent la cible. Un [essai technique](docs/installation.md#étape-0--essai-technique) doit d'abord valider la liaison entre Laravel, MySQL et Firebase.
 >
@@ -56,7 +56,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 ### Côté client
 
 - Accueil avec bannière, catégories et produits mis en avant.
-- Navigation dans les [catégories et sous-catégories](docs/categories.md) : sous-catégories facultatives, trois niveaux au maximum.
+- Navigation dans les [catégories et sous-catégories](docs/categories.md) : sous-catégories facultatives, trois niveaux au maximum ; un produit peut être dans plusieurs catégories, dont une principale.
 - Recherche par mot-clé, filtres par catégorie, prix et disponibilité.
 - [Cartes et fiche produit](docs/page-produit.md) à la disposition inspirée d'Alibaba : galerie, **options et variantes** (couleur, taille, poids, conditionnement…), prix de détail et de gros, stock, caractéristiques, produits recommandés.
 - **Avis clients** modérés, **favoris**, **vidéo produit** et **comparateur**.
@@ -104,7 +104,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
        | demandes     | signal catalogue,  | par le client
        v              | notifications      v
   Application         |                 WhatsApp
-  Laravel (PHP) ----> | ----> MySQL / MariaDB (données du commerce)
+  Laravel (PHP) ----> | ----> MySQL (données du commerce)
        |              |
        v              v
   Firebase : Authentication · Storage · Cloud Messaging · Firestore (signal)
@@ -112,7 +112,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 
 - **Laravel décide :** prix, stock, commandes, paiements, droits d'accès et notifications sont traités sur le serveur. Le navigateur envoie des demandes ; il ne décide jamais d'un prix.
 - **Le navigateur n'écrit rien directement dans Firestore ni dans Storage.** Il y lit seulement un signal de mise à jour du catalogue et les photos.
-- **MySQL / MariaDB fait foi** pour le catalogue, le stock, les commandes et les paiements. Firestore ne contient qu'un signal de mise à jour : aucune donnée du commerce n'est dupliquée.
+- **MySQL fait foi** pour le catalogue, le stock, les commandes et les paiements. Firestore ne contient qu'un signal de mise à jour : aucune donnée du commerce n'est dupliquée.
 - **Source de vérité :** la commande enregistrée dans l'administration fait foi, pas le message WhatsApp, que le client peut modifier avant de l'envoyer.
 
 ## Technologies
@@ -120,16 +120,16 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 | Couche | Choix |
 | --- | --- |
 | Application et logique serveur | Laravel 13, PHP 8.3 ou plus récent |
-| Écrans | Blade, Livewire, Tailwind CSS, Vite (**proposition**) |
+| Écrans | Blade, Livewire, Tailwind CSS, Vite |
 | Application mobile | PWA : manifeste et service worker |
-| Base de données principale | MySQL / MariaDB, avec les migrations et Eloquent |
+| Base de données principale | MySQL, avec les migrations et Eloquent |
 | Signal du catalogue | Cloud Firestore (écriture par l'API REST, à valider) |
 | Liaison avec Firebase | `kreait/laravel-firebase` (bibliothèque communautaire) |
 | Authentification | Firebase Authentication et session Laravel |
 | Photos | Firebase Storage |
 | Notifications | Firebase Cloud Messaging |
 | Tâches de fond | Planificateur, file de tâches Laravel et tâche cron du serveur |
-| Hébergement | Serveur compatible PHP et MySQL / MariaDB (**à choisir**) |
+| Hébergement | Serveur compatible PHP et MySQL (**à choisir**) |
 | Commande | Lien WhatsApp `wa.me` avec récapitulatif |
 
 ## Structure prévue du dépôt

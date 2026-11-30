@@ -2,7 +2,7 @@
 
 [← Retour au README](../README.md) · [Sécurité](securite.md) · [Décisions](decisions.md)
 
-Les détails ci-dessous sont des **propositions** à valider.
+Les rôles, les canaux d’alerte, le suivi par WhatsApp et l’import des lignes valides sont **confirmés** ([décisions](decisions.md)) ; les autres détails sont des propositions.
 
 ## Rôles du personnel
 
@@ -105,9 +105,11 @@ Choix et ordre des catégories et des produits affichés sur l'accueil.
 ## Import et duplication de produits
 
 1. Télécharger le **modèle** Excel (.xlsx) ou CSV.
-2. Remplir une ligne par variante, avec une référence unique **SKU**, la catégorie, les options, les prix et le stock initial.
+2. Remplir une ligne par variante, avec une **référence produit** (commune aux variantes d'un même produit), une référence unique **SKU**, les catégories (la première est la principale), les options, les prix et le stock initial.
 3. Envoyer le fichier et lire l'**aperçu** : créations, mises à jour et erreurs ligne par ligne.
-4. Confirmer. Tant qu'une ligne est en erreur, **rien n'est importé**.
+4. Confirmer. **Les lignes valides sont importées** ; les lignes en erreur sont ignorées et listées avec leur motif, dans un fichier à corriger.
+
+Chaque ligne est enregistrée en entier ou pas du tout. Un nouveau produit dont certaines variantes sont en erreur est créé, non publié, avec les seules variantes valides et signalé **incomplet**. Réimporter le fichier corrigé ajoute les variantes manquantes sans doubler les autres.
 
 | Règle | Détail |
 | --- | --- |
@@ -129,4 +131,5 @@ Choix et ordre des catégories et des produits affichés sur l'accueil.
 - [ ] Aucune donnée personnelle dans les notifications ; rappel envoyé une seule fois
 - [ ] Message correct pour chaque événement ; suivi « prévenu » enregistré
 - [ ] Page avec code malveillant neutralisée
-- [ ] Import avec une erreur : rien n'est enregistré ; même fichier importé deux fois : aucun doublon ni stock doublé
+- [ ] Import avec erreurs : lignes valides importées, erreurs listées, produit incomplet signalé et non publié
+- [ ] Même fichier, ou fichier corrigé, importé de nouveau : aucun doublon ni stock doublé, y compris après une interruption

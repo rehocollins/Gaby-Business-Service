@@ -2,7 +2,7 @@
 
 [← Retour au README](../README.md) · [Modèle de données](modele-donnees.md) · [Décisions](decisions.md)
 
-Pour les produits qui en ont besoin, notamment les **épices Gaby Spices** et les **cosmétiques**. Les règles sont des **propositions** ; les obligations d'étiquetage, de traçabilité et de rappel sont à vérifier.
+Pour les produits qui en ont besoin, notamment les **épices Gaby Spices** et les **cosmétiques**. Le délai d’arrêt de la vente réglé par produit est **confirmé** ; les autres règles sont des **propositions**. Les obligations d'étiquetage, de traçabilité et de rappel sont à vérifier.
 
 ## Principe
 

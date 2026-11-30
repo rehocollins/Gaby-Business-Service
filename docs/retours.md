@@ -2,7 +2,7 @@
 
 [← Retour au README](../README.md) · [Commandes](commandes.md) · [Décisions](decisions.md)
 
-Cette page traite des commandes **déjà livrées ou retirées**. Avant la livraison, on utilise la [modification ou l'annulation](commandes.md#modification-dune-commande). Les règles sont des **propositions** ; les conditions offertes au client (délais, produits repris, frais) restent à définir et à vérifier.
+Cette page traite des commandes **déjà livrées ou retirées**. Avant la livraison, on utilise la [modification ou l'annulation](commandes.md#modification-dune-commande). Le calcul au prix payé et la décision des frais au cas par cas sont **confirmés** ; les autres règles sont des propositions. Les conditions offertes au client (délais, produits repris) restent à définir et à vérifier.
 
 ## Montant dû et solde
 
@@ -37,23 +37,19 @@ La quantité totale retournée d'une ligne, tous retours confondus, ne dépasse 
 
 ## Calcul du montant retourné
 
-| Motif | Calcul pour la ligne concernée |
-| --- | --- |
-| **Erreur ou défaut imputable à la boutique** | Quantité retournée × prix unitaire payé. Le client garde le prix de gros sur le reste |
-| **Choix du client** | Ancien total de la ligne − nouveau total des unités gardées, avec les conditions de prix figées |
+**Quel que soit le motif**, chaque unité retournée vaut le **prix unitaire payé** (décision) :
 
-Dans le second cas, repasser sous le seuil de gros fait perdre ce tarif sur les unités gardées. Le montant n'est jamais négatif : le client ne paie pas de supplément. Il peut cependant être **nul** (rendre 1 des 12 unités de l'exemple ci-dessous ne rembourse rien, car 11 unités au détail coûtent plus que les 12 au prix de gros). Le montant calculé est donc **annoncé au client avant** qu'il rende la marchandise.
+`montant de la ligne = quantité retournée × prix unitaire payé`
 
-Exemple : 12 unités à 2 000 FCFA (gros dès 12 ; détail 2 500). Le client en rend 11.
+Les unités gardées conservent leur prix, même si leur nombre passe sous le seuil de gros. Le motif (boutique ou choix du client) est tout de même enregistré. Le montant est **annoncé au client avant** qu'il rende la marchandise.
 
-| Motif | Montant retourné |
-| --- | --- |
-| Défaut | 11 × 2 000 = **22 000 FCFA** |
-| Choix du client | 24 000 − 2 500 = **21 500 FCFA** |
+Exemple : 12 unités à 2 000 FCFA (gros dès 12 ; détail 2 500). Le client en rend 11 : 11 × 2 000 = **22 000 FCFA**. Il garde 1 unité à 2 000 FCFA.
+
+**Risque accepté :** un client peut profiter du prix de gros puis rendre une partie de ses achats. La boutique le limite par ses conditions de retour (délai, état des articles, produits non repris), et le gérant ou le propriétaire peut refuser une demande qui ne les respecte pas. Suivre les retours répétés d'un même client.
 
 - **Code de réduction :** la réduction est répartie sur les lignes au prorata de leur montant ; la part des articles retournés est déduite du montant. Les arrondis sont calculés sur le **cumul** des retours : retourner tous les articles rend exactement le montant payé pour les articles, ni plus ni moins.
-- **Retours successifs :** chaque calcul part de ce qui reste après les retours précédents. Pour une même ligne retournée pour des motifs différents, le cumul reste plafonné à ce qui a été payé.
-- **Frais de livraison :** remboursés seulement sur décision du propriétaire ou du gérant, une seule fois, avec un motif.
+- **Retours successifs :** le cumul d'une ligne reste plafonné à ce qui a été payé.
+- **Frais de livraison :** au cas par cas, sur décision du propriétaire ou du gérant, une seule fois, avec un motif.
 
 ## Stock
 
@@ -85,7 +81,7 @@ Si les [conditions de vente](lancement.md) le prévoient, le propriétaire ou le
 ## Tests à réussir
 
 - [ ] Retour partiel puis remboursement : solde à zéro, aucun faux reste à payer
-- [ ] Retour pour défaut et par choix, au-dessus et en dessous du seuil de gros
+- [ ] Retour pour défaut et par choix : même valeur au prix payé, même sous le seuil de gros
 - [ ] Retours successifs avec réduction : le cumul ne dépasse jamais le montant payé ; retour complet exact
 - [ ] Quantité supérieure à la quantité livrée refusée, y compris avec deux retours simultanés
 - [ ] Réception répétée : montant et stock appliqués une seule fois

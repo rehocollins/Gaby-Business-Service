@@ -109,7 +109,7 @@ La plateforme collecte les noms, le contact, les numéros de téléphone (dont c
 
 - Les accords pour les offres par e-mail et WhatsApp sont **séparés, facultatifs, décochés par défaut**, datés et retirables depuis le compte. Une case laissée décochée sur une nouvelle commande ne retire pas un accord déjà donné.
 - Le numéro d'un proche sert uniquement à la livraison, jamais aux offres.
-- La suppression du compte efface aussi les coordonnées sauvegardées, les accords et les favoris. Les avis publiés sont anonymisés (**proposition**) ; les avis non publiés sont supprimés.
+- La suppression du compte efface aussi les coordonnées sauvegardées, les accords et les favoris. Les avis publiés sont anonymisés ; les avis non publiés sont supprimés.
 - Un avis public affiche seulement le prénom et l'initiale du nom.
 
 - Collecter uniquement le nécessaire et expliquer pourquoi.

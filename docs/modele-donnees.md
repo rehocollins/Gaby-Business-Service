@@ -6,7 +6,7 @@
 
 | Service | Ce qu'il conserve |
 | --- | --- |
-| **MySQL / MariaDB** | **Source de vérité :** catalogue, stock, paniers des clients connectés, commandes, paiements, paramètres, rôles ; ainsi que les sessions, le cache et la file de tâches de Laravel |
+| **MySQL** | **Source de vérité :** catalogue, stock, paniers des clients connectés, commandes, paiements, paramètres, rôles ; ainsi que les sessions, le cache et la file de tâches de Laravel |
 | Firebase Authentication | Identités et mots de passe |
 | Firebase Storage | Photos et vidéos des produits |
 | Cloud Firestore | Un seul document, `public/catalog` : signal de mise à jour du catalogue |
@@ -37,10 +37,11 @@ Aucun mot de passe n'est enregistré dans MySQL. Le premier propriétaire est d�
 | Table | Colonnes principales |
 | --- | --- |
 | `categories` | `parent_id` (vide au niveau 1), `name`, `slug` (unique), `position` |
-| `products` | `category_id`, `name`, `slug` (unique), `description`, `keywords`, `featured`, `video_path`, `video_poster_path`, `video_size`, `published`, `notified_at` (**serveur**), `deleted_at` |
-| `product_images` | `product_id`, `path`, `position` (8 photos au plus par produit, proposition) |
+| `category_product` | `product_id`, `category_id` ; unique |
+| `products` | `primary_category_id`, `name`, `slug` (unique), `description`, `keywords`, `featured`, `video_path`, `video_poster_path`, `video_size`, `published`, `notified_at` (**serveur**), `deleted_at` |
+| `product_images` | `product_id`, `path`, `position` (8 photos au plus par produit) |
 | `product_attributes` | `product_id`, `name`, `value`, `highlighted` (caractéristique clé, 6 au plus), `position` |
-| `product_options` | `product_id`, `name` (« Couleur », « Taille »…), `position` (3 options au plus, proposition) |
+| `product_options` | `product_id`, `name` (« Couleur », « Taille »…), `position` (3 options au plus) |
 | `product_option_values` | `option_id`, `label`, `image_path` (facultatif), `position` |
 | `variant_option_values` | `variant_id`, `option_value_id` |
 | `related_products` | `product_id`, `related_product_id`, `position` |
@@ -53,6 +54,7 @@ Aucun mot de passe n'est enregistré dans MySQL. Le premier propriétaire est d�
 - Le prix « à partir de » et la disponibilité sont calculés à partir des variantes actives : pas de copie à tenir à jour.
 - Les catégories forment un arbre de **trois niveaux au maximum** : `parent_id` pointe vers une autre catégorie, sans suppression en cascade. Le niveau se déduit de la chaîne des parentes ([règles](categories.md)).
 - Le nom est unique parmi les catégories d'une même parente. Au niveau 1, `parent_id` est vide et un index unique ordinaire ne suffit pas : l'unicité doit être garantie aussi à ce niveau, par exemple avec une colonne calculée.
+- Un produit a une ou plusieurs catégories (`category_product`) ; `primary_category_id` est obligatoire et figure parmi elles, ce que le service vérifie dans la même transaction.
 - Avant la suppression d'une catégorie, ses produits (y compris masqués) et ses sous-catégories sont déplacés. Un produit supprimé est seulement masqué (`deleted_at`), pour préserver l'historique.
 
 ### Avis et favoris
@@ -114,6 +116,7 @@ Les noms, prix et conditions de livraison sont **figés dans la commande** : un 
 | `order_item_lots` | `order_item_id`, `lot_id`, `quantity` |
 | `products` (ajouts) | `tracks_lots`, `min_days_before_expiry` |
 | `product_variants` (ajout) | `sku` (unique, facultatif hors import) |
+| `products` (import) | `reference` (unique, facultative hors import), pour regrouper les variantes |
 | `banners` | Image, texte alternatif, titre, lien, position, dates, active |
 | `pages` et `page_versions` | Identifiant de page, brouillon, versions publiées |
 | `home_features` | Catégories et produits mis en avant, avec leur ordre |
