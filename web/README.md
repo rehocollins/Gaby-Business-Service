@@ -41,6 +41,17 @@ Dans l'application Claude, la configuration `gaby-web` de `.claude/launch.json` 
 
 ## Préparer
 
+**Sous Windows, avec MySQL 8.4 :** après la configuration du serveur, deux scripts aident à préparer le poste.
+
+| Script | Rôle | Droits |
+| --- | --- | --- |
+| [securiser-mysql.ps1](../scripts/securiser-mysql.ps1) | Limite MySQL à cet ordinateur et désactive les règles de pare-feu « Port 3306 » et « Port 33060 » | Administrateur |
+| [preparer-base.ps1](../scripts/preparer-base.ps1) | Crée `gaby_dev`, `gaby_test` et le compte `gaby_app`, puis écrit `.env` et `.env.testing` | Normal ; MySQL demande le mot de passe `root` |
+
+Ils sont réservés à un poste de **développement**. Le mot de passe de `gaby_app` est écrit en clair dans les fichiers `.env`, ignorés par Git : ne les partagez pas. Relancer `preparer-base.ps1` génère un nouveau mot de passe. Ensuite, lancez `php artisan migrate`.
+
+**Sinon, à la main :**
+
 1. PHP 8.3+ avec `pdo_mysql` et `sodium`, Composer, MySQL.
 2. Installer les dépendances avec `composer install`.
 3. Copier `.env.example` vers `.env`, renseigner les variables `DB_*`, puis lancer `php artisan key:generate` et `php artisan migrate`.
