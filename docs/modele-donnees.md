@@ -75,7 +75,7 @@ La note moyenne est calculée à partir des avis publiés. Le comparateur est ga
 | `orders` | Voir ci-dessous |
 | `order_items` | `order_id`, `product_id`, `variant_id`, `product_name`, `variant_label`, `quantity`, `retail_price`, `wholesale_price`, `min_wholesale_qty`, `unit_price`, `total` |
 | `order_events` | Changements de statut et modifications : `order_id`, auteur, date, motif, avant, après |
-| `payments` | `order_id`, `request_id`, `amount` (positif : encaissement ; négatif : remboursement), `method`, `reference`, auteur, date |
+| `payments` | `order_id`, `request_id`, `amount` (positif : encaissement ; négatif : remboursement), `method`, `reference`, `balance_after_paid` et `balance_after_due` (situation après l'écriture, pour les reçus), auteur, date |
 | `stock_movements` | `variant_id`, `delta`, `reason`, `order_id` éventuel, auteur, `request_id` éventuel, date |
 
 Colonnes de `orders` :

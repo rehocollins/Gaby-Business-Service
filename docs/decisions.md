@@ -82,6 +82,8 @@ Ces règles figurent dans la documentation mais **n'ont pas été confirmées un
 | Sujet | Proposition |
 | --- | --- |
 | [Codes de réduction](commandes.md#codes-de-réduction) | Un code par commande, sur les articles seulement ; livraison gratuite calculée avant réduction ; dates, limites et arrondi |
+| [Paiements](commandes.md#choix-retenus-dans-le-code-à-valider) | Moyens et références, refus d'un identifiant réutilisé, expiration après remboursement complet, plafond de saisie |
+| [Droits du livreur](administration.md#rôles-du-personnel) | Il démarre et termine ses propres livraisons, sans confirmer, attribuer ni annuler |
 | [Retours](retours.md) | Parcours, états, report d'une somme sur une autre commande, pas de portefeuille client, produits non revendables par défaut |
 | [Alertes et messages](administration.md#alerte-de-nouvelle-commande) | Rappel 12 h avant l'expiration ; choix du service d'e-mails |
 | [Livraisons](livraisons.md) | Délai par zone, attribution et remise de l'argent par les livreurs |

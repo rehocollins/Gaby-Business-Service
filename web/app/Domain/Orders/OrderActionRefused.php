@@ -22,6 +22,12 @@ final class OrderActionRefused extends RuntimeException
     /** La marchandise partie en livraison doit être revenue avant l'annulation. */
     public const GOODS_NOT_RETURNED = 'goods_not_returned';
 
+    /** Un remboursement ne peut pas dépasser ce qui a été encaissé. */
+    public const REFUND_EXCEEDS_PAID = 'refund_exceeds_paid';
+
+    /** Même identifiant de demande, mais montant, moyen ou référence différents. */
+    public const REQUEST_CONFLICT = 'request_conflict';
+
     public function __construct(public readonly string $reason)
     {
         parent::__construct("Action refusée : $reason");

@@ -8,18 +8,20 @@ Cœur des commandes. Il n'y a **pas encore d'écran**.
 
 | Fait et testé | Pas encore fait |
 | --- | --- |
-| Tables : comptes, catégories, produits, variantes, zones, points de retrait, commandes, historique, mouvements de stock | Paniers, paiements, codes de réduction, lots, retours, avis et autres tables |
+| Tables : comptes, catégories, produits, variantes, zones, points de retrait, commandes, historique, paiements, mouvements de stock | Paniers, codes de réduction, lots, retours, avis et autres tables |
 | Calcul du prix de détail, de gros et des frais de livraison | Connexion Firebase dans l'application |
 | `CreateOrder` : validation, verrous, doublons, limite, stock | Modification d'une commande |
 | `UpdateOrderStatus` et droits par rôle ; `AssignCourier` | Date prévue, tentatives de livraison, encaissements des livreurs |
 | `CancelOrder` : annulation et remise en stock une seule fois | Frais retenus à l'annulation (conditions de vente non publiées) |
 | `orders:expire` : expiration après 48 h, planifiée toutes les 15 minutes | Alertes, rappel avant expiration, messages au client |
+| `RecordPayment` et `Balance` : encaissements, remboursements et soldes | Report entre commandes, reçus, déclarations des livreurs, modèle de retour |
 | Refus de démarrer en production avec une variable d'émulateur | Écrans de la boutique et de l'administration |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
 
 - `CreateOrder` suppose que l'appelant a **déjà vérifié la session et la connexion Google**.
 - Les autres services reçoivent l'identifiant de l'auteur **depuis la session**, et relisent eux-mêmes son rôle.
-- Les plafonds de lignes et de quantités de `config/shop.php` sont **provisoires**.
+- Les plafonds et les moyens de paiement de `config/shop.php` sont **provisoires**.
+- `RecordPayment` **ne déplace aucun argent** : il enregistre ce que l'équipe déclare avoir reçu ou rendu. La réception réelle se vérifie sur le compte ou en main propre.
 - L'expiration n'a lieu en production que si la tâche cron `schedule:run` est installée ([guide](../docs/installation.md#tâches-de-fond)). En local : `php artisan orders:expire`.
 
 ## Préparer
@@ -38,7 +40,7 @@ Créer un fichier `.env.testing` (non suivi par Git) à partir de `.env.example`
 php artisan test
 ```
 
-Les tests de concurrence lancent de vrais processus simultanés ; l'ensemble dure environ deux minutes.
+Les tests de concurrence lancent de vrais processus simultanés ; l'ensemble dure environ quatre minutes.
 
 ## Organisation
 
@@ -46,6 +48,7 @@ Les tests de concurrence lancent de vrais processus simultanés ; l'ensemble dur
 | --- | --- |
 | `app/Domain/Pricing` | Calculs en FCFA |
 | `app/Domain/Orders` | Création, statuts, livreur, annulation, expiration |
+| `app/Domain/Payments` | Paiements, remboursements et solde |
 | `app/Domain/Staff` | Rôles |
 | `app/Support` | Protections de démarrage |
 | `tests/Unit` | Prix et protection contre les émulateurs |

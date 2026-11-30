@@ -10,6 +10,7 @@ use App\Domain\Orders\OrderActionRefused;
 use App\Domain\Orders\OrderRejected;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Orders\UpdateOrderStatus;
+use App\Domain\Payments\RecordPayment;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
@@ -38,6 +39,7 @@ try {
         'cancel' => $app->make(CancelOrder::class)->handle($args['actor'], $args['order'], 'essai') ? 'CANCELLED' : 'ALREADY_CANCELLED',
         'confirm' => $app->make(UpdateOrderStatus::class)->handle($args['actor'], $args['order'], OrderStatus::Confirmed) ? 'CONFIRMED' : 'ALREADY_CONFIRMED',
         'expire' => $app->make(ExpireOrders::class)->expire($args['order']) ? 'EXPIRED' : 'NOT_EXPIRED',
+        'pay' => $app->make(RecordPayment::class)->handle($args['actor'], $args['order'], $args['input'])['recorded'] ? 'RECORDED' : 'ALREADY_RECORDED',
     };
 } catch (OrderRejected|OrderActionRefused $e) {
     $output = 'REJECTED:'.$e->reason;

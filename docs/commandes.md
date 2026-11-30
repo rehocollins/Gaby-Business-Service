@@ -126,6 +126,14 @@ Le client paie **avant la livraison ou à la réception**, hors de la plateforme
 - L'annulation ou la modification d'une commande ne rembourse rien automatiquement. Le montant à rembourser reste signalé jusqu'à son enregistrement.
 - Un paiement d'avance n'est demandé **qu'après confirmation** de la commande.
 
+### Choix retenus dans le code, à valider
+
+- Moyens **provisoires** : espèces, Orange Money et MTN MoMo. La **référence est obligatoire pour les deux moyens Mobile Money** et facultative pour les espèces.
+- Un même identifiant de demande réutilisé avec un autre montant, moyen ou référence est **refusé**, au lieu d'être ignoré en silence.
+- Une commande dont tous les paiements ont été annulés par des remboursements (montant net nul) est de nouveau **« sans paiement »** : si elle est encore en attente et que son échéance est passée, elle peut expirer.
+- Un montant est plafonné à 100 000 000 FCFA par écriture, comme garde-fou provisoire contre les fautes de frappe.
+- Les écritures ne sont ni modifiées ni supprimées : une erreur se corrige par une écriture inverse.
+
 ## Stock en ligne
 
 Le stock en ligne est une **réserve séparée du magasin**. Les ventes en magasin ne sont pas saisies dans la plateforme et ne doivent pas être prélevées sur cette réserve. Il faut la ranger ou l'étiqueter à part.
