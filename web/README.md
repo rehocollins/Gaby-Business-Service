@@ -19,10 +19,10 @@ Commandes en ligne et suivi par l’équipe (en développement), paiements enreg
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
 | Connexion Google et équipe, sessions, rôles par `staff:role` | Gestion du personnel à l'écran, suppression de compte |
 | Favoris ; liste des commandes, récapitulatif et suggestions sur « Mon compte » | Reçus, coordonnées enregistrées, accords |
-| Commande du client depuis la boutique ; écran des commandes de l'équipe | Modification d'une commande, alerte de nouvelle commande, « marquer comme prévenu » |
+| Commande du client depuis la boutique ; écran des commandes de l'équipe | Modification d'une commande, notification de nouvelle commande, « marquer comme prévenu » |
 | Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, vidéo, import, lots, écran du journal ; changer les choix d'un produit existant ; le supprimer |
 
-- `CreateOrder` suppose que l'appelant a **déjà vérifié la session et la connexion Google**.
+- `CreateOrder` suppose que l'appelant a **déjà vérifié la session** : compte Google, ou repère d'un visiteur sans compte.
 - Les autres services reçoivent l'identifiant de l'auteur **depuis la session**, et relisent eux-mêmes son rôle.
 - Les plafonds et les moyens de paiement de `config/shop.php` sont **provisoires**.
 - `RecordPayment` **ne déplace aucun argent** : il enregistre ce que l'équipe déclare avoir reçu ou rendu. La réception réelle se vérifie sur le compte ou en main propre.
@@ -134,14 +134,22 @@ Tant qu'aucune commande n'est enregistrée, seuls les favoris donnent un indice.
 
 ## Commandes
 
-**Client.** Il faut une session **Google**. La page `/commande` enregistre la commande avec [CreateOrder](app/Domain/Orders/CreateOrder.php) : prix et stock recalculés par le serveur, une seule commande même en cas de double envoi, 3 commandes en attente au plus. Il arrive ensuite sur un récapitulatif, visible de lui seul, avec le message WhatsApp à envoyer ou à copier. Le panier de l'appareil est vidé à ce moment-là.
+**Client.** La connexion est **facultative**. La page `/commande` enregistre la commande avec [CreateOrder](app/Domain/Orders/CreateOrder.php) : prix et stock recalculés par le serveur, une seule commande même en cas de double envoi, 3 commandes en attente au plus (par compte, ou par numéro WhatsApp). Sans compte : 10 commandes par heure et par adresse Internet au plus, et récapitulatif visible 48 h dans le même navigateur. Il arrive ensuite sur un récapitulatif, visible de lui seul, avec le message WhatsApp à envoyer ou à copier. Le panier de l'appareil est vidé à ce moment-là.
 
-- **Numéro de la boutique :** ligne `SHOP_WHATSAPP_NUMBER` du fichier `.env` (jamais dans le code ni dans Git). Vide : le client peut seulement copier le message.
-- L'application n'envoie **aucun message elle-même** et ne sait pas si le client l'a envoyé : surveillez les commandes en attente.
+- **Numéro de la boutique :** le propriétaire le change dans **Équipe > Réglages** (`/equipe/reglages`), avec un bouton pour le tester. Tant que rien n'y est enregistré, la ligne `SHOP_WHATSAPP_NUMBER` du fichier `.env` sert de secours. Jamais dans le code ni dans Git. Sans numéro, le client peut seulement copier le message.
+- L'application n'envoie **aucun message au client** et ne sait pas s'il a envoyé le récapitulatif : surveillez les commandes en attente.
+- **E-mail à la boutique :** chaque nouvelle commande part à l'adresse saisie dans **Équipe > Réglages**, si l'envoi est configuré ([guide](../docs/installation.md#e-mails-au-personnel)). Avec `MAIL_MAILER=log`, rien n'est envoyé.
+- **Garder une copie :** en bas de `/equipe/commandes`, le propriétaire et le gérant téléchargent les commandes (30 jours, 90 jours ou tout) dans un fichier pour Excel. Il contient des données de clients. Ce n'est **pas** une sauvegarde de la boutique : pour cela, voir [Sauvegarder la base et les photos](#sauvegarder-la-base-et-les-photos).
 
 **Équipe** (`/equipe/commandes`), selon les [rôles](../docs/administration.md#rôles-du-personnel) : les attentes en premier ; confirmation et étapes ; livreur ; encaissements et remboursements, et annulation avec motif (propriétaire et gérant) ; message WhatsApp préparé pour le client. Un livreur ne voit que ses livraisons à faire.
 
-**Avant d'ouvrir à de vrais clients :** remplacer les zones de livraison d'exemple ; rédiger les conditions de vente (la page les annonce « à rédiger ») ; confirmer les moyens de paiement ; installer la tâche cron d'expiration. **Pas encore fait :** modification d'une commande, codes de réduction, alerte de nouvelle commande, suivi « client prévenu », date prévue et échecs de livraison, retours, panier enregistré avec le compte.
+**Avant d'ouvrir à de vrais clients :** remplacer les zones de livraison d'exemple ; rédiger les conditions de vente (la page les annonce « à rédiger ») ; confirmer les moyens de paiement ; installer la tâche cron d'expiration. **Pas encore fait :** modification d'une commande, codes de réduction, notification sur téléphone d'une nouvelle commande, suivi « client prévenu », date prévue et échecs de livraison, retours, panier enregistré avec le compte.
+
+## Guide d'achat
+
+La page `/comment-acheter` (lien en haut, en bas, dans le panier et la page de livraison) montre une **vidéo** d'environ une minute, sans son, un **PDF** de 6 pages et les mêmes étapes en texte. Le texte est dans `resources/guide/etapes.json` ; les fichiers fabriqués sont dans `public/guide/`.
+
+**À refaire** quand le parcours d'achat, les zones ou les moyens de paiement changent : les images montrent les zones et tarifs **d'exemple**. Les trois étapes sont expliquées en tête de [fabriquer.mjs](scripts/guide/fabriquer.mjs) ; seul Chrome est nécessaire. Ne lancez les captures que sur une boutique **d'essai** : elles passent une vraie commande.
 
 ## Partager un produit sur les réseaux sociaux
 
@@ -164,7 +172,7 @@ Un tunnel de développement (par exemple le panneau **Ports** de VS Code, port 8
 - **Gardez le tunnel privé** (*Port Visibility → Private*) et fermez-le après l'essai. **Public, il donne l'aperçu à toute personne qui connaît son adresse.**
 - Avec un tunnel, gardez `APP_DEBUG=false` dans `.env` : les pages d'erreur de débogage montrent des détails internes.
 - En développement (`APP_ENV=local`), l'application reconnaît l'adresse publique annoncée par le tunnel et indique la taille de ses pages ([LocalTunnel](app/Support/LocalTunnel.php), [LocalContentLength](app/Http/Middleware/LocalContentLength.php)).
-- La connexion Google par un tunnel demande d'ajouter son domaine aux domaines autorisés de Firebase ; **elle n'a pas été essayée**.
+- La connexion Google par un tunnel demande d'ajouter son domaine exact aux domaines autorisés de Firebase (**Authentication > Paramètres > Domaines autorisés**), puis de le retirer après l'essai ; **elle n'a pas été essayée jusqu'au bout**. Elle n'est pas nécessaire pour commander. Par un tunnel, tous les téléphones partagent le même plafond de commandes sans compte.
 
 ## Sauvegarder la base et les photos
 

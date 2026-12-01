@@ -3,15 +3,17 @@
 namespace App\Domain\Orders;
 
 use App\Domain\Pricing\PriceCalculator;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 
 /**
- * Crée une commande dans une seule transaction.
+ * Crée une commande dans une seule transaction, avec ou sans compte client.
  *
- * L'appelant doit déjà avoir vérifié la session et la connexion Google ;
- * $userId ne vient jamais des données envoyées par le navigateur.
+ * L'appelant doit déjà avoir vérifié la session : $userId (client connecté avec
+ * Google) et $guestToken (visiteur) ne viennent jamais des données envoyées par le navigateur.
  *
  * Pas encore pris en charge : codes de réduction, lots et péremption.
  */
@@ -21,28 +23,65 @@ final class CreateOrder
 
     /**
      * @param  array<string, mixed>  $input
+     * @param  string|null  $guestToken  sans compte : secret de 64 caractères gardé dans la session du visiteur
      * @return array{order_id: int, created: bool}
      */
-    public function handle(int $userId, array $input): array
+    public function handle(?int $userId, array $input, ?string $guestToken = null): array
     {
         $data = $this->validate($input);
 
-        return DB::transaction(function () use ($userId, $data) {
+        if ($userId !== null) {
+            return $this->save(['user_id' => $userId], $data);
+        }
+        if ($guestToken === null || strlen($guestToken) !== 64) {
+            throw new InvalidArgumentException('Une commande sans compte demande le repère du visiteur.');
+        }
+        $phone = self::phoneKey($data['whatsapp_phone']);
+
+        // Sans compte, aucune ligne de client à verrouiller : un verrou par numéro tient la limite
+        // quand les envois sont simultanés. Il est pris avant la transaction, rendu après sa validation.
+        return Cache::lock("commande-invite:$phone", 30)->block(10, fn () => $this->save(
+            ['user_id' => null, 'guest_token' => $guestToken, 'guest_phone' => $phone], $data,
+        ));
+    }
+
+    /** « 6 99 00 00 00 », « +237699000000 » et « 00237 699-000-000 » sont le même numéro. */
+    public static function phoneKey(string $phone): string
+    {
+        return preg_replace('/^(?:00)?237(?=\d{9}$)/', '', preg_replace('/\D/', '', $phone));
+    }
+
+    /**
+     * @param  array{user_id: int|null, guest_token?: string, guest_phone?: string}  $owner
+     * @param  array<string, mixed>  $data
+     * @return array{order_id: int, created: bool}
+     */
+    private function save(array $owner, array $data): array
+    {
+        $userId = $owner['user_id'];
+
+        return DB::transaction(function () use ($owner, $userId, $data) {
             // 1. Verrou du client : PREMIÈRE lecture de la transaction. Une lecture
             //    ordinaire avant lui contournerait la limite de commandes.
-            $user = DB::table('users')->where('id', $userId)->lockForUpdate()->first();
-            if ($user === null || $user->disabled_at !== null) {
-                throw new OrderRejected(OrderRejected::ACCOUNT_DISABLED);
+            if ($userId !== null) {
+                $user = DB::table('users')->where('id', $userId)->lockForUpdate()->first();
+                if ($user === null || $user->disabled_at !== null) {
+                    throw new OrderRejected(OrderRejected::ACCOUNT_DISABLED);
+                }
             }
+            $mine = fn () => $userId !== null
+                ? DB::table('orders')->where('user_id', $userId)
+                : DB::table('orders')->where('guest_token', $owner['guest_token']);
 
             // 2. Même demande déjà enregistrée : rien n'est déduit de nouveau.
-            $existing = DB::table('orders')->where('user_id', $userId)->where('request_id', $data['request_id'])->value('id');
+            $existing = $mine()->where('request_id', $data['request_id'])->value('id');
             if ($existing !== null) {
                 return ['order_id' => (int) $existing, 'created' => false];
             }
 
-            // 3. Limite de commandes en attente.
-            if (DB::table('orders')->where('user_id', $userId)->where('status', 'pending')->count() >= config('shop.max_pending_orders')) {
+            // 3. Limite de commandes en attente : par compte, ou par numéro WhatsApp sans compte.
+            $pending = $userId !== null ? $mine() : DB::table('orders')->where('guest_phone', $owner['guest_phone']);
+            if ($pending->where('status', 'pending')->count() >= config('shop.max_pending_orders')) {
                 throw new OrderRejected(OrderRejected::PENDING_LIMIT);
             }
 
@@ -63,8 +102,7 @@ final class CreateOrder
 
             // 6. Enregistrement.
             $now = now();
-            $orderId = DB::table('orders')->insertGetId($reception + [
-                'user_id' => $userId,
+            $orderId = DB::table('orders')->insertGetId($reception + $owner + [
                 'request_id' => $data['request_id'],
                 'fulfillment_method' => $data['fulfillment_method'],
                 'contact' => $data['contact'],

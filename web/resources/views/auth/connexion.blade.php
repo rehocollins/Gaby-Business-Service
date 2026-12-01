@@ -32,7 +32,7 @@
                         <button type="submit" data-bouton-connexion class="bouton-principal w-full" disabled>Se connecter</button>
                     </form>
                 @else
-                    <p class="text-sm text-neutral-600">Un compte Google est nécessaire pour commander. Vous pouvez parcourir la boutique sans vous connecter.</p>
+                    <p class="text-sm text-neutral-600">La connexion est facultative : vous pouvez commander sans compte. Avec Google, vous retrouvez vos commandes et vos favoris.</p>
                     <button type="button" data-bouton-google data-bouton-connexion class="bouton-principal w-full" disabled>Continuer avec Google</button>
                 @endif
 

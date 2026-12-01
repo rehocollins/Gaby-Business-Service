@@ -137,7 +137,7 @@ QUEUE_CONNECTION=database
 FIREBASE_PROJECT_ID=
 FIREBASE_CREDENTIALS=
 FIREBASE_STORAGE_DEFAULT_BUCKET=
-WHATSAPP_NUMBER=[VOTRE NUMÉRO]
+SHOP_WHATSAPP_NUMBER=
 
 VITE_FIREBASE_API_KEY=
 VITE_FIREBASE_AUTH_DOMAIN=
@@ -148,11 +148,27 @@ VITE_FIREBASE_APP_ID=
 VITE_FIREBASE_VAPID_KEY=
 ```
 
-- La table `settings` est la **référence** pour le numéro WhatsApp. `WHATSAPP_NUMBER` sert seulement de secours. Format international, sans `+` ni espaces.
+- Le **numéro WhatsApp** se règle dans l'espace équipe, page **Réglages** (propriétaire). `SHOP_WHATSAPP_NUMBER` sert seulement de secours tant que rien n'y est enregistré ; il peut rester vide.
 
 ## E-mails au personnel
 
-Les alertes de secours demandent un **service d'envoi d'e-mails** (SMTP ou API). Renseignez les variables `MAIL_*` de Laravel dans `web/.env`, sans les ajouter au dépôt, et configurez les enregistrements du domaine demandés par le service. En local, utilisez `MAIL_MAILER=log`. La V1 n'envoie pas d'e-mails aux clients.
+Chaque nouvelle commande est envoyée par e-mail à l'adresse enregistrée par le propriétaire (**Équipe > Réglages**). Il faut un **service d'envoi d'e-mails** (SMTP ou API) : renseignez les variables `MAIL_*` de Laravel dans `web/.env`, sans les ajouter au dépôt, et configurez les enregistrements du domaine demandés par le service. Avec `MAIL_MAILER=log` (réglage de départ), **rien n'est envoyé**. La V1 n'envoie pas d'e-mails aux clients.
+
+Exemple avec Gmail pour un essai :
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM_ADDRESS=
+```
+
+- `MAIL_PASSWORD` est un [mot de passe d'application Google](https://support.google.com/accounts/answer/185833?hl=fr) (la validation en deux étapes doit être activée), jamais le mot de passe habituel. Google le déconseille en général, car il donne accès au compte : utilisez **une boîte réservée à la boutique** pour l'envoi, et supprimez ce mot de passe dès qu'il ne sert plus.
+- `MAIL_USERNAME` et `MAIL_FROM_ADDRESS` : l'adresse de cette boîte. Le destinataire, lui, se règle dans l'espace équipe.
+- Vérifiez ensuite avec le bouton **M'envoyer un e-mail d'essai**.
+- L'envoi part juste après la réponse au client, **sans nouvelle tentative** en cas de panne : l'échec est écrit dans le journal du serveur, et la commande reste visible dans l'espace équipe.
 
 L'import Excel demande une bibliothèque de lecture à choisir, avec les extensions PHP qu'elle exige.
 

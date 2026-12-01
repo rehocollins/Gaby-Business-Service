@@ -68,6 +68,30 @@ class CreateOrderConcurrencyTest extends TestCase
         }
     }
 
+    public function test_without_an_account_simultaneous_requests_keep_the_limit_and_the_single_order(): void
+    {
+        $variant = $this->makeVariant(['stock' => 10]);
+        $zone = $this->makeZone();
+        $guest = fn (array $input, string $token) => ['create', ['user' => null, 'input' => $input, 'guest' => str_repeat($token, 64)]];
+
+        for ($round = 0; $round < self::ROUNDS; $round++) {
+            // Six navigateurs différents, le même numéro WhatsApp.
+            $this->reset($variant, 10);
+            $outcomes = $this->race(array_map(
+                fn (int $i) => $guest($this->orderInput($variant, 1, $zone, 3500), (string) $i), range(1, 6),
+            ));
+            $this->assertSame(['CREATED' => 3, 'REJECTED:pending_limit' => 3], $outcomes);
+            $this->assertState($variant, orders: 3, stock: 7);
+
+            // Un navigateur qui envoie cinq fois la même demande.
+            $this->reset($variant, 10);
+            $input = $this->orderInput($variant, 1, $zone, 3500);
+            $outcomes = $this->race(array_fill(0, 5, $guest($input, 'a')));
+            $this->assertSame(['CREATED' => 1, 'DUPLICATE' => 4], $outcomes);
+            $this->assertState($variant, orders: 1, stock: 9);
+        }
+    }
+
     public function test_two_carts_with_the_same_items_in_opposite_order_both_succeed(): void
     {
         $first = $this->makeVariant(['stock' => 100]);

@@ -24,7 +24,7 @@ Le schéma est créé par les **migrations Laravel**, avec le moteur InnoDB et l
 | --- | --- |
 | `users` | `id`, `firebase_uid` (unique), `name`, `email`, `role` (client, propriétaire, gérant, préparateur-vendeur, livreur ; **serveur**), `disabled_at`, `email_offers_consent_at`, `whatsapp_offers_consent_at` (vides sans accord) |
 | `delivery_profiles` | `user_id` (unique) et coordonnées sauvegardées à la demande du client |
-| `settings` | `key` (unique), `value` : `whatsapp_number`, `currency` |
+| `settings` | `key` (unique), `value` : `whatsapp_number`, `order_alert_email` (créés) ; `currency` (prévu) |
 | `delivery_zones` | Zones de Yaoundé : `name` (unique), `neighborhoods`, `fee`, `free_above` (facultatif), `delay_text`, `position`, `active` |
 | `pickup_locations` | Points de retrait à Yaoundé : `name`, `address`, `preparation_delay`, `position`, `active` |
 | `discount_codes` | `code` (unique), `type`, `value`, `min_subtotal`, `starts_at`, `ends_at`, `max_uses`, `max_uses_per_user`, `used_count` (**serveur**), `active` |
@@ -83,7 +83,8 @@ Colonnes de `orders` :
 | Colonnes | Rôle |
 | --- | --- |
 | `number` | Numéro lisible et unique (`GBS-000123`), tiré de l'identifiant ; des sauts de numéros sont possibles |
-| `user_id`, `request_id` | Client et identifiant de la demande |
+| `user_id`, `request_id` | Client (**vide sans compte**) et identifiant de la demande |
+| `guest_token`, `guest_phone` | Sans compte : repère secret du navigateur et numéro WhatsApp réduit à ses chiffres |
 | `fulfillment_method` | Livraison à domicile ou retrait |
 | `contact`, `first_name`, `last_name`, `whatsapp_phone`, `secondary_phone`, `note` | Contact et destinataire |
 | `country`, `city`, `neighborhood`, `landmark` | Adresse, vide pour un retrait |
@@ -132,6 +133,7 @@ Les noms, prix et conditions de livraison sont **figés dans la commande** : un 
 | --- | --- |
 | Clés étrangères | Aucune ligne orpheline ; pas de suppression en cascade de l'historique des commandes et des paiements |
 | Unique `orders (user_id, request_id)` | Pas de commande en double |
+| Unique `orders (guest_token, request_id)` | Pas de commande en double sans compte |
 | Unique `payments (order_id, request_id)` | Un paiement n'est compté qu'une fois |
 | Unique `stock_movements (request_id)` | Un ajustement manuel n'est appliqué qu'une fois |
 | Colonnes non signées | `stock` et `amount_paid` ne deviennent pas négatifs ; le service vérifie aussi avant d'écrire |

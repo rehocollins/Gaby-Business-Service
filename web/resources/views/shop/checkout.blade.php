@@ -1,13 +1,14 @@
 @php use App\Support\Money; @endphp
 
 <x-mise-en-page titre="Livraison et validation">
-    <div class="conteneur" data-page-commande data-devis="{{ route('cart.quote', [], false) }}" @if ($customer) data-envoi="{{ route('checkout.store', [], false) }}" @endif>
+    <div class="conteneur" data-page-commande data-devis="{{ route('cart.quote', [], false) }}" @unless ($staffSession) data-envoi="{{ route('checkout.store', [], false) }}" @endunless>
         <h1 class="pt-6 text-2xl font-bold">Livraison et validation</h1>
         @if ($staffSession)
-            <p class="mt-2 rounded-xl bg-creme p-3 text-sm font-semibold">Vous êtes connecté avec un compte de l’équipe. Pour commander, déconnectez-vous puis connectez-vous avec Google.</p>
+            <p class="mt-2 rounded-xl bg-creme p-3 text-sm font-semibold">Vous êtes connecté avec un compte de l’équipe. Pour commander, déconnectez-vous.</p>
         @elseif (! $customer)
-            <p class="mt-2 rounded-xl bg-creme p-3 text-sm">Pour commander, <a href="{{ route('checkout.signin') }}" class="font-bold text-vert underline">connectez-vous avec Google</a>. Votre panier reste sur cet appareil.</p>
+            <p class="mt-2 rounded-xl bg-creme p-3 text-sm"><strong>Aucun compte n’est nécessaire.</strong> Pour retrouver vos commandes plus tard, vous pouvez <a href="{{ route('checkout.signin') }}" class="font-bold text-vert underline">vous connecter avec Google</a> (facultatif).</p>
         @endif
+        <p class="mt-2 text-sm"><a href="{{ route('guide') }}" class="text-vert underline">Besoin d’aide ? Voir comment acheter (vidéo et PDF)</a></p>
         <noscript><p class="mt-4 rounded-xl bg-creme p-4">Cette page a besoin de JavaScript.</p></noscript>
 
         <div data-vide class="mt-6 rounded-xl border border-dashed border-neutral-300 p-10 text-center" hidden>
@@ -160,11 +161,9 @@
                 <section>
                     <p data-erreur role="alert" class="mb-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-epice" hidden></p>
                     <p class="text-sm">En validant, j’accepte les conditions de vente <span class="text-neutral-500">(à rédiger)</span>.</p>
-                    @if ($customer)
+                    @unless ($staffSession)
                         <button data-valider class="bouton-principal mt-3 w-full text-base">VALIDER LA COMMANDE</button>
-                    @elseif (! $staffSession)
-                        <a href="{{ route('checkout.signin') }}" class="bouton-principal mt-3 w-full text-base">SE CONNECTER AVEC GOOGLE POUR VALIDER</a>
-                    @endif
+                    @endunless
                     <p class="mt-1 text-center text-xs text-neutral-500">Conditions générales et politiques : à rédiger.</p>
                 </section>
             </form>

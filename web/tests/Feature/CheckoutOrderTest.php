@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\Auth\Identity;
+use App\Domain\Settings\ShopWhatsapp;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -72,6 +73,26 @@ class CheckoutOrderTest extends TestCase
         $this->get($url)->assertOk()->assertSee('n’est pas encore réglé')->assertDontSee('wa.me', false);
     }
 
+    public function test_changing_the_cart_many_times_does_not_block_the_order(): void
+    {
+        for ($i = 0; $i < 25; $i++) {
+            $this->postJson('/panier/devis', ['items' => [$this->item(q: 1)]])->assertOk();
+        }
+
+        $this->postJson('/commande', $this->order())->assertOk();
+    }
+
+    public function test_the_whatsapp_button_follows_the_number_saved_by_the_owner(): void
+    {
+        config(['shop.whatsapp_number' => null]);
+        $this->asCustomer();
+        $url = $this->postJson('/commande', $this->order())->json('redirect');
+
+        app(ShopWhatsapp::class)->set($this->staffUser('owner')->id, '600 000 003');
+
+        $this->get($url)->assertOk()->assertSee('https://wa.me/237600000003?text=Bonjour', false)->assertDontSee('n’est pas encore réglé');
+    }
+
     public function test_the_same_request_sent_twice_creates_one_order(): void
     {
         $this->asCustomer();
@@ -84,10 +105,101 @@ class CheckoutOrderTest extends TestCase
         $this->assertSame(48, (int) $this->stock());
     }
 
-    public function test_only_a_google_customer_can_order(): void
+    public function test_a_visitor_orders_without_any_account(): void
     {
-        $this->postJson('/commande', $this->order())->assertUnauthorized();
+        $this->get('/commande');
+
+        $url = $this->postJson('/commande', $this->order() + ['user_id' => $this->customer->id])->assertOk()->json('redirect');
+
+        $saved = DB::table('orders')->sole();
+        $this->assertSame([null, '000000000000', 'pending', 25000], [$saved->user_id, $saved->guest_phone, $saved->status, (int) $saved->total]);
+        $this->assertSame(64, strlen($saved->guest_token));
+        $this->assertNull(DB::table('stock_movements')->where('order_id', $saved->id)->value('user_id'));
+        $this->assertSame(48, (int) $this->stock());
+
+        $response = $this->get($url)->assertOk()->assertSee('Commande enregistrée')->assertSee('data-commande-enregistree', false)
+            ->assertSee('commandé sans compte')->assertDontSee('Mes commandes</a>', false);
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+    }
+
+    public function test_a_visitor_sending_twice_creates_one_order(): void
+    {
+        $this->get('/commande');
+        $input = $this->order();
+
+        $first = $this->postJson('/commande', $input)->assertOk()->json('redirect');
+        $this->postJson('/commande', $input)->assertOk()->assertJson(['redirect' => $first]);
+
+        $this->assertSame([1, 48], [DB::table('orders')->count(), (int) $this->stock()]);
+    }
+
+    public function test_a_visitor_order_is_visible_to_that_browser_only_and_for_48_hours(): void
+    {
+        $input = $this->order();
+        $url = $this->postJson('/commande', $input)->assertOk()->json('redirect');
+        $this->get($url)->assertOk();
+
+        $this->travel(49)->hours();
+        $this->get($url)->assertNotFound();
+        $this->travelBack();
+
+        // Un autre navigateur : ni la page, ni la commande en rejouant le même identifiant de demande.
+        $this->flushSession();
+        $this->get($url)->assertNotFound();
+        $other = $this->postJson('/commande', $input)->assertOk()->json('redirect');
+        $this->assertNotSame($url, $other);
+
+        $this->asCustomer();
+        $this->get($url)->assertNotFound();
+    }
+
+    public function test_without_an_account_the_pending_limit_follows_the_whatsapp_number_however_it_is_written(): void
+    {
+        $send = function (string $phone) {
+            $this->flushSession(); // un nouveau navigateur ne remet pas la limite à zéro
+
+            return $this->postJson('/commande', array_merge($this->smallOrder(), ['whatsapp_phone' => $phone]));
+        };
+
+        foreach (['699000000', '+237 699 000 000', '00237-699-000-000'] as $written) {
+            $send($written)->assertOk();
+        }
+        $refused = $send('6 99 00 00 00')->assertStatus(422);
+
+        $this->assertStringContainsString('3 commandes avec ce numéro', $refused->json('errors.items.0'));
+        $send('677000000')->assertOk();
+        $this->assertSame(4, DB::table('orders')->count());
+    }
+
+    public function test_one_internet_connection_cannot_pile_up_visitor_orders(): void
+    {
+        config(['shop.guest_orders_per_hour_per_ip' => 2]);
+        $send = fn (string $phone, array $changes = []) => $this->postJson('/commande', $changes + ['whatsapp_phone' => $phone] + $this->smallOrder());
+
+        // Ni un envoi refusé ni un double envoi ne comptent.
+        $send('699000001', ['expected_total' => 1])->assertStatus(422);
+        $same = ['request_id' => 'meme-demande'];
+        $send('699000001', $same)->assertOk();
+        $send('699000001', $same)->assertOk();
+        $send('699000002')->assertOk();
+
+        $refused = $send('699000003')->assertStatus(422);
+        $this->assertStringContainsString('depuis cette connexion', $refused->json('errors.items.0'));
+        $this->assertSame(2, DB::table('orders')->count());
+
+        // Un client connecté n'est pas concerné ; une heure plus tard, le visiteur non plus.
+        $this->asCustomer();
+        $send('699000003')->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        $this->travel(61)->minutes();
+        $send('699000004')->assertOk();
+    }
+
+    public function test_a_team_account_cannot_order(): void
+    {
         $this->signInAs($this->staffUser('owner'));
+
         $this->postJson('/commande', $this->order())->assertForbidden();
 
         $this->assertSame(0, DB::table('orders')->count());
@@ -103,10 +215,10 @@ class CheckoutOrderTest extends TestCase
         $this->get('/commande/GBS-999999/confirmation')->assertNotFound();
     }
 
-    public function test_the_checkout_page_asks_visitors_to_sign_in_and_prefills_a_customer(): void
+    public function test_the_checkout_page_lets_visitors_order_and_offers_to_sign_in(): void
     {
-        $this->get('/commande')->assertOk()->assertSee('/commande/connexion', false)
-            ->assertDontSee('data-envoi', false)->assertDontSee('data-valider', false);
+        $this->get('/commande')->assertOk()->assertSee('Aucun compte n’est nécessaire')->assertSee('/commande/connexion', false)
+            ->assertSee('data-envoi="/commande"', false)->assertSee('data-valider', false);
         $this->get('/commande/connexion')->assertRedirect('/connexion')->assertSessionHas('url.intended', route('checkout'));
 
         $this->asCustomer();
@@ -160,7 +272,7 @@ class CheckoutOrderTest extends TestCase
 
         $this->postJson('/commande', array_merge($this->order(), ['expected_total' => 1]))
             ->assertStatus(422)->assertJsonValidationErrors(['items']);
-        $this->postJson('/commande', array_merge($this->order(), ['delivery_zone_id' => 99]))
+        $this->postJson('/commande', array_merge($this->order(), ['delivery_zone_id' => 999999]))
             ->assertStatus(422)->assertJsonValidationErrors(['delivery_zone_id']);
         $this->postJson('/commande', array_merge($this->order(), ['items' => [$this->item(q: 61)]]))
             ->assertStatus(422)->assertJsonValidationErrors(['items']);
@@ -172,12 +284,11 @@ class CheckoutOrderTest extends TestCase
     public function test_a_fourth_pending_order_is_refused_with_a_clear_message(): void
     {
         $this->asCustomer();
-        $small = fn () => array_merge($this->order(), ['items' => [$this->item(q: 1)], 'expected_total' => 3500]);
         for ($i = 0; $i < 3; $i++) {
-            $this->postJson('/commande', $small())->assertOk();
+            $this->postJson('/commande', $this->smallOrder())->assertOk();
         }
 
-        $response = $this->postJson('/commande', $small())->assertStatus(422);
+        $response = $this->postJson('/commande', $this->smallOrder())->assertStatus(422);
 
         $this->assertStringContainsString('3 commandes en attente', $response->json('errors.items.0'));
     }
@@ -195,6 +306,12 @@ class CheckoutOrderTest extends TestCase
     private function asCustomer(): void
     {
         $this->signInAs($this->customer, Identity::GOOGLE);
+    }
+
+    /** @return array<string, mixed> un seul article */
+    private function smallOrder(): array
+    {
+        return array_merge($this->order(), ['items' => [$this->item(q: 1)], 'expected_total' => 3500]);
     }
 
     /** @return array{p: string, v: int, q: int} */

@@ -13,6 +13,7 @@
         ['staff.stock', 'Stock', Ability::ViewStock->allows($role), ['staff.stock', 'staff.variant']],
         ['staff.categories', 'Catégories', Ability::ManageCatalog->allows($role), ['staff.categories', 'staff.category']],
         ['staff.demand', 'Demande', Ability::ManageCatalog->allows($role), ['staff.demand']],
+        ['staff.settings', 'Réglages', Ability::ManageSettings->allows($role), ['staff.settings']],
     ], fn (array $lien) => $lien[2]);
 @endphp
 

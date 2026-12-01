@@ -9,13 +9,20 @@ Le parcours est le même dans le navigateur et dans la PWA installée. Une conne
 1. Sur la fiche produit, le client choisit une variante et une quantité, puis ajoute au panier.
 2. Le compteur du panier se met à jour immédiatement.
 3. Dans le panier, il modifie les quantités, retire un article ou vide le panier.
-4. Il se connecte avec Google s'il ne l'est pas déjà.
+4. La connexion Google est **facultative** : il peut commander sans compte.
 5. Sur la [page de livraison](page-livraison.md), il saisit son contact, choisit la **livraison à domicile** ou le **retrait en boutique**, ses coordonnées, le paiement et l'adresse de facturation. Il peut appliquer un code de réduction.
 6. Il vérifie le récapitulatif et valide.
 7. La commande est enregistrée et le panier vidé.
 8. La page de confirmation affiche le numéro de commande, la date limite de confirmation et le bouton **Envoyer sur WhatsApp**.
 
 WhatsApp s'ouvre **sur une action du client** : une ouverture automatique après l'enregistrement risque d'être bloquée par le navigateur. La page permet aussi de copier le récapitulatif et le numéro si WhatsApp ne s'ouvre pas. Le bouton reste disponible dans l'historique. La plateforme ne peut pas savoir si le message a réellement été envoyé : l'administrateur surveille donc les commandes en attente dans l'administration, même sans message.
+
+## Commande sans compte
+
+- Un **repère secret**, gardé dans la session du navigateur, remplace le compte pour ne créer qu'une commande en cas de double envoi.
+- La page de confirmation n'est visible **que dans ce navigateur, pendant 48 h** : un téléphone est parfois partagé. Le client note son numéro de commande.
+- La commande n'est pas rattachée plus tard à un compte : un numéro ou un e-mail saisi n'est pas vérifié.
+- L'écran de l'équipe signale une commande sans compte en attente : **vérifier avec le client avant de confirmer**.
 
 ## Règles de calcul
 
@@ -62,9 +69,9 @@ Le navigateur envoie un identifiant de demande (`request_id`), les articles, le 
 
 Dans une seule transaction SQL, avec [verrouillage des lignes](modele-donnees.md#transactions-et-concurrence), le service Laravel :
 
-1. **verrouille la ligne du client, avant toute autre lecture** ([pourquoi](modele-donnees.md#transactions-et-concurrence)) ;
+1. **verrouille la ligne du client, avant toute autre lecture** ([pourquoi](modele-donnees.md#transactions-et-concurrence)) ; sans compte, il prend avant la transaction un **verrou sur le numéro WhatsApp** ;
 2. vérifie si cette demande a déjà créé une commande ; si oui, il renvoie la même, sans rien déduire de nouveau ;
-3. vérifie la limite de 3 commandes en attente ;
+3. vérifie la limite de 3 commandes en attente, par compte, ou par numéro WhatsApp sans compte (« 699… » et « +237 699… » comptent pour le même numéro) ;
 4. contrôle la publication, les variantes, les quantités et le stock ;
 5. contrôle la zone ou le point de retrait, le choix de paiement et le code de réduction ;
 6. recalcule tous les prix ;

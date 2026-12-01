@@ -61,7 +61,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 - [Cartes et fiche produit](docs/page-produit.md) à la disposition inspirée d'Alibaba : galerie, **options et variantes** (couleur, taille, poids, conditionnement…), prix de détail et de gros, stock, caractéristiques, produits recommandés.
 - **Avis clients** modérés, **favoris**, **vidéo produit** et **comparateur**.
 - Panier ouvert à tous, avec prix de gros automatique.
-- Connexion Google pour commander.
+- **Commande sans compte** ; connexion Google facultative pour retrouver ses commandes. Guide d’achat en vidéo et en PDF.
 - Paiement avant la livraison ou à la réception, hors de la plateforme ; état du paiement visible sur la commande.
 - [Page de livraison](docs/page-livraison.md) complète : livraison à domicile à Yaoundé ou retrait en boutique, coordonnées, facturation et code de réduction.
 - Page de confirmation avec un bouton **Envoyer sur WhatsApp**, disponible aussi depuis l'historique.

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Staff;
 use App\Domain\Orders\AssignCourier;
 use App\Domain\Orders\CancelOrder;
 use App\Domain\Orders\OrderActionRefused;
+use App\Domain\Orders\OrderExport;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Orders\StaffOrders;
 use App\Domain\Orders\UpdateOrderStatus;
@@ -14,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Suivi des commandes. Chaque action est décidée par son service, qui revérifie le rôle. */
 class OrderController extends StaffController
@@ -43,6 +45,26 @@ class OrderController extends StaffController
             'filter' => $filter,
             'orders' => $this->orders->paginate($role, $request->user()->id, $filter),
             'counts' => $this->orders->counts($role, $request->user()->id),
+        ]);
+    }
+
+    /** Les commandes dans un fichier pour tableur (séparateur « ; » et accents lisibles dans Excel en français). */
+    public function export(Request $request, OrderExport $export): StreamedResponse
+    {
+        $period = $request->query('periode');
+        $period = is_string($period) && array_key_exists($period, OrderExport::PERIODS) ? $period : 'tout';
+        $export->authorize($request->user()->id, $period);
+
+        return response()->streamDownload(function () use ($export, $period) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, OrderExport::HEADINGS, ';', '"', '');
+            foreach ($export->rows(OrderExport::PERIODS[$period]) as $row) {
+                fputcsv($out, $row, ';', '"', '');
+            }
+            fclose($out);
+        }, 'commandes-gaby-'.now('Africa/Douala')->format('Y-m-d').'.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store, private',
         ]);
     }
 

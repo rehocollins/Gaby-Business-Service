@@ -15,7 +15,7 @@ Une seule page réunit le contact, la livraison, le paiement et le récapitulati
 
 **Ordre du formulaire :** contact, mode de réception, coordonnées, zone de livraison ou point de retrait, paiement, adresse de facturation, bouton de validation.
 
-La connexion Google est demandée avant la validation. Le nom et l'e-mail du compte préremplissent les champs, qui restent modifiables.
+La connexion Google est **facultative**. Pour un client connecté, le nom et l'e-mail du compte préremplissent les champs, qui restent modifiables.
 
 ## 1. Contact
 
@@ -116,7 +116,7 @@ Tant qu'aucune zone n'est choisie, le montant est présenté comme « Total hors
 | Cases d'offres | Toujours décochées par défaut | Recueillir un accord clair |
 | Point de repère et note | Ajoutés | Faciliter la livraison |
 | Nom et WhatsApp au retrait | Demandés | Prévenir et identifier le client |
-| Compte | Connexion Google obligatoire | Décision déjà prise |
+| Compte | Facultatif | [Décision](decisions.md#commandes-et-argent) du 1ᵉʳ décembre 2026 |
 | Villes | Yaoundé uniquement, sans expédition par agence | Zone desservie par Gaby |
 | Rappels de panier et envoi d'offres | Les accords sont enregistrés, **aucun envoi automatique en V1** | Ces envois ne sont pas dans le périmètre |
 | Mention « paiements sécurisés et chiffrés » | Non reprise | Aucun paiement n'a lieu sur la plateforme |

@@ -30,6 +30,8 @@ if (! $app->environment('testing') || ! str_ends_with(DB::connection()->getDatab
 [, $action, $startAt, $encoded] = $argv;
 $args = json_decode(base64_decode($encoded), true, flags: JSON_THROW_ON_ERROR);
 
+config(['cache.default' => 'database']); // verrous partagés entre processus, comme en service
+
 DB::connection()->getPdo();
 $late = microtime(true) > (float) $startAt;
 while (microtime(true) < (float) $startAt) {
@@ -38,7 +40,7 @@ while (microtime(true) < (float) $startAt) {
 
 try {
     $output = match ($action) {
-        'create' => $app->make(CreateOrder::class)->handle($args['user'], $args['input'])['created'] ? 'CREATED' : 'DUPLICATE',
+        'create' => $app->make(CreateOrder::class)->handle($args['user'], $args['input'], $args['guest'] ?? null)['created'] ? 'CREATED' : 'DUPLICATE',
         'cancel' => $app->make(CancelOrder::class)->handle($args['actor'], $args['order'], 'essai') ? 'CANCELLED' : 'ALREADY_CANCELLED',
         'confirm' => $app->make(UpdateOrderStatus::class)->handle($args['actor'], $args['order'], OrderStatus::Confirmed) ? 'CONFIRMED' : 'ALREADY_CONFIRMED',
         'expire' => $app->make(ExpireOrders::class)->expire($args['order']) ? 'EXPIRED' : 'NOT_EXPIRED',

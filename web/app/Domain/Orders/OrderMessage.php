@@ -32,6 +32,44 @@ final class OrderMessage
         return implode("\n", $lines);
     }
 
+    /**
+     * L'e-mail d'une nouvelle commande pour la boutique : ce qu'il faut pour rappeler et préparer.
+     *
+     * @param  iterable<object>  $items  lignes de order_items
+     */
+    public static function toShop(object $order, iterable $items, string $link): string
+    {
+        $lines = [
+            "Nouvelle commande n° $order->number".($order->user_id === null ? ' (sans compte : vérifiez avec le client avant de confirmer)' : ''),
+            '',
+            "Client : $order->first_name $order->last_name",
+            "WhatsApp : $order->whatsapp_phone",
+        ];
+        if ($order->fulfillment_method === 'delivery') {
+            $lines[] = "Livraison : $order->neighborhood, $order->city ($order->delivery_zone_name)";
+            $lines[] = "Repère : $order->landmark";
+        } else {
+            $lines[] = "Retrait en boutique : $order->pickup_name";
+        }
+        $lines[] = '';
+        foreach ($items as $item) {
+            $label = $item->variant_label === 'Standard' ? '' : " $item->variant_label";
+            $lines[] = "- $item->quantity × $item->product_name$label = ".Money::fcfa((int) $item->total);
+        }
+        $lines[] = 'Frais de livraison : '.((int) $order->delivery_fee === 0 ? 'GRATUIT' : Money::fcfa((int) $order->delivery_fee));
+        $lines[] = 'Total : '.Money::fcfa((int) $order->total);
+        $lines[] = 'Paiement : '.self::paymentChoice($order);
+        if ($order->note !== null && $order->note !== '') {
+            $lines[] = '';
+            $lines[] = 'Note écrite par le client (méfiez-vous des liens qu’elle contiendrait) :';
+            $lines[] = $order->note;
+        }
+        $lines[] = '';
+        $lines[] = "Dans l’espace équipe : $link";
+
+        return implode("\n", $lines);
+    }
+
     /** Le message que l'équipe prépare pour le client, selon l'état de la commande. */
     public static function toCustomer(object $order): string
     {

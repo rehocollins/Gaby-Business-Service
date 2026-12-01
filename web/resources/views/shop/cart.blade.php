@@ -22,6 +22,7 @@
                     <p class="text-xs text-neutral-600">Les frais de livraison s’ajoutent à l’étape suivante.</p>
                     <a data-commander href="{{ route('checkout') }}" class="bouton-principal w-full aria-disabled:pointer-events-none aria-disabled:opacity-50">Passer à la livraison</a>
                     <p data-bloque class="text-xs font-semibold text-epice" hidden>Corrigez les articles signalés pour continuer.</p>
+                    <p class="text-center text-sm"><a href="{{ route('guide') }}" class="text-vert underline">Première commande ? Voir comment acheter</a></p>
                 </div>
             </aside>
         </div>

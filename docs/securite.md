@@ -90,16 +90,22 @@ Les textes saisis par les clients sont affichés échappés (`{{ }}` dans Blade)
 
 ## Commandes et abus
 
-- La création de commande n'accepte que les comptes **connectés avec Google**.
-- `user_id` vient de la session vérifiée, jamais des données envoyées.
-- Maximum 3 commandes en attente par client ; expiration après 48 h sans confirmation ni paiement.
+- On commande **avec un compte Google ou sans compte**. Les comptes de l'équipe ne commandent pas.
+- `user_id` et le repère d'un visiteur viennent de la session, jamais des données envoyées.
+- Maximum 3 commandes en attente par compte, ou par numéro WhatsApp sans compte ; expiration après 48 h sans confirmation ni paiement.
+- Sans compte, au plus **10 commandes créées par heure et par adresse Internet** (valeur provisoire : beaucoup de clients mobiles partagent la même adresse).
+- **Chez l'hébergeur**, si le site est derrière un proxy, déclarer les proxys de confiance : sinon tous les visiteurs auraient la même adresse et partageraient ce plafond.
 - Quantité et nombre de lignes plafonnés par commande (valeurs à définir).
 - Limiter les essais de **codes de réduction** et ne pas révéler les codes existants.
 - Protection **CSRF** sur les actions et **limitation de débit** sur la connexion, la validation des commandes et l'enregistrement des notifications.
 - Firebase App Check peut compléter la protection des services Firebase appelés par le navigateur.
+- Le **numéro WhatsApp** de la boutique décide où les clients envoient leur commande : **propriétaire seul**, avec confirmation, et ancien et nouveau numéro inscrits au journal.
+- L'**adresse e-mail des commandes** reçoit des coordonnées de clients : mêmes protections que le numéro. L'e-mail est en texte simple ; son lien vient d'`APP_URL`, jamais de la requête.
+- Le **fichier des commandes** (propriétaire et gérant) emporte les données des clients : chaque téléchargement est inscrit au journal, et les textes qu'un tableur exécuterait comme des formules sont neutralisés. **Ne pas le déposer sur GitHub ni le partager.**
+- Chaque action limitée en débit a **son propre compteur** : sans cela, les recalculs du panier pouvaient bloquer la validation d'une commande.
 - Numéros d'encaissement communiqués uniquement par l'entreprise ; informer les clients du risque de faux messages demandant un paiement.
 
-Ces mesures freinent les abus sans les supprimer : plusieurs comptes peuvent encore bloquer du stock. L'administrateur surveille les commandes en attente.
+Ces mesures freinent les abus sans les supprimer. **Sans compte obligatoire, une fausse commande est plus facile** : des numéros inventés, depuis plusieurs connexions, peuvent bloquer du stock jusqu'à 48 h. L'équipe vérifie les commandes sans compte avant de les confirmer et annule les fausses (le stock revient). Si les abus deviennent réels, ajouter une vérification anti-robot ou du numéro.
 
 ## PWA
 

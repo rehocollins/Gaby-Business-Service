@@ -11,7 +11,8 @@ Chaque personne a son propre compte (e-mail et mot de passe) et **un seul rôle*
 | Action | Propriétaire | Gérant | Préparateur-vendeur | Livreur |
 | --- | :---: | :---: | :---: | :---: |
 | Gérer le personnel et les rôles | ✅ | — | — | — |
-| Paramètres, zones et points de retrait | ✅ | ✅ | — | — |
+| Numéro WhatsApp et e-mail des commandes | ✅ | — | — | — |
+| Autres paramètres, zones et points de retrait | ✅ | ✅ | — | — |
 | Catalogue, prix, catégories, codes, imports | ✅ | ✅ | — | — |
 | Ajuster le stock et les lots | ✅ | ✅ | — | — |
 | Consulter le stock | ✅ | ✅ | ✅ | — |

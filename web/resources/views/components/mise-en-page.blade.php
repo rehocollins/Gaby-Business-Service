@@ -65,7 +65,7 @@
             </div>
         </div>
 
-        <nav aria-label="Catégories" class="conteneur flex items-center gap-5 pb-2 text-sm">
+        <nav aria-label="Catégories et aide" class="conteneur flex items-center gap-5 pb-2 text-sm">
             <details data-menu-categories class="group relative shrink-0">
                 <summary class="cursor-pointer list-none font-semibold"><span aria-hidden="true">☰</span> Toutes les catégories</summary>
                 <div class="absolute left-0 top-8 z-30 max-h-[60vh] w-72 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-4 shadow-xl">
@@ -91,6 +91,7 @@
                 </div>
             </details>
             <ul class="flex gap-5 overflow-x-auto whitespace-nowrap text-neutral-700">
+                <li><a href="{{ route('guide') }}" class="font-semibold text-vert underline">Comment acheter</a></li>
                 @foreach ($arbre as $niveau1)
                     <li><a href="{{ route('category', $niveau1['slug']) }}" class="hover:underline">{{ $niveau1['name'] }}</a></li>
                 @endforeach
@@ -111,6 +112,7 @@
             <div>
                 <p class="font-bold">Commandes et livraison</p>
                 <p class="mt-2 text-white/75">Livraison à Yaoundé et retrait en boutique.</p>
+                <p class="mt-2"><a href="{{ route('guide') }}" class="font-semibold underline">Comment acheter (vidéo et guide PDF)</a></p>
             </div>
             <div>
                 <p class="font-bold">Gros et achat à la demande</p>

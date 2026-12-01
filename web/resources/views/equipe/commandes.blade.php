@@ -51,4 +51,21 @@
     </ul>
 
     <div class="mt-4 max-w-3xl">{{ $orders->links() }}</div>
+
+    @if (\App\Domain\Staff\Ability::ExportOrders->allows($role))
+        <section class="bloc mt-6 max-w-3xl bg-white" aria-labelledby="titre-sauvegarde">
+            <h2 id="titre-sauvegarde" class="font-bold">Garder une copie des commandes</h2>
+            <p class="mt-1 text-sm text-neutral-600">Un fichier qui s’ouvre avec Excel, avec les articles, les montants et les coordonnées des clients. <strong>Gardez-le en lieu sûr et ne le partagez pas.</strong></p>
+            <form method="get" action="{{ route('staff.orders.export') }}" class="mt-3 flex flex-wrap items-end gap-3">
+                <label class="text-sm font-semibold">Période
+                    <select name="periode" class="mt-1 block rounded-xl border border-neutral-300 bg-white p-3 text-sm font-normal">
+                        <option value="30">30 derniers jours</option>
+                        <option value="90">90 derniers jours</option>
+                        <option value="tout" selected>Toutes les commandes</option>
+                    </select>
+                </label>
+                <button class="bouton-principal">Télécharger les commandes</button>
+            </form>
+        </section>
+    @endif
 </x-equipe>

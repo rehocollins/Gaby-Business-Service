@@ -26,12 +26,17 @@ return [
         'staff' => ['idle_minutes' => 120, 'max_minutes' => 12 * 60],
     ],
 
-    // Numéro WhatsApp de la boutique : réglé dans le fichier .env, jamais dans le code.
+    // Numéro WhatsApp de la boutique : le propriétaire le règle dans l'espace équipe (Réglages).
+    // Cette valeur du fichier .env ne sert que tant que rien n'y est enregistré. Jamais dans le code.
     'whatsapp_number' => env('SHOP_WHATSAPP_NUMBER'),
 
     // Décisions confirmées.
     'max_pending_orders' => 3,
     'pending_expiry_hours' => 48,
+
+    // Commande sans compte : freine les fausses commandes. Valeur PROVISOIRE, volontairement large,
+    // car beaucoup de clients mobiles partagent la même adresse Internet.
+    'guest_orders_per_hour_per_ip' => 10,
 
     // Valeurs PROVISOIRES : les plafonds restent à définir par l'entreprise.
     'max_lines_per_order' => 50,

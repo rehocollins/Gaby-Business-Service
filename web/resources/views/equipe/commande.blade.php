@@ -52,6 +52,9 @@
         @if ($facturation && ! $courier)
             <p class="mt-2 text-sm text-neutral-600">Facturation : {{ implode(', ', array_filter($facturation)) }}</p>
         @endif
+        @if ($order->user_id === null && $statut === OrderStatus::Pending)
+            <p class="mt-2 rounded-lg border border-epice p-2 text-sm font-semibold text-epice">Commande sans compte : vérifiez avec le client, par appel ou WhatsApp, avant de la confirmer.</p>
+        @endif
         @unless ($courier)
             <a href="{{ OrderMessage::whatsappLink($order->whatsapp_phone, OrderMessage::toCustomer($order)) }}" target="_blank" rel="noopener noreferrer" class="bouton-secondaire mt-3">Écrire au client sur WhatsApp</a>
             <p class="mt-1 text-xs text-neutral-600">Un message est préparé selon l’état de la commande. Rien n’est envoyé sans vous.</p>

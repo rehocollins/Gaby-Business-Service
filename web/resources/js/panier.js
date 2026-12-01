@@ -69,7 +69,7 @@ async function envoyer(url, corps) {
 }
 
 const messageStatut = (statut) => {
-    if (statut === 401 || statut === 403) return 'Votre connexion a expiré. Rechargez la page et connectez-vous avec Google.';
+    if (statut === 401 || statut === 403) return 'Votre session a changé. Rechargez la page et réessayez.';
     if (statut === 419) return 'La page a expiré. Rechargez-la.';
     if (statut === 429) return 'Trop de demandes. Patientez une minute.';
     return 'Une erreur est survenue. Vérifiez votre connexion et réessayez.';
@@ -231,7 +231,7 @@ function pageConfirmation() {
 function pageCommande(page) {
     const un = (selecteur) => page.querySelector(selecteur);
     const formulaire = un('[data-formulaire]');
-    // Visiteur non connecté : pas de bouton de validation, le reste de la page fonctionne.
+    // Compte de l'équipe : pas de bouton de validation, le reste de la page fonctionne.
     const bouton = un('[data-valider]') ?? document.createElement('button');
     let devis = null;
     let tour = 0;

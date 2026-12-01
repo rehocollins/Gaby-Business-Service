@@ -3,12 +3,14 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\PreviewShopController;
 use App\Http\Controllers\Staff\CategoryController;
 use App\Http\Controllers\Staff\DemandController;
 use App\Http\Controllers\Staff\OrderController;
 use App\Http\Controllers\Staff\ProductController;
 use App\Http\Controllers\Staff\ProductPhotoController;
+use App\Http\Controllers\Staff\SettingsController;
 use App\Http\Controllers\Staff\ShareController;
 use App\Http\Controllers\Staff\StockController;
 use App\Http\Middleware\PreviewOnly;
@@ -25,24 +27,28 @@ Route::middleware(PreviewOnly::class)->controller(PreviewShopController::class)-
     Route::get('/produit/{slug}', 'product')->name('product');
 });
 
+// Guide d'achat (vidéo et PDF) : mêmes règles de visibilité que la boutique.
+Route::middleware(PreviewOnly::class)->controller(GuideController::class)->group(function () {
+    Route::get('/comment-acheter', 'show')->name('guide');
+    Route::get('/comment-acheter/video', 'video')->name('guide.video');
+});
+
 // Panier et commande. Les envois sont protégés contre le CSRF et limités en débit.
-// Enregistrer ou relire une commande : clients connectés avec Google, chacun les siennes.
+// La connexion est facultative : chacun ne relit que ses commandes (compte, ou navigateur du visiteur).
 Route::middleware(PreviewOnly::class)->controller(CheckoutController::class)->group(function () {
     Route::get('/panier', 'cart')->name('cart');
     Route::get('/commande', 'checkout')->name('checkout');
     Route::get('/commande/connexion', 'signIn')->name('checkout.signin');
-    Route::post('/panier/devis', 'quote')->middleware('throttle:120,1')->name('cart.quote');
-    Route::middleware(['auth', RequireGoogle::class])->group(function () {
-        Route::post('/commande', 'store')->middleware('throttle:20,1')->name('checkout.store');
-        Route::get('/commande/{number}/confirmation', 'confirmation')->where('number', 'GBS-[0-9]{6,}')->name('order.confirmation');
-    });
+    Route::post('/panier/devis', 'quote')->middleware('throttle:120,1,devis')->name('cart.quote');
+    Route::post('/commande', 'store')->middleware('throttle:20,1,commande')->name('checkout.store');
+    Route::get('/commande/{number}/confirmation', 'confirmation')->where('number', 'GBS-[0-9]{6,}')->name('order.confirmation');
 });
 
 // Connexion. Les écrans reprennent l'habillage de l'aperçu : introuvables hors développement pour le moment.
 Route::middleware(PreviewOnly::class)->controller(AuthController::class)->group(function () {
     Route::get('/connexion', 'login')->name('login');
     Route::get('/equipe/connexion', 'staffLogin')->name('staff.login');
-    Route::post('/session', 'store')->middleware('throttle:20,1')->name('session.store');
+    Route::post('/session', 'store')->middleware('throttle:20,1,session')->name('session.store');
     Route::post('/deconnexion', 'destroy')->name('logout');
     Route::get('/compte', 'account')->middleware('auth')->name('account');
     Route::get('/equipe', 'staffHome')->middleware(['auth', RequireStaff::class])->name('staff.home');
@@ -53,7 +59,7 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
     Route::get('/favoris/connexion/{slug}', 'signIn')->name('favorites.signin');
     Route::middleware(['auth', RequireGoogle::class])->group(function () {
         Route::get('/favoris', 'index')->name('favorites');
-        Route::middleware('throttle:60,1')->whereNumber('product')->group(function () {
+        Route::middleware('throttle:60,1,favoris')->whereNumber('product')->group(function () {
             Route::post('/favoris/{product}', 'store')->name('favorites.store');
             Route::delete('/favoris/{product}', 'destroy')->name('favorites.destroy');
         });
@@ -65,11 +71,18 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
     // Commandes : tout le personnel y entre. Un livreur ne voit que les siennes ; chaque action revérifie le rôle.
     Route::controller(OrderController::class)->group(function () {
         Route::get('/commandes', 'index')->name('staff.orders');
+        Route::get('/commandes/telecharger', 'export')->middleware([RequireAbility::class.':export_orders', 'throttle:10,1,export'])->name('staff.orders.export');
         Route::get('/commandes/{order}', 'show')->name('staff.order');
         Route::post('/commandes/{order}/statut', 'status')->name('staff.order.status');
         Route::post('/commandes/{order}/annuler', 'cancel')->name('staff.order.cancel');
         Route::post('/commandes/{order}/livreur', 'courier')->name('staff.order.courier');
         Route::post('/commandes/{order}/paiement', 'payment')->name('staff.order.payment');
+    });
+    Route::middleware(RequireAbility::class.':manage_settings')->controller(SettingsController::class)->group(function () {
+        Route::get('/reglages', 'show')->name('staff.settings');
+        Route::put('/reglages/whatsapp', 'whatsapp')->middleware('throttle:10,1,reglages')->name('staff.settings.whatsapp');
+        Route::put('/reglages/email', 'email')->middleware('throttle:10,1,reglages')->name('staff.settings.email');
+        Route::post('/reglages/email/essai', 'testEmail')->middleware('throttle:3,1,essai-email')->name('staff.settings.email.test');
     });
     Route::middleware(RequireAbility::class.':manage_catalog')->group(function () {
         Route::get('/demande', DemandController::class)->name('staff.demand');

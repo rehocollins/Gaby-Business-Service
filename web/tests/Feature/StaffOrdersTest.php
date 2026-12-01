@@ -63,6 +63,19 @@ class StaffOrdersTest extends TestCase
         $this->get($url)->assertDontSee('Livrée mais pas entièrement payée')->assertSee('Historique');
     }
 
+    public function test_a_pending_order_without_an_account_asks_the_team_to_check_with_the_customer(): void
+    {
+        $id = $this->makeOrder();
+        $this->signInAs($this->staffUser('owner'));
+        $this->get("/equipe/commandes/$id")->assertDontSee('Commande sans compte');
+
+        DB::table('orders')->where('id', $id)->update(['user_id' => null]);
+        $this->get("/equipe/commandes/$id")->assertOk()->assertSee('Commande sans compte');
+
+        $this->post("/equipe/commandes/$id/statut", ['statut' => 'confirmed'])->assertSessionHas('succes');
+        $this->get("/equipe/commandes/$id")->assertOk()->assertDontSee('Commande sans compte');
+    }
+
     public function test_unreadable_or_incomplete_payments_are_refused_in_french(): void
     {
         $id = $this->makeOrder();

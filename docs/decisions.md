@@ -18,14 +18,14 @@
 
 | Sujet | Décision |
 | --- | --- |
-| Compte | Compte Google obligatoire pour commander. |
+| Compte | **Facultatif** : on peut commander sans compte (décision du 1ᵉʳ décembre 2026, après des retours disant que la connexion décourageait l’achat). La connexion Google reste proposée pour retrouver ses commandes et ses favoris. Remplace le compte Google obligatoire. |
 | Stock | **Séparé du magasin :** une quantité est réservée à la vente en ligne. |
 | Prix de gros | Quantité minimale atteinte **par variante**, sans mélange ; ouvert à tous. |
 | Codes de réduction | **Cumulables avec le prix de gros.** |
 | Paiement | **Avant la livraison ou à la réception**, selon le cas, hors de la plateforme. Le paiement est suivi dans la commande. |
 | Paiement d'avance | Demandé **uniquement après confirmation** de la commande, pour éviter qu'un client paie une commande sur le point d'expirer. |
 | Paiement et expiration | Une commande avec un paiement enregistré n'expire pas. |
-| Expiration | Une commande non payée et non confirmée expire après **48 h**. Maximum **3 commandes en attente** par client. |
+| Expiration | Une commande non payée et non confirmée expire après **48 h**. Maximum **3 commandes en attente** par client (par compte, ou par numéro WhatsApp sans compte). |
 | Trop-perçu | Signalé, notamment après une annulation ou une baisse du total, jusqu'à l'enregistrement du remboursement. La plateforme ne rembourse rien elle-même. |
 | Retours | Chaque article rendu vaut le **prix unitaire payé**, quel que soit le motif ; les articles gardés conservent leur prix ([calcul](retours.md#calcul-du-montant-retourné)). |
 | Frais | Remboursement de la livraison et retenue de frais **au cas par cas** par le propriétaire ou le gérant, avec un motif ; des frais ne sont retenus que si les conditions de vente le prévoient. |
@@ -65,7 +65,7 @@
 | V1 | Favoris, avis, vidéo, comparateur, [retours](retours.md), alertes, suivi du client, rôles, accueil et pages, accueil d'administration, import, [livraisons](livraisons.md), [reçus et espace client](espace-client.md), [lots et péremption](lots-peremption.md). |
 | Après la V1 | Marges, fournisseurs, export comptable, prix promotionnels, nouvelle commande en un clic, référencement et anglais ([détail](apres-v1.md)). |
 
-**À observer pendant l'essai :** les abandons liés à la connexion Google obligatoire, et les retours qui profitent du prix de gros.
+**À observer pendant l'essai :** les fausses commandes passées sans compte, et les retours qui profitent du prix de gros.
 
 **La V1 est grande.** Estimer sa charge avant de promettre une date.
 

@@ -38,8 +38,12 @@
             <p role="status" class="mt-1 text-center text-sm text-vert" data-copie></p>
         @endif
 
+        @if ($order->user_id === null)
+            <p class="mt-6 rounded-xl border border-neutral-200 p-3 text-sm">Vous avez commandé sans compte : <strong>notez le numéro {{ $order->number }}</strong>. Cette page reste consultable pendant 48 heures, dans ce navigateur seulement.</p>
+        @endif
+
         <p class="mt-6 flex justify-center gap-5 text-sm">
-            <a href="{{ route('account') }}" class="text-vert underline">Mes commandes</a>
+            @if ($order->user_id !== null)<a href="{{ route('account') }}" class="text-vert underline">Mes commandes</a>@endif
             <a href="{{ route('home') }}" class="text-vert underline">Retour à la boutique</a>
         </p>
     </div>
