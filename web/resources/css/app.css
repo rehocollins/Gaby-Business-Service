@@ -22,6 +22,11 @@
     :focus-visible {
         @apply outline-2 outline-offset-2 outline-or;
     }
+
+    /* Cartes de choix : le bouton radio est masqué, c'est la carte qui montre le focus clavier. */
+    label:has(> input.sr-only:focus-visible) {
+        @apply outline-2 outline-offset-2 outline-or;
+    }
 }
 
 @layer components {
@@ -57,6 +62,12 @@
     }
 
     .defile {
-        @apply flex snap-x gap-4 overflow-x-auto pb-3;
+        @apply flex snap-x gap-4 overflow-x-auto overscroll-x-contain pb-3;
+    }
+
+    /* Longues grilles de produits : le navigateur saute le rendu de ce qui est hors écran. */
+    .grille-longue {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 1200px;
     }
 }

@@ -34,14 +34,14 @@
                         <ul class="hidden w-20 shrink-0 space-y-3 sm:block" aria-label="Autres vues">
                             @foreach (['Vue 1', 'Vue 2', 'Vue 3'] as $vue)
                                 <li class="overflow-hidden rounded-lg border {{ $loop->first ? 'border-2 border-vert' : 'border-neutral-200' }}">
-                                    <x-visuel :tint="$product['tint']" :libelle="$vue"/>
+                                    <x-visuel :tint="$product['tint']" :libelle="$vue" :decoratif="true"/>
                                 </li>
                             @endforeach
                         </ul>
                     @endif
                     <div class="min-w-0 flex-1">
                         <div class="relative overflow-hidden rounded-2xl">
-                            <x-visuel :tint="$product['tint']" :image="$product['images'][0]['large'] ?? null" :alt="$product['name']" data-photo-principale/>
+                            <x-visuel :tint="$product['tint']" :image="$product['images'][0]['large'] ?? null" :alt="$product['name']" :priorite="true" data-photo-principale/>
                             <x-coeur :produit="$product"/>
                             <button disabled title="Comparateur : bientôt disponible" class="absolute bottom-3 right-3 cursor-not-allowed rounded-full bg-neutral-800/80 px-4 py-2 text-xs font-semibold text-white">Comparer</button>
                         </div>
@@ -84,7 +84,7 @@
                                 <li>
                                     <a href="{{ route('product', ['slug' => $product['slug'], 'v' => $target['id'] ?? $selected['id']]) }}"
                                        @if ($active) aria-current="true" @endif
-                                       class="pastille {{ $active ? 'border-2 border-vert font-semibold' : 'hover:border-vert' }} {{ $soldOut ? 'text-neutral-400 line-through' : '' }}">
+                                       class="pastille {{ $active ? 'border-2 border-vert font-semibold' : 'hover:border-vert' }} {{ $soldOut ? 'text-neutral-600 line-through' : '' }}">
                                         @if ($name === 'Couleur' && isset($couleurs[$value]))
                                             <span class="mr-1 inline-block size-3 rounded-full align-middle" style="background: {{ $couleurs[$value] }}"></span>
                                         @endif
@@ -166,11 +166,11 @@
             @endphp
             <div class="flex gap-6 overflow-x-auto border-b border-neutral-200" role="tablist">
                 @foreach ($onglets as $key => $label)
-                    <button type="button" role="tab" data-onglet="{{ $key }}" class="border-b-4 border-transparent py-3 text-sm whitespace-nowrap">{{ $label }}</button>
+                    <button type="button" role="tab" id="onglet-{{ $key }}" aria-controls="panneau-{{ $key }}" data-onglet="{{ $key }}" class="border-b-4 border-transparent py-3 text-sm whitespace-nowrap">{{ $label }}</button>
                 @endforeach
             </div>
             @if (isset($onglets['caracteristiques']))
-                <div data-panneau="caracteristiques" class="pt-4">
+                <div data-panneau="caracteristiques" role="tabpanel" id="panneau-caracteristiques" aria-labelledby="onglet-caracteristiques" class="pt-4">
                     <dl class="grid border-l border-t border-neutral-200 text-sm md:grid-cols-2">
                         @foreach ($product['attributes'] as $label => $value)
                             <div class="grid grid-cols-2 border-b border-r border-neutral-200">
@@ -181,10 +181,10 @@
                     </dl>
                 </div>
             @endif
-            <div data-panneau="avis" class="pt-4 text-sm"><p>Aucun avis pour l’instant. Seuls les clients ayant reçu le produit pourront en donner, après modération.</p></div>
-            <div data-panneau="vendeur" class="pt-4 text-sm"><p>Gaby Business &amp; Services, à Yaoundé. Livraison dans la ville et retrait en boutique.</p></div>
+            <div data-panneau="avis" role="tabpanel" id="panneau-avis" aria-labelledby="onglet-avis" class="pt-4 text-sm"><p>Aucun avis pour l’instant. Seuls les clients ayant reçu le produit pourront en donner, après modération.</p></div>
+            <div data-panneau="vendeur" role="tabpanel" id="panneau-vendeur" aria-labelledby="onglet-vendeur" class="pt-4 text-sm"><p>Gaby Business &amp; Services, à Yaoundé. Livraison dans la ville et retrait en boutique.</p></div>
             @if (isset($onglets['description']))
-                <div data-panneau="description" class="pt-4 text-sm"><p>{{ $product['description'] }}</p></div>
+                <div data-panneau="description" role="tabpanel" id="panneau-description" aria-labelledby="onglet-description" class="pt-4 text-sm"><p>{{ $product['description'] }}</p></div>
             @endif
         </section>
 

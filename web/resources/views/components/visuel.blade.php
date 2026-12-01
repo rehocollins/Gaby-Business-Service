@@ -1,10 +1,14 @@
-@props(['tint', 'libelle' => null, 'image' => null, 'alt' => ''])
+@props(['tint', 'libelle' => null, 'image' => null, 'alt' => '', 'decoratif' => false, 'priorite' => false])
 
+{{-- Décoratif dans les listes : le nom du produit, juste à côté, suffit au lecteur d'écran. --}}
 @if ($image)
-    <img src="{{ $image }}" alt="{{ $alt }}" loading="lazy" {{ $attributes->merge(['class' => 'block aspect-square w-full bg-neutral-100 object-contain']) }}>
+    <img src="{{ $image }}" alt="{{ $decoratif ? '' : $alt }}" decoding="async"
+         @if ($priorite) fetchpriority="high" @else loading="lazy" @endif
+         {{ $attributes->merge(['class' => 'block aspect-square w-full bg-neutral-100 object-contain']) }}>
 @else
     {{-- Image neutre, tant que le produit n'a pas de photo. --}}
-    <svg viewBox="0 0 200 200" {{ $attributes->merge(['class' => 'block aspect-square w-full bg-neutral-100']) }} role="img" aria-label="Image fictive">
+    <svg viewBox="0 0 200 200" {{ $attributes->merge(['class' => 'block aspect-square w-full bg-neutral-100']) }}
+         @if ($decoratif) aria-hidden="true" @else role="img" aria-label="Image fictive" @endif>
         <ellipse cx="100" cy="164" rx="52" ry="7" fill="#000" opacity=".07"/>
         <path d="M62 66h76l-6 92a8 8 0 0 1-8 7H76a8 8 0 0 1-8-7z" fill="{{ $tint }}"/>
         <rect x="72" y="46" width="56" height="20" rx="5" fill="{{ $tint }}" opacity=".75"/>

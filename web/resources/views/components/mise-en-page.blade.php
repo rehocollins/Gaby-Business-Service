@@ -15,11 +15,12 @@
     @stack('scripts')
 </head>
 <body>
+    <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-40 focus:rounded-full focus:bg-or focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-vert-fonce">Aller au contenu</a>
     <p class="bg-epice px-4 py-2 text-center text-xs font-semibold text-white">
         APERÇU : boutique en préparation. La commande en ligne n’est pas encore ouverte et les zones de livraison sont des exemples. La connexion et les favoris sont enregistrés sur cet ordinateur ; la connexion passe aussi par Firebase.
     </p>
 
-    <header class="sticky top-0 z-20 border-b border-neutral-200 bg-white">
+    <header class="z-20 md:sticky md:top-0 border-b border-neutral-200 bg-white">
         <div class="conteneur flex flex-wrap items-center gap-x-3 gap-y-3 py-3 md:gap-x-6">
             <a href="{{ route('home') }}" class="shrink-0 leading-tight">
                 <span class="block text-xl font-bold text-vert">Gaby<span class="text-or">.</span></span>
@@ -28,7 +29,7 @@
 
             <form action="{{ route('search') }}" role="search" class="order-last flex w-full rounded-full border-2 border-vert p-1 md:order-none md:w-auto md:flex-1">
                 <label for="q" class="sr-only">Rechercher un produit</label>
-                <input id="q" name="q" type="search" value="{{ $recherche }}" maxlength="80" placeholder="Rechercher un produit" class="min-w-0 flex-1 rounded-full px-4 text-sm outline-none">
+                <input id="q" name="q" type="search" value="{{ $recherche }}" maxlength="80" placeholder="Rechercher un produit" enterkeyhint="search" class="min-w-0 flex-1 rounded-full px-4 text-sm outline-none">
                 <button class="rounded-full bg-or px-5 py-2 text-sm font-bold text-vert-fonce">Rechercher</button>
             </form>
 
@@ -61,8 +62,8 @@
         </div>
 
         <nav aria-label="Catégories" class="conteneur flex items-center gap-5 pb-2 text-sm">
-            <details class="group relative shrink-0">
-                <summary class="cursor-pointer list-none font-semibold">☰ Toutes les catégories</summary>
+            <details data-menu-categories class="group relative shrink-0">
+                <summary class="cursor-pointer list-none font-semibold"><span aria-hidden="true">☰</span> Toutes les catégories</summary>
                 <div class="absolute left-0 top-8 z-30 max-h-[60vh] w-72 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-4 shadow-xl">
                     <ul class="space-y-3">
                         @foreach ($arbre as $niveau1)
@@ -93,7 +94,7 @@
         </nav>
     </header>
 
-    <main>{{ $slot }}</main>
+    <main id="contenu" tabindex="-1" class="outline-none">{{ $slot }}</main>
 
     <footer class="mt-16 bg-vert-fonce pb-24 pt-10 text-sm text-white lg:pb-10">
         <div class="conteneur grid gap-8 sm:grid-cols-2 lg:grid-cols-4">

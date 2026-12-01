@@ -36,6 +36,20 @@ document.querySelectorAll('[data-galerie]').forEach((galerie) => {
     });
 });
 
+// Menu des catégories (<details>) : Échap ou un clic à l'extérieur le referme.
+const menu = document.querySelector('[data-menu-categories]');
+if (menu) {
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && menu.open) {
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        }
+    });
+    document.addEventListener('click', (e) => {
+        if (menu.open && !menu.contains(e.target)) menu.open = false;
+    });
+}
+
 const fcfa = (n) => `${new Intl.NumberFormat('fr-FR').format(n)} FCFA`;
 
 // Onglets : sans JavaScript, tous les contenus restent visibles.
@@ -46,12 +60,24 @@ document.querySelectorAll('[data-onglets]').forEach((root) => {
         boutons.forEach((b) => {
             const actif = b.dataset.onglet === nom;
             b.setAttribute('aria-selected', String(actif));
+            b.tabIndex = actif ? 0 : -1;
             b.classList.toggle('border-vert', actif);
             b.classList.toggle('font-bold', actif);
         });
         panneaux.forEach((p) => (p.hidden = p.dataset.panneau !== nom));
     };
     boutons.forEach((b) => b.addEventListener('click', () => ouvrir(b.dataset.onglet)));
+    // Flèches, Début et Fin déplacent l'onglet actif, comme attendu d'un groupe d'onglets.
+    root.addEventListener('keydown', (e) => {
+        const i = boutons.indexOf(document.activeElement);
+        if (i === -1) return;
+        const cible = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: boutons.length - 1 }[e.key];
+        if (cible === undefined) return;
+        e.preventDefault();
+        const suivant = boutons[(cible + boutons.length) % boutons.length];
+        ouvrir(suivant.dataset.onglet);
+        suivant.focus();
+    });
     if (boutons.length) ouvrir(boutons[0].dataset.onglet);
 });
 

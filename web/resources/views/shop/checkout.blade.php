@@ -33,7 +33,7 @@
             <form data-formulaire novalidate class="space-y-8 lg:w-3/5">
                 <section>
                     <h2 class="text-lg font-bold">Contact</h2>
-                    <x-champ nom="contact" libelle="Téléphone ou e-mail" aide="Utilisé pour le suivi de votre commande." class="mt-3"/>
+                    <x-champ nom="contact" auto="on" libelle="Téléphone ou e-mail" aide="Utilisé pour le suivi de votre commande." class="mt-3"/>
                     <label class="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" name="offres_email" class="mt-1 size-4 accent-vert"> Envoyez-moi les offres par e-mail.</label>
                 </section>
 
@@ -52,13 +52,13 @@
                 <section>
                     <h2 class="text-lg font-bold">Coordonnées</h2>
                     <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                        <x-champ nom="country" libelle="Pays/région" valeur="Cameroun" :fige="true" data-mode="delivery" class="sm:col-span-2"/>
-                        <x-champ nom="first_name" libelle="Prénom" max="100"/>
-                        <x-champ nom="last_name" libelle="Nom" max="100"/>
-                        <x-champ nom="city" libelle="Ville" valeur="Yaoundé" :fige="true" data-mode="delivery"/>
-                        <x-champ nom="neighborhood" libelle="Quartier" max="120" data-mode="delivery"/>
+                        <x-champ nom="country" auto="country-name" libelle="Pays/région" valeur="Cameroun" :fige="true" data-mode="delivery" class="sm:col-span-2"/>
+                        <x-champ nom="first_name" auto="given-name" libelle="Prénom" max="100"/>
+                        <x-champ nom="last_name" auto="family-name" libelle="Nom" max="100"/>
+                        <x-champ nom="city" auto="address-level2" libelle="Ville" valeur="Yaoundé" :fige="true" data-mode="delivery"/>
+                        <x-champ nom="neighborhood" auto="address-level3" libelle="Quartier" max="120" data-mode="delivery"/>
                         <x-champ nom="landmark" libelle="Point de repère" max="255" data-mode="delivery" class="sm:col-span-2"/>
-                        <x-champ nom="whatsapp_phone" libelle="Contact WhatsApp" type="tel" max="32" aide="Au cas où nous aurions besoin de vous contacter à propos de votre commande." class="sm:col-span-2"/>
+                        <x-champ nom="whatsapp_phone" auto="tel" libelle="Contact WhatsApp" type="tel" max="32" aide="Au cas où nous aurions besoin de vous contacter à propos de votre commande." class="sm:col-span-2"/>
                         <x-champ nom="secondary_phone" libelle="2ᵉ numéro ou celui d’un proche" type="tel" max="32" :facultatif="true" class="sm:col-span-2"/>
                         <x-champ nom="note" libelle="Note pour la commande" max="1000" :facultatif="true" class="sm:col-span-2"/>
                     </div>
@@ -137,19 +137,19 @@
                     <div data-facturation-autre class="mt-3 grid gap-3 sm:grid-cols-2" hidden>
                         <div class="sm:col-span-2">
                             <label for="champ-billing-country" class="block text-sm font-semibold">Pays/région</label>
-                            <select id="champ-billing-country" name="billing_address.country" class="mt-1 w-full rounded-xl border border-neutral-300 bg-white p-3 text-sm">
+                            <select id="champ-billing-country" name="billing_address.country" autocomplete="billing country-name" class="mt-1 w-full rounded-xl border border-neutral-300 bg-white p-3 text-sm">
                                 @foreach (['Cameroun', 'Belgique', 'Canada', 'Côte d’Ivoire', 'États-Unis', 'France', 'Gabon', 'Allemagne', 'Royaume-Uni', 'Autre'] as $pays)
                                     <option>{{ $pays }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <x-champ nom="billing_address.first_name" libelle="Prénom" max="100"/>
-                        <x-champ nom="billing_address.last_name" libelle="Nom" max="100"/>
-                        <x-champ nom="billing_address.address" libelle="Adresse ou quartier" max="255" class="sm:col-span-2"/>
-                        <x-champ nom="billing_address.city" libelle="Ville" max="100"/>
-                        <x-champ nom="billing_address.province" libelle="Province" max="100" :facultatif="true"/>
-                        <x-champ nom="billing_address.postal_code" libelle="Code postal" max="20" :facultatif="true"/>
-                        <x-champ nom="billing_address.phone" libelle="Téléphone" type="tel" max="32" :facultatif="true"/>
+                        <x-champ nom="billing_address.first_name" auto="billing given-name" libelle="Prénom" max="100"/>
+                        <x-champ nom="billing_address.last_name" auto="billing family-name" libelle="Nom" max="100"/>
+                        <x-champ nom="billing_address.address" auto="billing street-address" libelle="Adresse ou quartier" max="255" class="sm:col-span-2"/>
+                        <x-champ nom="billing_address.city" auto="billing address-level2" libelle="Ville" max="100"/>
+                        <x-champ nom="billing_address.province" auto="billing address-level1" libelle="Province" max="100" :facultatif="true"/>
+                        <x-champ nom="billing_address.postal_code" auto="billing postal-code" libelle="Code postal" max="20" :facultatif="true"/>
+                        <x-champ nom="billing_address.phone" auto="billing tel" libelle="Téléphone" type="tel" max="32" :facultatif="true"/>
                     </div>
                 </section>
 

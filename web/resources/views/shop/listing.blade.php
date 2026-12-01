@@ -43,7 +43,7 @@
             <section class="mt-5 min-w-0 flex-1 lg:mt-0">
                 <p class="text-sm text-neutral-600">{{ $products->total() }} produit{{ $products->total() > 1 ? 's' : '' }}</p>
                 @if ($products->isNotEmpty())
-                    <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4">
+                    <div class="grille-longue mt-3 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4">
                         @foreach ($products as $produit)
                             <x-carte-produit :produit="$produit"/>
                         @endforeach

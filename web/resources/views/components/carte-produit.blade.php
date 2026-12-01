@@ -10,7 +10,7 @@
 
 <a href="{{ route('product', $produit['slug']) }}" {{ $attributes->merge(['class' => 'group block']) }}>
     <div class="relative overflow-hidden rounded-xl">
-        <x-visuel :tint="$produit['tint']" :image="$produit['images'][0]['thumb'] ?? null" :alt="$produit['name']" class="transition group-hover:scale-105 motion-reduce:transform-none"/>
+        <x-visuel :tint="$produit['tint']" :image="$produit['images'][0]['thumb'] ?? null" :alt="$produit['name']" :decoratif="true" class="transition group-hover:scale-105 motion-reduce:transform-none"/>
         @if ($rupture)
             <span class="absolute left-2 top-2 rounded-full bg-epice px-3 py-1 text-xs font-semibold text-white">Rupture de stock</span>
         @endif
