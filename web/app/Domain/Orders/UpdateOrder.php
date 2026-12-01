@@ -2,6 +2,7 @@
 
 namespace App\Domain\Orders;
 
+use App\Domain\Discounts\Discounts;
 use App\Domain\Pricing\PriceCalculator;
 use App\Domain\Staff\Role;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ final class UpdateOrder
 
     private const SNAPSHOT = [
         'fulfillment_method', 'contact', 'first_name', 'last_name', 'whatsapp_phone', 'secondary_phone', 'note',
-        'city', 'neighborhood', 'landmark', 'delivery_zone_name', 'pickup_name', 'payment_choice', 'subtotal', 'delivery_fee', 'total',
+        'city', 'neighborhood', 'landmark', 'delivery_zone_name', 'pickup_name', 'payment_choice', 'subtotal', 'discount_code', 'discount_amount', 'delivery_fee', 'total',
     ];
 
     public function __construct(private readonly CreateOrder $creation) {}
@@ -75,7 +76,15 @@ final class UpdateOrder
 
         [$lines, $subtotal] = $this->lines($wanted, $old->all());
         $reception = $this->reception($order, $data, $subtotal);
-        $total = $subtotal + $reception['delivery_fee'] - (int) $order->discount_amount;
+        // La réduction est recalculée avec ses conditions figées ; minimum plus atteint : elle est retirée.
+        $terms = $order->discount_terms === null ? null : json_decode($order->discount_terms, true);
+        $kept = $terms !== null && $subtotal >= $terms['min_subtotal'];
+        $discount = $kept ? Discounts::amount($terms, $subtotal) : 0;
+        if ($terms !== null && ! $kept) {
+            Discounts::release($order->discount_code_id);
+            $reception += ['discount_code_id' => null, 'discount_code' => null, 'discount_terms' => null];
+        }
+        $total = $subtotal - $discount + $reception['delivery_fee'];
         if (! $preview && (int) ($input['expected_total'] ?? -1) !== $total) {
             throw new OrderActionRefused(OrderActionRefused::TOTAL_CHANGED);
         }
@@ -95,6 +104,7 @@ final class UpdateOrder
             'courier_id' => $delivery ? $order->courier_id : null,
             'delivery_date' => $delivery ? $order->delivery_date : null,
             'subtotal' => $subtotal,
+            'discount_amount' => $discount,
             'total' => $total,
             'updated_at' => $now,
         ]);
@@ -279,7 +289,7 @@ final class UpdateOrder
     {
         $snapshot = [];
         foreach (self::SNAPSHOT as $column) {
-            $snapshot[$column] = in_array($column, ['subtotal', 'delivery_fee', 'total'], true) ? (int) $order->$column : $order->$column;
+            $snapshot[$column] = in_array($column, ['subtotal', 'discount_amount', 'delivery_fee', 'total'], true) ? (int) $order->$column : $order->$column;
         }
         $snapshot['items'] = array_map(fn (object $i) => [
             'name' => $i->product_name, 'variant' => $i->variant_label, 'quantity' => (int) $i->quantity, 'unit_price' => (int) $i->unit_price,

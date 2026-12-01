@@ -79,13 +79,23 @@ class CheckoutController extends Controller
             'fulfillment_method' => ['nullable', 'in:delivery,pickup,shipping'],
             'delivery_zone_id' => ['nullable', 'integer'],
             'pickup_location_id' => ['nullable', 'integer'],
+            'discount_code' => ['nullable', 'string', 'max:40'],
         ]);
+
+        // Les essais de codes sont comptés à part : on ne les devine pas à la chaîne.
+        if (($data['discount_code'] ?? '') !== '' && RateLimiter::tooManyAttempts('essai-code:'.$request->ip(), 30)) {
+            return response()->json(['message' => __('Trop d’essais. Patientez une minute.')], 429);
+        }
+        if (($data['discount_code'] ?? '') !== '') {
+            RateLimiter::hit('essai-code:'.$request->ip(), 60);
+        }
 
         return response()->json($this->quotes->for(
             $data['items'],
             $data['fulfillment_method'] ?? null,
             isset($data['delivery_zone_id']) ? (int) $data['delivery_zone_id'] : null,
             isset($data['pickup_location_id']) ? (int) $data['pickup_location_id'] : null,
+            (string) ($data['discount_code'] ?? ''),
         ));
     }
 

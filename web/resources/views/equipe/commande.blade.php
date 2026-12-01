@@ -103,6 +103,7 @@
             @endforeach
         </ul>
         <dl class="mt-2 space-y-1 border-t border-neutral-200 pt-2 text-sm">
+            @if ((int) $order->discount_amount > 0)<div class="flex justify-between text-vert"><dt>{{ __('Réduction') }} ({{ $order->discount_code }})</dt><dd>−{{ Money::fcfa((int) $order->discount_amount) }}</dd></div>@endif
             <div class="flex justify-between"><dt>{{ $expedition ? __('Expédition') : __('Livraison') }}</dt><dd>{{ (int) $order->delivery_fee === 0 ? __('GRATUIT') : Money::fcfa((int) $order->delivery_fee) }}</dd></div>
             <div class="flex justify-between font-bold"><dt>{{ __('Total') }}</dt><dd>{{ Money::fcfa((int) $order->total) }}</dd></div>
             @unless ($courier)<div class="flex justify-between"><dt>{{ __('Déjà encaissé') }}</dt><dd>{{ Money::fcfa((int) $order->amount_paid) }}</dd></div>@endunless

@@ -12,6 +12,7 @@ use App\Http\Controllers\Staff\CategoryController;
 use App\Http\Controllers\Staff\CourierCashController;
 use App\Http\Controllers\Staff\DeliveryController;
 use App\Http\Controllers\Staff\DemandController;
+use App\Http\Controllers\Staff\DiscountController;
 use App\Http\Controllers\Staff\ImportController;
 use App\Http\Controllers\Staff\OrderController;
 use App\Http\Controllers\Staff\PageController as StaffPageController;
@@ -93,7 +94,7 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
 });
 
 // Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
-Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection', 'return', 'import'])->group(function () {
+Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection', 'return', 'import', 'discount'])->group(function () {
     // Commandes : tout le personnel y entre. Un livreur ne voit que les siennes ; chaque action revérifie le rôle.
     Route::controller(OrderController::class)->group(function () {
         Route::get('/commandes', 'index')->name('staff.orders');
@@ -116,6 +117,11 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
         Route::post('/retours/{return}/decision', 'decide')->name('staff.return.decide');
         Route::post('/retours/{return}/reception', 'receive')->name('staff.return.receive');
         Route::post('/commandes/{order}/report', 'transfer')->name('staff.order.transfer');
+    });
+    Route::middleware(RequireAbility::class.':manage_catalog')->controller(DiscountController::class)->group(function () {
+        Route::get('/codes', 'index')->name('staff.discounts');
+        Route::post('/codes', 'store')->middleware('throttle:20,1,codes')->name('staff.discounts.store');
+        Route::put('/codes/{discount}', 'toggle')->name('staff.discount.toggle');
     });
     Route::get('/journal', [AuditController::class, 'index'])->middleware(RequireAbility::class.':view_audit')->name('staff.audit');
     Route::middleware(RequireAbility::class.':manage_catalog')->controller(ImportController::class)->group(function () {

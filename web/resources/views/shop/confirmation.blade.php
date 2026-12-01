@@ -22,6 +22,7 @@
                 <li class="flex justify-between gap-3 py-2"><span>{{ $item->quantity }} × {{ $item->product_name }}@if ($item->variant_label !== 'Standard') <span class="text-neutral-600">({{ $item->variant_label }})</span>@endif</span><span class="shrink-0">{{ Money::fcfa((int) $item->total) }}</span></li>
             @endforeach
             <li class="flex justify-between gap-3 py-2"><span>{{ OrderMessage::reception($order) }}</span><span class="shrink-0">{{ (int) $order->delivery_fee === 0 ? __('GRATUIT') : Money::fcfa((int) $order->delivery_fee) }}</span></li>
+            @if ((int) $order->discount_amount > 0)<li class="flex justify-between gap-3 py-2 text-vert"><span>{{ __('Réduction') }} ({{ $order->discount_code }})</span><span>−{{ Money::fcfa((int) $order->discount_amount) }}</span></li>@endif
             <li class="flex justify-between gap-3 pt-3 text-lg font-bold"><span>{{ __('Total') }}</span><span>{{ Money::fcfa((int) $order->total) }}</span></li>
         </ul>
         <p class="mt-2 text-sm text-neutral-600">{{ __('Paiement :') }} {{ OrderMessage::paymentChoice($order) }}. {{ __('Aucun paiement n’est effectué sur ce site.') }}</p>

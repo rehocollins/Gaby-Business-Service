@@ -236,6 +236,7 @@ function pageCommande(page) {
     const bouton = un('[data-valider]') ?? document.createElement('button');
     let devis = null;
     let tour = 0;
+    let code = ''; // le code de réduction validé ; le serveur le revérifie à la commande
 
     const valeur = (nom) => new FormData(formulaire).get(nom);
     const mode = () => valeur('fulfillment_method');
@@ -273,7 +274,7 @@ function pageCommande(page) {
         }
         const mien = ++tour;
         bouton.disabled = true;
-        const { statut, donnees } = await envoyer(page.dataset.devis, { items: articles, ...choix() }).catch(() => ({ statut: 0 }));
+        const { statut, donnees } = await envoyer(page.dataset.devis, { items: articles, ...choix(), discount_code: code || null }).catch(() => ({ statut: 0 }));
         if (mien !== tour) return;
         un('[data-contenu]').hidden = false;
 
@@ -285,6 +286,11 @@ function pageCommande(page) {
         dessinerLignes(page, donnees.lines);
         un('[data-nombre]').textContent = String(donnees.count);
         un('[data-sous-total]').textContent = donnees.subtotal;
+        un('[data-ligne-reduction]').hidden = !donnees.discount;
+        un('[data-reduction]').textContent = donnees.discount ? `−${donnees.discount}` : '';
+        un('[data-message-code]').hidden = !donnees.discount_message;
+        un('[data-message-code]').textContent = donnees.discount_message || '';
+        un('[data-retirer-code]').hidden = !code;
         un('[data-livraison]').textContent = donnees.delivery;
         un('[data-libelle-total]').textContent = donnees.delivery_chosen ? t('Total') : t('Total hors livraison');
         un('[data-total]').textContent = donnees.total;
@@ -329,7 +335,8 @@ function pageCommande(page) {
     }
 
     function corps() {
-        const donnees = { items: lire(), ...choix(), expected_total: devis?.total_amount ?? 0, terms_version: valeur('terms_version') || null };
+        // Un code refusé à l'estimation n'est pas envoyé : le total affiché est celui sans réduction.
+        const donnees = { items: lire(), ...choix(), expected_total: devis?.total_amount ?? 0, terms_version: valeur('terms_version') || null, discount_code: devis?.discount ? code : null };
         for (const nom of ['contact', 'first_name', 'last_name', 'whatsapp_phone', 'secondary_phone', 'note', 'payment_choice']) {
             donnees[nom] = valeur(nom) || null;
         }
@@ -348,6 +355,22 @@ function pageCommande(page) {
         }
         return donnees;
     }
+
+    un('[data-appliquer-code]').addEventListener('click', () => {
+        code = un('[data-code]').value.trim();
+        actualiser();
+    });
+    un('[data-code]').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            un('[data-appliquer-code]').click();
+        }
+    });
+    un('[data-retirer-code]').addEventListener('click', () => {
+        code = '';
+        un('[data-code]').value = '';
+        actualiser();
+    });
 
     formulaire.addEventListener('change', (e) => {
         appliquerMode();

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Orders;
 
+use App\Domain\Discounts\Discounts;
 use App\Domain\Pages\Pages;
 use App\Domain\Pricing\PriceCalculator;
 use Illuminate\Support\Facades\Cache;
@@ -17,7 +18,7 @@ use InvalidArgumentException;
  * L'appelant doit déjà avoir vérifié la session : $userId (client connecté avec
  * Google) et $guestToken (visiteur) ne viennent jamais des données envoyées par le navigateur.
  *
- * Pas encore pris en charge : codes de réduction, lots et péremption.
+ * Pas encore pris en charge : lots et péremption.
  */
 final class CreateOrder
 {
@@ -87,15 +88,29 @@ final class CreateOrder
                 throw new OrderRejected(OrderRejected::PENDING_LIMIT);
             }
 
+            // Le code est verrouillé AVANT les variantes : deux commandes ne prennent pas la dernière utilisation.
+            $codeText = Discounts::normalize((string) ($data['discount_code'] ?? ''));
+            $code = $codeText === '' ? null : DB::table('discount_codes')->where('code', $codeText)->lockForUpdate()->first();
+
             // 4. Articles, prix et stock.
             [$lines, $subtotal] = $this->priceLines($data['items']);
+
+            $discount = 0;
+            if ($codeText !== '') {
+                $refusal = Discounts::refusal($code, $subtotal, $owner);
+                if ($refusal !== null) {
+                    throw ValidationException::withMessages(['discount_code' => $refusal]);
+                }
+                $discount = Discounts::amount(Discounts::terms($code), $subtotal);
+            }
 
             // 5. Réception.
             $reception = $data['fulfillment_method'] === 'pickup'
                 ? $this->pickup($data)
                 : $this->delivery($data, $subtotal);
 
-            $total = $subtotal + $reception['delivery_fee'];
+            // La livraison gratuite se calcule sur les articles AVANT réduction.
+            $total = $subtotal - $discount + $reception['delivery_fee'];
             if ($total !== $data['expected_total']) {
                 throw new OrderRejected(OrderRejected::CART_CHANGED, [
                     'problems' => [], 'expected_total' => $data['expected_total'], 'total' => $total,
@@ -124,6 +139,10 @@ final class CreateOrder
                 'payment_choice' => $data['payment_choice'],
                 'terms_version_id' => $terms,
                 'subtotal' => $subtotal,
+                'discount_code_id' => $code?->id,
+                'discount_code' => $code?->code,
+                'discount_terms' => $code === null ? null : json_encode(Discounts::terms($code)),
+                'discount_amount' => $discount,
                 'total' => $total,
                 'status' => 'pending',
                 'expires_at' => $now->copy()->addHours(config('shop.pending_expiry_hours')),
@@ -131,6 +150,10 @@ final class CreateOrder
                 'updated_at' => $now,
             ]);
             DB::table('orders')->where('id', $orderId)->update(['number' => sprintf('GBS-%06d', $orderId)]);
+
+            if ($code !== null) {
+                DB::table('discount_codes')->where('id', $code->id)->increment('used_count');
+            }
 
             foreach ($lines as $line) {
                 DB::table('order_items')->insert($line + ['order_id' => $orderId, 'created_at' => $now, 'updated_at' => $now]);
@@ -281,6 +304,7 @@ final class CreateOrder
             'request_id' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/'],
             'expected_total' => ['required', 'integer', 'min:0'],
             'terms_version' => ['nullable', 'integer'],
+            'discount_code' => ['nullable', 'string', 'max:40'],
             'items' => ['required', 'array', 'list', 'min:1', 'max:'.config('shop.max_lines_per_order')],
             'items.*.variant_id' => ['required', 'integer', 'min:1', 'distinct'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:'.config('shop.max_quantity_per_line')],

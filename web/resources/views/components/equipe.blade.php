@@ -14,6 +14,7 @@
         ['staff.products', __('Produits'), Ability::ManageCatalog->allows($role), ['staff.product', 'staff.product.*', 'staff.products', 'staff.products.*']],
         ['staff.stock', __('Stock'), Ability::ViewStock->allows($role), ['staff.stock', 'staff.variant']],
         ['staff.categories', __('Catégories'), Ability::ManageCatalog->allows($role), ['staff.categories', 'staff.category']],
+        ['staff.discounts', __('Codes'), Ability::ManageCatalog->allows($role), ['staff.discounts']],
         ['staff.delivery', __('Livraison'), Ability::ManageDelivery->allows($role), ['staff.delivery']],
         ['staff.pages', __('Pages'), Ability::ManagePages->allows($role), ['staff.pages', 'staff.page']],
         ['staff.demand', __('Demande'), Ability::ManageCatalog->allows($role), ['staff.demand']],

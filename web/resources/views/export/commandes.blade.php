@@ -123,7 +123,7 @@
                     </table>
 
                     <div class="montants">
-                        Sous-total : {{ Money::fcfa((int) $o->subtotal) }} · {{ $o->fulfillment_method === 'shipping' ? 'Expédition' : 'Livraison' }} : {{ Money::fcfa((int) $o->delivery_fee) }} · <strong>Total : {{ Money::fcfa((int) $o->total) }}</strong><br>
+                        Sous-total : {{ Money::fcfa((int) $o->subtotal) }} · @if ((int) $o->discount_amount > 0)Réduction ({{ $o->discount_code }}) : −{{ Money::fcfa((int) $o->discount_amount) }} · @endif{{ $o->fulfillment_method === 'shipping' ? 'Expédition' : 'Livraison' }} : {{ Money::fcfa((int) $o->delivery_fee) }} · <strong>Total : {{ Money::fcfa((int) $o->total) }}</strong><br>
                         @if ((int) $o->returned_amount > 0)Rendu (retours) : {{ Money::fcfa((int) $o->returned_amount) }} · @endif
                         Payé : {{ Money::fcfa((int) $o->amount_paid) }} ·
                         @if ($solde < 0)

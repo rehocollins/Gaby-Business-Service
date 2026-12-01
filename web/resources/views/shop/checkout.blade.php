@@ -25,9 +25,19 @@
                     <a href="{{ route('cart') }}" class="text-sm text-vert underline">{{ __('Modifier le panier') }}</a>
                     <dl class="mt-4 space-y-2 border-t border-neutral-200 pt-4 text-sm">
                         <div class="flex justify-between gap-3"><dt>{{ __('Sous-total') }} · <span data-nombre>0</span> {{ __('article(s)') }}</dt><dd data-sous-total></dd></div>
+                        <div data-ligne-reduction class="flex justify-between gap-3 text-vert" hidden><dt>{{ __('Réduction') }}</dt><dd data-reduction></dd></div>
                         <div class="flex justify-between gap-3"><dt>{{ __('Livraison') }}</dt><dd data-livraison class="text-right"></dd></div>
                         <div class="flex justify-between gap-3 border-t border-neutral-200 pt-3 text-lg font-bold"><dt data-libelle-total>{{ __('Total') }}</dt><dd data-total></dd></div>
                     </dl>
+                    <div class="mt-4 border-t border-neutral-200 pt-3">
+                        <label for="champ-code" class="block text-sm font-semibold">{{ __('Code de réduction (facultatif)') }}</label>
+                        <div class="mt-1 flex gap-2">
+                            <input id="champ-code" data-code maxlength="40" autocapitalize="characters" autocomplete="off" class="min-w-0 flex-1 rounded-xl border border-neutral-300 bg-white p-2 text-sm uppercase">
+                            <button type="button" data-appliquer-code class="bouton-secondaire">{{ __('Valider') }}</button>
+                        </div>
+                        <p role="status" data-message-code class="mt-1 text-xs font-semibold" hidden></p>
+                        <button type="button" data-retirer-code class="mt-1 text-xs font-semibold text-epice underline" hidden>{{ __('Retirer le code') }}</button>
+                    </div>
                 </details>
             </aside>
 

@@ -27,6 +27,9 @@ final class OrderMessage
             $label = $item->variant_label === 'Standard' ? '' : " $item->variant_label";
             $lines[] = "- $item->quantity × $item->product_name$label (".Money::fcfa((int) $item->unit_price).') = '.Money::fcfa((int) $item->total);
         }
+        if ((int) $order->discount_amount > 0) {
+            $lines[] = "Réduction ($order->discount_code) : −".Money::fcfa((int) $order->discount_amount);
+        }
         $fee = (int) $order->delivery_fee === 0 ? 'GRATUIT' : Money::fcfa((int) $order->delivery_fee);
         $lines[] = match ($order->fulfillment_method) {
             'delivery' => "Livraison à domicile ($order->city, $order->neighborhood) : $fee",

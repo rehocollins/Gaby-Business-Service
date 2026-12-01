@@ -2,6 +2,7 @@
 
 namespace App\Domain\Orders;
 
+use App\Domain\Discounts\Discounts;
 use Illuminate\Support\Facades\DB;
 
 /** Logique d'annulation partagée par CancelOrder et l'expiration. */
@@ -28,6 +29,8 @@ final class OrderCanceller
             'expires_at' => null,
             'updated_at' => $now,
         ]);
+
+        Discounts::release($order->discount_code_id); // l'annulation n'arrive qu'une fois
 
         // Variantes verrouillées par identifiant croissant, comme à la création.
         $items = DB::table('order_items')->where('order_id', $order->id)->orderBy('variant_id')->get();

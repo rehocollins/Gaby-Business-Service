@@ -3,6 +3,7 @@
 namespace App\Domain\Cart;
 
 use App\Domain\Catalog\CatalogReader;
+use App\Domain\Discounts\Discounts;
 use App\Domain\Pricing\PriceCalculator;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ final class CartQuote
      * @param  list<array{p: string, v: int, q: int}>  $items  slug du produit, identifiant de variante, quantité
      * @return array<string, mixed>
      */
-    public function for(array $items, ?string $mode = null, ?int $zoneId = null, ?int $pickupId = null): array
+    public function for(array $items, ?string $mode = null, ?int $zoneId = null, ?int $pickupId = null, string $code = ''): array
     {
         // Deux entrées identiques sont additionnées avant tout calcul.
         $wanted = [];
@@ -101,8 +102,24 @@ final class CartQuote
             }
         }
 
+        // Estimation : la limite par client est vérifiée au moment de commander.
+        $code = Discounts::normalize($code);
+        $discount = 0;
+        $codeMessage = null;
+        if ($code !== '') {
+            $row = DB::table('discount_codes')->where('code', $code)->first();
+            $codeMessage = Discounts::refusal($row, $subtotal);
+            if ($codeMessage === null) {
+                $discount = Discounts::amount(Discounts::terms($row), $subtotal);
+                $codeMessage = __('Code appliqué.');
+            }
+        }
+        $total = $subtotal - $discount + ($fee ?? 0);
+
         return [
             'valid' => $valid,
+            'discount' => $discount > 0 ? Money::fcfa($discount) : null,
+            'discount_message' => $codeMessage,
             'lines' => $lines,
             'count' => $count,
             'subtotal' => Money::fcfa($subtotal),
@@ -111,8 +128,8 @@ final class CartQuote
             'delivery_chosen' => $fee !== null,
             'zone_name' => $zone?->name,
             'pickup_name' => $pickup?->name,
-            'total_amount' => $subtotal + ($fee ?? 0),
-            'total' => Money::fcfa($subtotal + ($fee ?? 0)),
+            'total_amount' => $total,
+            'total' => Money::fcfa($total),
         ];
     }
 }
