@@ -124,6 +124,12 @@
         </div>
     </div>
 
+    <div data-installation hidden class="conteneur mt-10 rounded-2xl bg-creme p-4 text-sm print:hidden">
+        <p class="font-bold text-vert">{{ __('Gardez la boutique sur votre téléphone') }}</p>
+        <button type="button" data-installer hidden class="bouton-principal mt-2">{{ __('Installer l’application') }}</button>
+        <p data-aide-iphone hidden class="mt-1">{{ __('Sur iPhone : touchez « Partager », puis « Sur l’écran d’accueil ».') }}</p>
+    </div>
+
     <footer class="mt-16 bg-vert-fonce pb-24 pt-10 text-sm text-white lg:pb-10 print:hidden">
         <div class="conteneur grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div>

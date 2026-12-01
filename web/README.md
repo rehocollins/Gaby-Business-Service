@@ -163,6 +163,12 @@ Après la connexion de l'équipe, introuvable hors développement pour le moment
 - **Retour revendable :** la boutique ne sait pas de quel lot vient l'article ; par prudence il est attribué d'abord à un lot bloqué ou périmé, et ne revient alors pas en vente.
 - Le stock d'un produit suivi ne se change que par ses lots. L'import ne crée pas de lots.
 
+## Application installable
+
+La boutique s'installe sur le téléphone (bouton quand le navigateur le propose ; sur iPhone, « Partager » puis « Sur l'écran d'accueil »). Il faut une adresse **HTTPS** (ou `localhost`). [sw.js](public/sw.js) ne garde **aucune page** : seulement les fichiers de style et de script et la page « hors ligne ». Pour changer ce qu'il garde, augmentez son numéro de version.
+
+**Pas encore fait :** les notifications sur le téléphone, écran fermé. Il faut une clé « Web Push » de Firebase et des identifiants serveur autorisés à envoyer : à décider avec l'hébergeur.
+
 ## Produits les plus demandés
 
 `/equipe/demande`, pour le propriétaire et le gérant : par produit, les **unités livrées**, les **unités commandées** (commandes non annulées) et les **favoris**, sur 30 jours, 90 jours ou depuis le début. Uniquement des totaux, sans nom de client.
