@@ -57,7 +57,7 @@ try {
     </style></head><body>
     <header><img src="/images/marque/logo-horizontal.webp" alt="Gaby Business &amp; Services"></header>
     <h1>Comment acheter sur notre boutique</h1>
-    <ul class="points"><li><strong>Aucun compte n’est nécessaire</strong> pour commander.</li><li>Aucun paiement ne se fait sur le site.</li><li>Livraison à Yaoundé.</li></ul>
+    <ul class="points"><li><strong>Aucun compte n’est nécessaire</strong> pour commander.</li><li>Aucun paiement ne se fait sur le site.</li><li>Livraison à Yaoundé ; expédition dans les autres villes, payée d’avance après confirmation.</li></ul>
     <ol>${etapes.map((e) => `<li><strong>${echapper(e.titre)}.</strong> ${echapper(e.texte)}</li>`).join('')}</ol>
     <p class="note">${AVIS}<br><strong>${PRUDENCE}</strong></p>
     ${pages.join('')}</body></html>`);

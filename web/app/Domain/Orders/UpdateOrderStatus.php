@@ -2,6 +2,7 @@
 
 namespace App\Domain\Orders;
 
+use App\Domain\Payments\Balance;
 use App\Domain\Staff\Role;
 use Illuminate\Support\Facades\DB;
 
@@ -33,7 +34,13 @@ final class UpdateOrderStatus
             if (! $from->canBecome($to, $order->fulfillment_method)) {
                 throw new OrderActionRefused(OrderActionRefused::TRANSITION_NOT_ALLOWED);
             }
-            if ($to === OrderStatus::Delivering && ! $this->isActiveCourier($order->courier_id)) {
+            // Une expédition part par un transporteur, sans livreur, mais seulement une fois entièrement payée.
+            // La commande est verrouillée : un remboursement simultané ne peut pas se glisser entre les deux.
+            if ($to === OrderStatus::Delivering && $order->fulfillment_method === 'shipping') {
+                if (Balance::of($order) > 0) {
+                    throw new OrderActionRefused(OrderActionRefused::PAYMENT_REQUIRED);
+                }
+            } elseif ($to === OrderStatus::Delivering && ! $this->isActiveCourier($order->courier_id)) {
                 throw new OrderActionRefused(OrderActionRefused::COURIER_REQUIRED);
             }
 

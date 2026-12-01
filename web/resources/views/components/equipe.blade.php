@@ -12,6 +12,7 @@
         ['staff.products', 'Produits', Ability::ManageCatalog->allows($role), ['staff.product', 'staff.product.*', 'staff.products', 'staff.products.*']],
         ['staff.stock', 'Stock', Ability::ViewStock->allows($role), ['staff.stock', 'staff.variant']],
         ['staff.categories', 'Catégories', Ability::ManageCatalog->allows($role), ['staff.categories', 'staff.category']],
+        ['staff.delivery', 'Livraison', Ability::ManageDelivery->allows($role), ['staff.delivery']],
         ['staff.demand', 'Demande', Ability::ManageCatalog->allows($role), ['staff.demand']],
         ['staff.settings', 'Réglages', Ability::ManageSettings->allows($role), ['staff.settings']],
     ], fn (array $lien) => $lien[2]);
@@ -29,9 +30,11 @@
     @vite(['resources/css/app.css'])
 </head>
 <body class="bg-neutral-50">
+    @if (config('shop.online') !== true)
     <p class="bg-epice px-4 py-2 text-center text-xs font-semibold text-white">
         APERÇU : administration en développement. Les données et les photos sont enregistrées sur cet ordinateur.
     </p>
+    @endif
 
     <header class="border-b border-neutral-200 bg-white">
         <div class="conteneur flex flex-wrap items-center justify-between gap-3 py-3">

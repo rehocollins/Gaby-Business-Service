@@ -26,6 +26,9 @@
         @if (Ability::ManageCatalog->allows($role))
             <li><a href="{{ route('staff.demand') }}" class="bloc block bg-white hover:border-vert"><strong class="text-vert">Demande</strong><span class="mt-1 block text-sm text-neutral-600">Produits les plus demandés</span></a></li>
         @endif
+        @if (Ability::ManageDelivery->allows($role))
+            <li><a href="{{ route('staff.delivery') }}" class="bloc block bg-white hover:border-vert"><strong class="text-vert">Livraison</strong><span class="mt-1 block text-sm text-neutral-600">Zones, tarifs et points de retrait</span></a></li>
+        @endif
         @if (Ability::ManageSettings->allows($role))
             <li><a href="{{ route('staff.settings') }}" class="bloc block bg-white hover:border-vert"><strong class="text-vert">Réglages</strong><span class="mt-1 block text-sm text-neutral-600">Numéro WhatsApp de la boutique</span></a></li>
         @endif

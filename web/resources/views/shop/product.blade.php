@@ -124,7 +124,7 @@
                 <div class="space-y-4 rounded-2xl border border-neutral-200 p-4 text-sm shadow-sm lg:sticky lg:top-36">
                     <div>
                         <h2 class="font-bold">Livraison</h2>
-                        <p class="mt-1 text-neutral-700">À Yaoundé, tarif selon la zone. Retrait en boutique si disponible.</p>
+                        <p class="mt-1 text-neutral-700">À Yaoundé, tarif selon la zone. @if (\App\Domain\Delivery\ManageDelivery::hasShipping())Expédition dans les autres villes, payée d’avance. @endif Retrait en boutique si disponible.</p>
                     </div>
                     <div class="border-t border-neutral-200 pt-4">
                         <h2 class="font-bold">Paiement</h2>

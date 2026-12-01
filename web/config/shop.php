@@ -2,6 +2,9 @@
 
 return [
 
+    // Ouverture au public. Fermé par défaut ; lire docs/mise-en-ligne.md et lancer « php artisan shop:pret » avant.
+    'online' => env('SHOP_ONLINE', false),
+
     // Photos des produits, rangées sur le serveur.
     'photos' => [
         'disk' => 'photos',

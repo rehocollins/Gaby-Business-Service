@@ -7,6 +7,7 @@
     $heure = fn (string $date) => \Illuminate\Support\Carbon::parse($date, 'UTC')->timezone('Africa/Douala')->format('d/m/Y à H:i');
     $statut = OrderStatus::from($order->status);
     $livraison = $order->fulfillment_method === 'delivery';
+    $expedition = $order->fulfillment_method === 'shipping';
     $solde = Balance::of($order);
     $facturation = $order->billing_address ? json_decode($order->billing_address, true) : null;
     $moyens = ['cash' => 'Espèces', 'orange_money' => 'Orange Money', 'mtn_momo' => 'MTN MoMo'];
@@ -15,7 +16,7 @@
     $etapes = array_filter(OrderStatus::cases(), fn (OrderStatus $vers) => $vers !== OrderStatus::Cancelled
         && $statut->canBecome($vers, $order->fulfillment_method)
         && (! $courier || in_array($vers, [OrderStatus::Delivering, OrderStatus::Delivered], true)));
-    $libelles = ['confirmed' => 'Confirmer la commande', 'delivering' => 'Partir en livraison', 'ready' => 'Prête à retirer', 'delivered' => $livraison ? 'Marquer « livrée »' : 'Marquer « retirée »'];
+    $libelles = ['confirmed' => 'Confirmer la commande', 'delivering' => $expedition ? 'Marquer « expédiée »' : 'Partir en livraison', 'ready' => 'Prête à retirer', 'delivered' => $order->fulfillment_method === 'pickup' ? 'Marquer « retirée »' : 'Marquer « livrée »'];
     $nomLivreur = $couriers->firstWhere('id', $order->courier_id)?->name;
 @endphp
 
@@ -23,7 +24,7 @@
     <p class="mt-1 text-sm"><a href="{{ route('staff.orders') }}" class="underline">← Toutes les commandes</a></p>
 
     <div class="mt-3 flex max-w-3xl flex-wrap items-center gap-3">
-        <span class="rounded-full bg-vert px-3 py-1 text-sm font-semibold text-white">{{ $statut->label() }}</span>
+        <span class="rounded-full bg-vert px-3 py-1 text-sm font-semibold text-white">{{ $statut->label($order->fulfillment_method) }}</span>
         <span class="text-sm text-neutral-600">Passée le {{ $heure($order->created_at) }}</span>
     </div>
     @if ($statut === OrderStatus::Pending && $order->expires_at)
@@ -34,13 +35,17 @@
     @endif
 
     <section class="bloc mt-4 max-w-3xl bg-white" aria-labelledby="titre-client">
-        <h2 id="titre-client" class="font-bold">{{ $livraison ? 'Client et livraison' : 'Client et retrait' }}</h2>
+        <h2 id="titre-client" class="font-bold">{{ ['delivery' => 'Client et livraison', 'shipping' => 'Client et expédition', 'pickup' => 'Client et retrait'][$order->fulfillment_method] }}</h2>
         <dl class="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             <div><dt class="inline text-neutral-600">Nom :</dt> <dd class="inline">{{ $order->first_name }} {{ $order->last_name }}</dd></div>
             <div><dt class="inline text-neutral-600">WhatsApp :</dt> <dd class="inline"><a href="tel:{{ preg_replace('/[^0-9+]/', '', $order->whatsapp_phone) }}" class="underline">{{ $order->whatsapp_phone }}</a></dd></div>
             @if ($order->secondary_phone)<div><dt class="inline text-neutral-600">2ᵉ numéro :</dt> <dd class="inline">{{ $order->secondary_phone }}</dd></div>@endif
             @unless ($courier)<div><dt class="inline text-neutral-600">Contact :</dt> <dd class="inline break-all">{{ $order->contact }}</dd></div>@endunless
-            @if ($livraison)
+            @if ($expedition)
+                <div><dt class="inline text-neutral-600">Ville :</dt> <dd class="inline">{{ $order->city }}</dd></div>
+                <div><dt class="inline text-neutral-600">Quartier ou agence :</dt> <dd class="inline">{{ $order->neighborhood }}</dd></div>
+                <div><dt class="inline text-neutral-600">Destination :</dt> <dd class="inline">{{ $order->delivery_zone_name }}</dd></div>
+            @elseif ($livraison)
                 <div><dt class="inline text-neutral-600">Quartier :</dt> <dd class="inline">{{ $order->neighborhood }}, {{ $order->city }}</dd></div>
                 <div><dt class="inline text-neutral-600">Repère :</dt> <dd class="inline">{{ $order->landmark }}</dd></div>
                 <div><dt class="inline text-neutral-600">Zone :</dt> <dd class="inline">{{ $order->delivery_zone_name }}</dd></div>
@@ -73,7 +78,7 @@
             @endforeach
         </ul>
         <dl class="mt-2 space-y-1 border-t border-neutral-200 pt-2 text-sm">
-            <div class="flex justify-between"><dt>Livraison</dt><dd>{{ (int) $order->delivery_fee === 0 ? 'GRATUIT' : Money::fcfa((int) $order->delivery_fee) }}</dd></div>
+            <div class="flex justify-between"><dt>{{ $expedition ? 'Expédition' : 'Livraison' }}</dt><dd>{{ (int) $order->delivery_fee === 0 ? 'GRATUIT' : Money::fcfa((int) $order->delivery_fee) }}</dd></div>
             <div class="flex justify-between font-bold"><dt>Total</dt><dd>{{ Money::fcfa((int) $order->total) }}</dd></div>
             @unless ($courier)<div class="flex justify-between"><dt>Déjà encaissé</dt><dd>{{ Money::fcfa((int) $order->amount_paid) }}</dd></div>@endunless
             <div class="flex justify-between text-base font-bold {{ $solde < 0 ? 'text-epice' : 'text-vert' }}"><dt>{{ $solde < 0 ? 'À rembourser' : 'Reste à encaisser' }}</dt><dd>{{ Money::fcfa(abs($solde)) }}</dd></div>
@@ -98,6 +103,10 @@
                 </form>
             @endif
         </section>
+    @endif
+
+    @if ($expedition && $solde > 0 && $statut === OrderStatus::Confirmed)
+        <p class="mt-4 max-w-3xl rounded-xl border border-epice bg-white p-3 text-sm font-semibold text-epice">Expédition à payer d’avance : enregistrez le paiement complet ({{ Money::fcfa($solde) }} restants) avant de marquer « expédiée ».</p>
     @endif
 
     @if ($etapes)
@@ -166,7 +175,7 @@
             <ul class="mt-2 space-y-1 text-sm text-neutral-700">
                 @foreach ($events as $e)
                     <li>{{ $heure($e->created_at) }} ·
-                        @if ($e->type === 'status') {{ OrderStatus::from($e->to_status)->label() }}@elseif ($e->type === 'courier') Livreur attribué @else {{ $e->type }} @endif
+                        @if ($e->type === 'status') {{ OrderStatus::from($e->to_status)->label($order->fulfillment_method) }}@elseif ($e->type === 'courier') Livreur attribué @else {{ $e->type }} @endif
                         · {{ $e->author ?? 'automatique' }}@if ($e->reason) · « {{ $e->reason }} »@endif</li>
                 @endforeach
             </ul>

@@ -23,6 +23,7 @@ class OrderController extends StaffController
     private const REFUSALS = [
         OrderActionRefused::TRANSITION_NOT_ALLOWED => 'Ce changement n’est plus possible : l’état de la commande a peut-être changé. Rechargez la page.',
         OrderActionRefused::COURIER_REQUIRED => 'Attribuez d’abord un livreur actif.',
+        OrderActionRefused::PAYMENT_REQUIRED => 'Une expédition se paie d’avance : le paiement complet doit être enregistré avant d’expédier.',
         OrderActionRefused::INVALID_COURIER => 'Ce livreur n’est pas disponible.',
         OrderActionRefused::REASON_REQUIRED => 'Indiquez le motif de l’annulation (1 000 caractères au plus).',
         OrderActionRefused::GOODS_NOT_RETURNED => 'La commande est partie en livraison : confirmez que la marchandise est revenue.',

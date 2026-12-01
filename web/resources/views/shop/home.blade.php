@@ -3,7 +3,7 @@
         <section class="mt-4 overflow-hidden rounded-2xl bg-vert px-6 py-10 text-white md:px-12 md:py-14">
             <p class="text-sm font-semibold text-or">Supermarché · Gros et détail · Gaby Spices</p>
             <h1 class="mt-2 max-w-xl text-3xl font-bold leading-tight md:text-4xl">Vos achats, notre expertise.</h1>
-            <p class="mt-3 max-w-lg text-white/85">De bons produits, des prix compétitifs et un service sérieux, avec livraison à Yaoundé.</p>
+            <p class="mt-3 max-w-lg text-white/85">De bons produits, des prix compétitifs et un service sérieux, avec livraison à Yaoundé{{ \App\Domain\Delivery\ManageDelivery::hasShipping() ? ' et expédition ailleurs au Cameroun' : '' }}.</p>
             <a href="{{ route('search') }}" class="bouton-principal mt-6">Voir les produits</a>
         </section>
 

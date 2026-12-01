@@ -26,7 +26,7 @@ final class CustomerOrders
         return $page->through(fn (object $order) => [
             'number' => $order->number,
             'date' => $order->created_at,
-            'status' => OrderStatus::from($order->status)->label(),
+            'status' => OrderStatus::from($order->status)->label($order->fulfillment_method),
             'total' => (int) $order->total,
             'balance' => Balance::of($order),
             'items' => $items->get($order->id, collect())->map(fn ($i) => [

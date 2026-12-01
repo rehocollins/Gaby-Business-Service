@@ -24,6 +24,14 @@ WhatsApp s'ouvre **sur une action du client** : une ouverture automatique après
 - La commande n'est pas rattachée plus tard à un compte : un numéro ou un e-mail saisi n'est pas vérifié.
 - L'écran de l'équipe signale une commande sans compte en attente : **vérifier avec le client avant de confirmer**.
 
+## Expédition hors de Yaoundé
+
+- Les destinations se créent dans **Équipe > Livraison**. Sans destination proposée, le choix n'apparaît pas.
+- Une destination peut demander au client d'**écrire sa ville** ; sinon la ville est le nom de la destination, fixé par le serveur.
+- Le serveur refuse un tarif de Yaoundé pour une expédition, et l'inverse.
+- **Paiement d'avance seulement.** La commande ne passe à « expédiée » qu'**entièrement payée** ; aucun livreur n'est demandé. États : confirmée, expédiée, livrée.
+- Comme les autres, une commande sans confirmation ni paiement expire après 48 h.
+
 ## Règles de calcul
 
 | Règle | Détail |

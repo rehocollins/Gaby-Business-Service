@@ -2,7 +2,7 @@
 
 [← Retour au README](../README.md) · [Page de livraison](page-livraison.md) · [Équipe et alertes](administration.md)
 
-Livraison à **Yaoundé uniquement**. La règle des deux tentatives est **confirmée** ; les autres règles sont des propositions.
+**Livraison** à Yaoundé ; **expédition** vers les autres villes, payée d'avance ([règles](commandes.md#expédition-hors-de-yaoundé)). Le suivi du transporteur n'est pas géré par la plateforme. La suite concerne la livraison à Yaoundé. La règle des deux tentatives est **confirmée** ; les autres règles sont des propositions.
 
 ## Attribution et délai
 

@@ -30,9 +30,9 @@
                 <a href="{{ route('staff.order', $order->id) }}" class="bloc block bg-white hover:border-vert">
                     <span class="flex flex-wrap items-center justify-between gap-2">
                         <strong class="text-vert">{{ $order->number }}</strong>
-                        <span class="rounded-full bg-creme px-3 py-1 text-xs font-semibold text-vert">{{ OrderStatus::from($order->status)->label() }}</span>
+                        <span class="rounded-full bg-creme px-3 py-1 text-xs font-semibold text-vert">{{ OrderStatus::from($order->status)->label($order->fulfillment_method) }}</span>
                     </span>
-                    <span class="mt-1 block text-sm">{{ $order->first_name }} {{ $order->last_name }} · {{ $order->fulfillment_method === 'delivery' ? "Livraison : $order->neighborhood" : "Retrait : $order->pickup_name" }}</span>
+                    <span class="mt-1 block text-sm">{{ $order->first_name }} {{ $order->last_name }} · {{ \App\Domain\Orders\OrderMessage::reception($order) }}</span>
                     <span class="mt-1 block text-sm">
                         Total : <strong>{{ Money::fcfa((int) $order->total) }}</strong>
                         @if (Balance::of($order) > 0) · Reste à encaisser : {{ Money::fcfa(Balance::of($order)) }}

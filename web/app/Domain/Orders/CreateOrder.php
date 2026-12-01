@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
@@ -89,9 +90,9 @@ final class CreateOrder
             [$lines, $subtotal] = $this->priceLines($data['items']);
 
             // 5. Réception.
-            $reception = $data['fulfillment_method'] === 'delivery'
-                ? $this->delivery($data, $subtotal)
-                : $this->pickup($data);
+            $reception = $data['fulfillment_method'] === 'pickup'
+                ? $this->pickup($data)
+                : $this->delivery($data, $subtotal);
 
             $total = $subtotal + $reception['delivery_fee'];
             if ($total !== $data['expected_total']) {
@@ -209,15 +210,25 @@ final class CreateOrder
     private function delivery(array $data, int $subtotal): array
     {
         $zone = DB::table('delivery_zones')->where('id', $data['delivery_zone_id'])->sharedLock()->first();
-        if (! $zone || ! $zone->active) {
+        $shipping = $data['fulfillment_method'] === 'shipping';
+        // Le genre est vérifié ici : un tarif de Yaoundé ne peut pas servir à une expédition, ni l'inverse.
+        if (! $zone || ! $zone->active || $zone->kind !== ($shipping ? 'shipping' : 'local')) {
             throw new OrderRejected(OrderRejected::DELIVERY_UNAVAILABLE);
+        }
+        $city = config('shop.city');
+        if ($shipping) {
+            // La ville vient de la destination, sauf pour « Autre ville » où le client l'écrit.
+            $city = $zone->any_city ? trim((string) ($data['destination_city'] ?? '')) : mb_substr($zone->name, 0, 60);
+            if ($city === '') {
+                throw ValidationException::withMessages(['destination_city' => 'Écrivez le nom de votre ville.']);
+            }
         }
 
         return [
             'country' => config('shop.country'),
-            'city' => config('shop.city'),
+            'city' => $city,
             'neighborhood' => $data['neighborhood'],
-            'landmark' => $data['landmark'],
+            'landmark' => $shipping ? null : $data['landmark'],
             'delivery_zone_id' => $zone->id,
             'delivery_zone_name' => $zone->name,
             'delivery_base_fee' => $zone->fee,
@@ -283,11 +294,13 @@ final class CreateOrder
      */
     public static function customerRules(array $input): array
     {
-        $delivery = ($input['fulfillment_method'] ?? null) === 'delivery';
+        $method = $input['fulfillment_method'] ?? null;
+        $delivery = $method === 'delivery';
+        $shipping = $method === 'shipping';
         $phone = ['string', 'max:32', 'regex:'.self::PHONE_PATTERN];
 
         return [
-            'fulfillment_method' => ['required', Rule::in(['delivery', 'pickup'])],
+            'fulfillment_method' => ['required', Rule::in(['delivery', 'pickup', 'shipping'])],
             // Téléphone ou e-mail, au format contrôlé.
             'contact' => ['required', 'string', 'max:191', function (string $attribute, mixed $value, \Closure $fail) {
                 if (! is_string($value) || (! filter_var($value, FILTER_VALIDATE_EMAIL) && ! preg_match(self::PHONE_PATTERN, $value))) {
@@ -300,11 +313,13 @@ final class CreateOrder
             'secondary_phone' => ['nullable', ...$phone],
             'note' => ['nullable', 'string', 'max:1000'],
             'city' => $delivery ? ['required', Rule::in([config('shop.city')])] : ['exclude'],
-            'neighborhood' => $delivery ? ['required', 'string', 'max:120'] : ['exclude'],
+            'destination_city' => $shipping ? ['nullable', 'string', 'max:60'] : ['exclude'],
+            'neighborhood' => $delivery || $shipping ? ['required', 'string', 'max:120'] : ['exclude'],
             'landmark' => $delivery ? ['required', 'string', 'max:255'] : ['exclude'],
-            'delivery_zone_id' => $delivery ? ['required', 'integer'] : ['exclude'],
-            'pickup_location_id' => $delivery ? ['exclude'] : ['required', 'integer'],
-            'payment_choice' => ['required', Rule::in(['on_delivery', 'advance'])],
+            'delivery_zone_id' => $delivery || $shipping ? ['required', 'integer'] : ['exclude'],
+            'pickup_location_id' => $method === 'pickup' ? ['required', 'integer'] : ['exclude'],
+            // Expédition : paiement d'avance seulement (décision de la boutique).
+            'payment_choice' => ['required', Rule::in($shipping ? ['advance'] : ['on_delivery', 'advance'])],
             'billing_address' => ['nullable', 'array:country,first_name,last_name,address,city,province,postal_code,phone'],
             'billing_address.country' => ['required_with:billing_address', 'string', 'max:60'],
             'billing_address.first_name' => ['required_with:billing_address', 'string', 'max:100'],

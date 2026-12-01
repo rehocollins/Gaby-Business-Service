@@ -240,14 +240,26 @@ function pageCommande(page) {
     const mode = () => valeur('fulfillment_method');
     const choix = () => ({
         fulfillment_method: mode(),
-        delivery_zone_id: mode() === 'delivery' ? valeur('delivery_zone_id') : null,
+        delivery_zone_id: { delivery: valeur('delivery_zone_id'), shipping: valeur('shipping_zone_id') }[mode()] ?? null,
         pickup_location_id: mode() === 'pickup' ? valeur('pickup_location_id') : null,
     });
+    let paiementImpose = false; // l'expédition a coché « d'avance » à la place du client
 
     // Changer de mode masque des champs sans effacer la saisie.
     function appliquerMode() {
-        page.querySelectorAll('[data-mode]').forEach((el) => (el.hidden = el.dataset.mode !== mode()));
-        un('[data-libelle-facturation]').textContent = mode() === 'pickup' ? 'Utiliser mes coordonnées' : 'Identique à l’adresse de livraison';
+        page.querySelectorAll('[data-mode]').forEach((el) => (el.hidden = !el.dataset.mode.split(' ').includes(mode())));
+        // « Votre ville » n'est demandée que pour une destination qui couvre plusieurs villes.
+        const ville = un('[data-ville-champ]');
+        if (ville) ville.hidden = !un('input[name="shipping_zone_id"]:checked')?.hasAttribute('data-ville-libre');
+        const aLaReception = un('input[name="payment_choice"][value="on_delivery"]');
+        if (mode() === 'shipping' && aLaReception.checked) {
+            un('input[name="payment_choice"][value="advance"]').checked = true;
+            paiementImpose = true;
+        } else if (mode() !== 'shipping' && paiementImpose) {
+            aLaReception.checked = true;
+            paiementImpose = false;
+        }
+        un('[data-libelle-facturation]').textContent = { pickup: 'Utiliser mes coordonnées', shipping: 'Identique au lieu de réception' }[mode()] ?? 'Identique à l’adresse de livraison';
         un('[data-facturation-autre]').hidden = valeur('facturation') !== 'other';
     }
 
@@ -295,7 +307,10 @@ function pageCommande(page) {
     function montrerErreurs(erreurs) {
         let premiere = null;
         let autres = '';
-        Object.entries(erreurs).forEach(([nom, messages]) => {
+        // En expédition, la destination et le lieu de réception ont leurs propres champs.
+        const autres_noms = mode() === 'shipping' ? { delivery_zone_id: 'shipping_zone_id', neighborhood: 'shipping_place' } : {};
+        Object.entries(erreurs).forEach(([recu, messages]) => {
+            const nom = autres_noms[recu] ?? recu;
             const zone = page.querySelector(`[data-erreur-de="${CSS.escape(nom)}"]`);
             const champ = formulaire.elements[nom];
             if (champ instanceof HTMLElement) champ.setAttribute('aria-invalid', 'true');
@@ -320,6 +335,10 @@ function pageCommande(page) {
         if (mode() === 'delivery') {
             for (const nom of ['city', 'neighborhood', 'landmark']) donnees[nom] = valeur(nom) || null;
         }
+        if (mode() === 'shipping') {
+            donnees.neighborhood = valeur('shipping_place') || null;
+            donnees.destination_city = valeur('destination_city') || null;
+        }
         if (valeur('facturation') === 'other') {
             donnees.billing_address = {};
             for (const nom of ['country', 'first_name', 'last_name', 'address', 'city', 'province', 'postal_code', 'phone']) {
@@ -331,7 +350,7 @@ function pageCommande(page) {
 
     formulaire.addEventListener('change', (e) => {
         appliquerMode();
-        if (['fulfillment_method', 'delivery_zone_id', 'pickup_location_id'].includes(e.target.name)) actualiser();
+        if (['fulfillment_method', 'delivery_zone_id', 'shipping_zone_id', 'pickup_location_id'].includes(e.target.name)) actualiser();
     });
 
     formulaire.addEventListener('submit', async (e) => {

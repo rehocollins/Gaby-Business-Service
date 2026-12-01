@@ -21,10 +21,12 @@ final class OrderMessage
             $label = $item->variant_label === 'Standard' ? '' : " $item->variant_label";
             $lines[] = "- $item->quantity × $item->product_name$label (".Money::fcfa((int) $item->unit_price).') = '.Money::fcfa((int) $item->total);
         }
-        $delivery = $order->fulfillment_method === 'delivery';
-        $lines[] = $delivery
-            ? "Livraison à domicile ($order->city, $order->neighborhood) : ".((int) $order->delivery_fee === 0 ? 'GRATUIT' : Money::fcfa((int) $order->delivery_fee))
-            : "Retrait en boutique : $order->pickup_name — gratuit";
+        $fee = (int) $order->delivery_fee === 0 ? 'GRATUIT' : Money::fcfa((int) $order->delivery_fee);
+        $lines[] = match ($order->fulfillment_method) {
+            'delivery' => "Livraison à domicile ($order->city, $order->neighborhood) : $fee",
+            'shipping' => "Expédition ($order->city, $order->neighborhood) : $fee",
+            default => "Retrait en boutique : $order->pickup_name — gratuit",
+        };
         $lines[] = 'Total : '.Money::fcfa((int) $order->total);
         $lines[] = 'Paiement : '.self::paymentChoice($order);
         $lines[] = "Commande n° $order->number";
@@ -48,6 +50,9 @@ final class OrderMessage
         if ($order->fulfillment_method === 'delivery') {
             $lines[] = "Livraison : $order->neighborhood, $order->city ($order->delivery_zone_name)";
             $lines[] = "Repère : $order->landmark";
+        } elseif ($order->fulfillment_method === 'shipping') {
+            $lines[] = "EXPÉDITION vers $order->city : $order->neighborhood ($order->delivery_zone_name)";
+            $lines[] = 'À payer d’avance, avant l’envoi.';
         } else {
             $lines[] = "Retrait en boutique : $order->pickup_name";
         }
@@ -78,13 +83,31 @@ final class OrderMessage
         $text = match (OrderStatus::from($order->status)) {
             OrderStatus::Pending => "nous avons bien reçu votre commande n° $order->number.",
             OrderStatus::Confirmed => "votre commande n° $order->number est confirmée. Total : ".Money::fcfa((int) $order->total).".$due",
-            OrderStatus::Delivering => "votre commande n° $order->number est en livraison.$due",
+            OrderStatus::Delivering => $order->fulfillment_method === 'shipping'
+                ? "votre commande n° $order->number est expédiée vers $order->city."
+                : "votre commande n° $order->number est en livraison.$due",
             OrderStatus::Ready => "votre commande n° $order->number est prête à retirer ($order->pickup_name, $order->pickup_address).$due",
             OrderStatus::Delivered => "merci pour votre commande n° $order->number.$due",
             OrderStatus::Cancelled => "votre commande n° $order->number est annulée.".($balance < 0 ? ' Somme à vous rembourser : '.Money::fcfa(-$balance).'.' : ''),
         };
 
         return "Bonjour $order->first_name, $text — Gaby Business & Services";
+    }
+
+    /** Message préparé pour un client de Yaoundé dont le quartier manque : il le complète lui-même. */
+    public static function unlistedNeighborhood(): string
+    {
+        return 'Bonjour, mon quartier à Yaoundé n’apparaît pas dans les zones de livraison. Mon quartier est : ';
+    }
+
+    /** La réception en quelques mots, pour les listes et les récapitulatifs. */
+    public static function reception(object $order): string
+    {
+        return match ($order->fulfillment_method) {
+            'delivery' => "Livraison ($order->neighborhood)",
+            'shipping' => "Expédition ($order->city, $order->neighborhood)",
+            default => "Retrait : $order->pickup_name",
+        };
     }
 
     public static function paymentChoice(object $order): string

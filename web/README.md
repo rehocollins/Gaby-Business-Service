@@ -15,7 +15,7 @@ Commandes en ligne et suivi par l’équipe (en développement), paiements enreg
 | `CancelOrder` : annulation et remise en stock une seule fois | Frais retenus à l'annulation (conditions de vente non publiées) |
 | `orders:expire` : expiration après 48 h, planifiée toutes les 15 minutes | Alertes, rappel avant expiration, messages au client |
 | `RecordPayment` et `Balance` : encaissements, remboursements et soldes | Report entre commandes, reçus, déclarations des livreurs, modèle de retour |
-| Refus de démarrer en production avec une variable d'émulateur | Boutique ouverte au public (les pages restent introuvables hors développement) |
+| Refus de démarrer en production avec une variable d'émulateur ; interrupteur d'ouverture (fermé par défaut) et contrôle `php artisan shop:pret` | Boutique ouverte au public : voir [mise en ligne](../docs/mise-en-ligne.md) |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
 | Connexion Google et équipe, sessions, rôles par `staff:role` | Gestion du personnel à l'écran, suppression de compte |
 | Favoris ; liste des commandes, récapitulatif et suggestions sur « Mon compte » | Reçus, coordonnées enregistrées, accords |
@@ -144,6 +144,10 @@ Tant qu'aucune commande n'est enregistrée, seuls les favoris donnent un indice.
 **Équipe** (`/equipe/commandes`), selon les [rôles](../docs/administration.md#rôles-du-personnel) : les attentes en premier ; confirmation et étapes ; livreur ; encaissements et remboursements, et annulation avec motif (propriétaire et gérant) ; message WhatsApp préparé pour le client. Un livreur ne voit que ses livraisons à faire.
 
 **Avant d'ouvrir à de vrais clients :** remplacer les zones de livraison d'exemple ; rédiger les conditions de vente (la page les annonce « à rédiger ») ; confirmer les moyens de paiement ; installer la tâche cron d'expiration. **Pas encore fait :** modification d'une commande, codes de réduction, notification sur téléphone d'une nouvelle commande, suivi « client prévenu », date prévue et échecs de livraison, retours, panier enregistré avec le compte.
+
+## Livraison
+
+**Équipe > Livraison** (`/equipe/livraison`), pour le propriétaire et le gérant : zones de Yaoundé (quartiers, frais, seuil de gratuité, délai annoncé), **destinations d'expédition** hors de Yaoundé (payées d'avance, expédiées une fois payées) et points de retrait. Rien n'est supprimé, on **masque**. Les commandes passées gardent leurs tarifs. Tant qu'une zone active porte « (exemple) » dans son nom, la page de commande signale des données d'essai. Refaites ensuite le [guide d'achat](#guide-dachat).
 
 ## Guide d'achat
 

@@ -15,6 +15,8 @@ final class OrderActionRefused extends RuntimeException
 
     public const COURIER_REQUIRED = 'courier_required';
 
+    public const PAYMENT_REQUIRED = 'payment_required'; // expédition : payée d'avance
+
     public const INVALID_COURIER = 'invalid_courier';
 
     public const REASON_REQUIRED = 'reason_required';

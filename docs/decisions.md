@@ -34,7 +34,7 @@
 
 | Sujet | Décision |
 | --- | --- |
-| Zone desservie | **Livraison à Yaoundé uniquement**, sans expédition vers d'autres villes. |
+| Zone desservie | **Livraison à Yaoundé**, et **expédition dans les autres villes du Cameroun** (décision du 1ᵉʳ décembre 2026 ; remplace « Yaoundé uniquement »). Un tarif par destination, saisi dans l'espace équipe ; au départ **5 000 FCFA pour toute ville hors de Yaoundé**. Expédition **payée d'avance seulement**, après confirmation et avant l'envoi. |
 | Page de livraison | Informations de la page de référence, plus : **point de repère obligatoire** en livraison, **nom et WhatsApp** au retrait, note facultative. |
 | Offres | Cases d'accord décochées par défaut ; aucun envoi en V1. |
 | Tentatives de livraison | **Deux**, puis le gérant décide d'annuler ou non. |

@@ -50,7 +50,7 @@ Deux choix présentés côte à côte : **Livraison à domicile** (par défaut) 
 
 ## 4. Zone de livraison
 
-**La livraison est assurée à Yaoundé uniquement.** La page l'indique clairement. Les zones de la ville sont affichées sous forme de liste à choix unique. Chaque choix montre :
+**La livraison à domicile est assurée à Yaoundé.** La page l'indique clairement ; les autres villes passent par l'[expédition](commandes.md#expédition-hors-de-yaoundé). Les zones de la ville sont affichées sous forme de liste à choix unique. Chaque choix montre :
 
 - le nom de la zone (ex. « Yaoundé — Zone 1 ») ;
 - les quartiers couverts, **lisibles en entier**, avec un bouton « Voir tout » si la liste est longue ;
@@ -117,6 +117,6 @@ Tant qu'aucune zone n'est choisie, le montant est présenté comme « Total hors
 | Point de repère et note | Ajoutés | Faciliter la livraison |
 | Nom et WhatsApp au retrait | Demandés | Prévenir et identifier le client |
 | Compte | Facultatif | [Décision](decisions.md#commandes-et-argent) du 1ᵉʳ décembre 2026 |
-| Villes | Yaoundé uniquement, sans expédition par agence | Zone desservie par Gaby |
+| Villes | Livraison à Yaoundé ; expédition ailleurs, payée d’avance | [Décision](decisions.md#livraison-équipe-et-messages) du 1ᵉʳ décembre 2026 |
 | Rappels de panier et envoi d'offres | Les accords sont enregistrés, **aucun envoi automatique en V1** | Ces envois ne sont pas dans le périmètre |
 | Mention « paiements sécurisés et chiffrés » | Non reprise | Aucun paiement n'a lieu sur la plateforme |

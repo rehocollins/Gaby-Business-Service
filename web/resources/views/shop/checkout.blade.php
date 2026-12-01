@@ -45,8 +45,9 @@
                 <section>
                     <h2 class="text-lg font-bold">Mode de réception</h2>
                     <div class="mt-3 grid grid-cols-2 gap-3">
-                        @foreach (['delivery' => 'Livraison à domicile', 'pickup' => 'Retrait en boutique'] as $value => $label)
+                        @foreach (['delivery' => 'Livraison à Yaoundé', 'pickup' => 'Retrait en boutique', 'shipping' => 'Expédition hors de Yaoundé'] as $value => $label)
                             @continue($value === 'pickup' && $pickups->isEmpty())
+                            @continue($value === 'shipping' && $shippings->isEmpty())
                             <label class="cursor-pointer rounded-xl border-2 border-neutral-200 p-4 text-center text-sm font-semibold has-checked:border-vert has-checked:bg-creme">
                                 <input type="radio" name="fulfillment_method" value="{{ $value }}" @checked($value === 'delivery') class="sr-only"> {{ $label }}
                             </label>
@@ -57,7 +58,7 @@
                 <section>
                     <h2 class="text-lg font-bold">Coordonnées</h2>
                     <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                        <x-champ nom="country" auto="country-name" libelle="Pays/région" valeur="Cameroun" :fige="true" data-mode="delivery" class="sm:col-span-2"/>
+                        <x-champ nom="country" auto="country-name" libelle="Pays/région" valeur="Cameroun" :fige="true" data-mode="delivery shipping" class="sm:col-span-2"/>
                         <x-champ nom="first_name" auto="given-name" libelle="Prénom" max="100" :valeur="$prefill['first_name']"/>
                         <x-champ nom="last_name" auto="family-name" libelle="Nom" max="100" :valeur="$prefill['last_name']"/>
                         <x-champ nom="city" auto="address-level2" libelle="Ville" valeur="Yaoundé" :fige="true" data-mode="delivery"/>
@@ -73,7 +74,7 @@
 
                 <section data-mode="delivery">
                     <h2 class="text-lg font-bold">Zone de livraison</h2>
-                    <p class="mt-1 text-sm text-neutral-600">La livraison est assurée à Yaoundé uniquement. Les zones, tarifs et délais sont des données d’essai ; les délais sont indicatifs.</p>
+                    <p class="mt-1 text-sm text-neutral-600">La livraison est assurée à Yaoundé uniquement. Les délais sont indicatifs.@if ($zones->contains(fn ($z) => str_contains($z->name, '(exemple)'))) <strong>Les zones, tarifs et délais affichés sont des données d’essai.</strong>@endif</p>
                     <fieldset class="mt-3 space-y-2">
                         <legend class="sr-only">Choisissez une zone</legend>
                         @forelse ($zones as $zone)
@@ -92,8 +93,41 @@
                         @endforelse
                     </fieldset>
                     <p data-erreur-de="delivery_zone_id" class="mt-1 text-xs font-semibold text-epice" hidden></p>
-                    <p class="mt-2 text-xs text-neutral-600">Votre quartier n’apparaît pas ? Le contact WhatsApp sera ajouté ici.</p>
+                    @if ($neighborhoodHelp)
+                        <div class="mt-3 rounded-xl bg-creme p-3 text-sm">
+                            <p class="font-semibold">Votre quartier n’apparaît pas ?</p>
+                            <p class="mt-1 text-neutral-700">Écrivez-nous : nous vous dirons si nous pouvons vous livrer. Votre panier reste sur cet appareil.</p>
+                            <a href="{{ $neighborhoodHelp }}" target="_blank" rel="noopener noreferrer" class="bouton-secondaire mt-2 w-full bg-white">Demander sur WhatsApp</a>
+                        </div>
+                    @endif
                 </section>
+
+                @if ($shippings->isNotEmpty())
+                    <section data-mode="shipping" hidden>
+                        <h2 class="text-lg font-bold">Expédition</h2>
+                        <p class="mt-1 text-sm text-neutral-600">Pour les villes hors de Yaoundé. Le colis part <strong>après le paiement</strong>.</p>
+                        <fieldset class="mt-3 space-y-2">
+                            <legend class="sr-only">Choisissez une destination</legend>
+                            @foreach ($shippings as $destination)
+                                <label class="flex cursor-pointer gap-3 rounded-xl border-2 border-neutral-200 p-3 has-checked:border-vert has-checked:bg-creme">
+                                    <input type="radio" name="shipping_zone_id" value="{{ $destination->id }}" @checked($shippings->count() === 1) @if ($destination->any_city) data-ville-libre @endif class="mt-1 size-4 accent-vert">
+                                    <span class="min-w-0 flex-1 text-sm">
+                                        <span class="block font-semibold">{{ $destination->name }}</span>
+                                        @if ($destination->neighborhoods !== '')<span class="block text-xs text-neutral-600">{{ $destination->neighborhoods }}</span>@endif
+                                        @if ($destination->delay_text)<span class="block text-xs text-neutral-600">Délai annoncé : {{ $destination->delay_text }}</span>@endif
+                                        @if ($destination->free_above !== null)<span class="block text-xs text-vert">Gratuite dès {{ Money::fcfa($destination->free_above) }} d’achat</span>@endif
+                                    </span>
+                                    <span class="shrink-0 text-sm font-bold">{{ Money::fcfa($destination->fee) }}</span>
+                                </label>
+                            @endforeach
+                        </fieldset>
+                        <p data-erreur-de="shipping_zone_id" class="mt-1 text-xs font-semibold text-epice" hidden></p>
+                        <div class="mt-3 grid gap-3">
+                            <div data-ville-champ><x-champ nom="destination_city" auto="address-level2" libelle="Votre ville" max="60"/></div>
+                            <x-champ nom="shipping_place" libelle="Quartier ou agence où recevoir le colis" max="120"/>
+                        </div>
+                    </section>
+                @endif
 
                 @if ($pickups->isNotEmpty())
                     <section data-mode="pickup" hidden>
@@ -122,7 +156,8 @@
                     <p class="mt-1 text-sm text-neutral-600">Aucun paiement n’est effectué sur ce site.</p>
                     <fieldset class="mt-3 space-y-2">
                         <legend class="sr-only">Choix du paiement</legend>
-                        <label class="flex cursor-pointer gap-3 rounded-xl border-2 border-neutral-200 p-3 text-sm has-checked:border-vert has-checked:bg-creme">
+                        <p data-mode="shipping" class="text-sm font-semibold" hidden>Pour une expédition, le paiement se fait d’avance seulement : après notre confirmation, et avant l’envoi.</p>
+                        <label data-mode="delivery pickup" class="flex cursor-pointer gap-3 rounded-xl border-2 border-neutral-200 p-3 text-sm has-checked:border-vert has-checked:bg-creme">
                             <input type="radio" name="payment_choice" value="on_delivery" checked class="mt-1 size-4 accent-vert">
                             <span><span class="block font-semibold">Paiement à la livraison ou au retrait</span><span class="block text-xs text-neutral-600">Espèces, Orange Money ou MTN MoMo (moyens à confirmer).</span></span>
                         </label>

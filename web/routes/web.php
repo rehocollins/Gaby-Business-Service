@@ -6,6 +6,7 @@ use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\PreviewShopController;
 use App\Http\Controllers\Staff\CategoryController;
+use App\Http\Controllers\Staff\DeliveryController;
 use App\Http\Controllers\Staff\DemandController;
 use App\Http\Controllers\Staff\OrderController;
 use App\Http\Controllers\Staff\ProductController;
@@ -67,7 +68,7 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
 });
 
 // Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
-Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order'])->group(function () {
+Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup'])->group(function () {
     // Commandes : tout le personnel y entre. Un livreur ne voit que les siennes ; chaque action revérifie le rôle.
     Route::controller(OrderController::class)->group(function () {
         Route::get('/commandes', 'index')->name('staff.orders');
@@ -83,6 +84,13 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
         Route::put('/reglages/whatsapp', 'whatsapp')->middleware('throttle:10,1,reglages')->name('staff.settings.whatsapp');
         Route::put('/reglages/email', 'email')->middleware('throttle:10,1,reglages')->name('staff.settings.email');
         Route::post('/reglages/email/essai', 'testEmail')->middleware('throttle:3,1,essai-email')->name('staff.settings.email.test');
+    });
+    Route::middleware(RequireAbility::class.':manage_delivery')->controller(DeliveryController::class)->group(function () {
+        Route::get('/livraison', 'index')->name('staff.delivery');
+        Route::post('/livraison/zones', 'zone')->name('staff.delivery.zone.store');
+        Route::put('/livraison/zones/{zone}', 'zone')->name('staff.delivery.zone.update');
+        Route::post('/livraison/retraits', 'pickup')->name('staff.delivery.pickup.store');
+        Route::put('/livraison/retraits/{pickup}', 'pickup')->name('staff.delivery.pickup.update');
     });
     Route::middleware(RequireAbility::class.':manage_catalog')->group(function () {
         Route::get('/demande', DemandController::class)->name('staff.demand');

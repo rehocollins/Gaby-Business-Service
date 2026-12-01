@@ -12,7 +12,7 @@
     <div class="conteneur max-w-xl py-6" @if ($justPlaced) data-commande-enregistree @endif>
         <h1 class="text-2xl font-bold text-vert">{{ $justPlaced ? 'Commande enregistrée ✓' : 'Votre commande' }}</h1>
         <p class="mt-2 text-lg font-bold">N° {{ $order->number }}</p>
-        <p class="mt-1 text-sm">État : <strong>{{ $statut->label() }}</strong></p>
+        <p class="mt-1 text-sm">État : <strong>{{ $statut->label($order->fulfillment_method) }}</strong></p>
         @if ($statut === OrderStatus::Pending && $order->expires_at)
             <p class="mt-1 text-sm">Sans confirmation de notre part avant le <strong>{{ $heure($order->expires_at) }}</strong>, elle sera annulée automatiquement.</p>
         @endif
@@ -21,10 +21,13 @@
             @foreach ($items as $item)
                 <li class="flex justify-between gap-3 py-2"><span>{{ $item->quantity }} × {{ $item->product_name }}@if ($item->variant_label !== 'Standard') <span class="text-neutral-600">({{ $item->variant_label }})</span>@endif</span><span class="shrink-0">{{ Money::fcfa((int) $item->total) }}</span></li>
             @endforeach
-            <li class="flex justify-between gap-3 py-2"><span>{{ $order->fulfillment_method === 'delivery' ? "Livraison ($order->neighborhood)" : "Retrait : $order->pickup_name" }}</span><span class="shrink-0">{{ (int) $order->delivery_fee === 0 ? 'GRATUIT' : Money::fcfa((int) $order->delivery_fee) }}</span></li>
+            <li class="flex justify-between gap-3 py-2"><span>{{ OrderMessage::reception($order) }}</span><span class="shrink-0">{{ (int) $order->delivery_fee === 0 ? 'GRATUIT' : Money::fcfa((int) $order->delivery_fee) }}</span></li>
             <li class="flex justify-between gap-3 pt-3 text-lg font-bold"><span>Total</span><span>{{ Money::fcfa((int) $order->total) }}</span></li>
         </ul>
         <p class="mt-2 text-sm text-neutral-600">Paiement : {{ OrderMessage::paymentChoice($order) }}. Aucun paiement n’est effectué sur ce site.</p>
+        @if ($order->fulfillment_method === 'shipping' && $statut !== OrderStatus::Cancelled)
+            <p class="mt-2 rounded-xl bg-creme p-3 text-sm font-semibold">Expédition : le colis part après le paiement. <strong>Attendez notre confirmation</strong> avant de payer. Ne communiquez jamais votre code secret Mobile Money.</p>
+        @endif
 
         @if ($statut !== OrderStatus::Cancelled)
             <h2 class="mt-6 font-bold">Envoyez le récapitulatif à la boutique</h2>

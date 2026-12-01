@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Orders\CancelOrder;
+use App\Domain\Orders\ExpireOrders;
 use App\Domain\Orders\OrderExport;
 use App\Domain\Settings\OrderAlertEmail;
 use App\Mail\ShopMail;
@@ -134,6 +136,20 @@ class OrderEmailAndExportTest extends TestCase
         $this->assertCount(0, iterator_to_array(app(OrderExport::class)->rows(30), false));
         $this->assertCount(1, iterator_to_array(app(OrderExport::class)->rows(90), false));
         $this->assertCount(1, iterator_to_array(app(OrderExport::class)->rows(null), false));
+    }
+
+    public function test_the_download_gives_the_written_cancellation_reason(): void
+    {
+        $this->postJson('/commande', $this->order())->assertOk();
+        $this->postJson('/commande', $this->order())->assertOk();
+        [$first, $second] = DB::table('orders')->orderBy('id')->pluck('id')->all();
+        app(CancelOrder::class)->handle($this->staffUser('owner')->id, $first, 'Demande du client');
+        DB::table('orders')->where('id', $second)->update(['expires_at' => now()->subMinute()]);
+        app(ExpireOrders::class)->expire($second);
+
+        $reasons = array_column(iterator_to_array(app(OrderExport::class)->rows(null), false), array_search('Motif d’annulation', OrderExport::HEADINGS, true));
+
+        $this->assertSame(['Demande du client', 'Expirée sans confirmation'], $reasons);
     }
 
     public function test_preparers_couriers_and_visitors_cannot_download(): void

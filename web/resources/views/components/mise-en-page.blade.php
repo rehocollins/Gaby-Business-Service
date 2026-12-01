@@ -17,9 +17,11 @@
 </head>
 <body>
     <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-40 focus:rounded-full focus:bg-or focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-vert-fonce">Aller au contenu</a>
+    @if (config('shop.online') !== true)
     <p class="bg-epice px-4 py-2 text-center text-xs font-semibold text-white">
-        APERÇU : boutique en préparation. Les commandes passées ici sont des essais et les zones de livraison sont des exemples. La connexion, les favoris et les commandes sont enregistrés sur cet ordinateur ; la connexion passe aussi par Firebase.
+        APERÇU : boutique en préparation. Les commandes passées ici sont des essais. La connexion, les favoris et les commandes sont enregistrés sur cet ordinateur ; la connexion passe aussi par Firebase.
     </p>
+    @endif
 
     <header class="z-20 md:sticky md:top-0 border-b border-neutral-200 bg-white">
         <div class="conteneur flex flex-wrap items-center gap-x-3 gap-y-3 py-3 md:gap-x-6">
@@ -111,7 +113,7 @@
             </div>
             <div>
                 <p class="font-bold">Commandes et livraison</p>
-                <p class="mt-2 text-white/75">Livraison à Yaoundé et retrait en boutique.</p>
+                <p class="mt-2 text-white/75">{{ \App\Domain\Delivery\ManageDelivery::hasShipping() ? 'Livraison à Yaoundé, expédition ailleurs au Cameroun et retrait en boutique.' : 'Livraison à Yaoundé et retrait en boutique.' }}</p>
                 <p class="mt-2"><a href="{{ route('guide') }}" class="font-semibold underline">Comment acheter (vidéo et guide PDF)</a></p>
             </div>
             <div>

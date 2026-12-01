@@ -2,6 +2,8 @@
 
 [← Retour au README](../README.md) · [Décisions](decisions.md)
 
+Voir aussi : [mettre la boutique en ligne](mise-en-ligne.md) et le [brouillon des conditions](brouillon-conditions.md).
+
 Ces tâches **ne se programment pas** : elles reviennent à l'entreprise. Les points juridiques et administratifs sont à confirmer avec une personne compétente ; cette liste n'est pas un avis juridique et n'est pas forcément complète.
 
 ## Entreprise

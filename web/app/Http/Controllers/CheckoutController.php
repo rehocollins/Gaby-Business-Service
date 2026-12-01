@@ -43,8 +43,14 @@ class CheckoutController extends Controller
             $this->guestToken($request); // créé avant l'envoi : deux envois simultanés portent le même
         }
 
+        [$zones, $shippings] = $active('delivery_zones')->partition(fn (object $zone) => $zone->kind === 'local');
+
+        $shop = ShopWhatsapp::current();
+
         return $this->private('shop.checkout', [
-            'zones' => $active('delivery_zones'),
+            'neighborhoodHelp' => $shop === null ? null : OrderMessage::whatsappLink($shop, OrderMessage::unlistedNeighborhood()),
+            'zones' => $zones->values(),
+            'shippings' => $shippings->values(),
             'pickups' => $active('pickup_locations'),
             'customer' => $customer,
             'staffSession' => $provider === Identity::PASSWORD,
@@ -67,7 +73,7 @@ class CheckoutController extends Controller
     public function quote(Request $request): JsonResponse
     {
         $data = $request->validate($this->itemRules() + [
-            'fulfillment_method' => ['nullable', 'in:delivery,pickup'],
+            'fulfillment_method' => ['nullable', 'in:delivery,pickup,shipping'],
             'delivery_zone_id' => ['nullable', 'integer'],
             'pickup_location_id' => ['nullable', 'integer'],
         ]);
@@ -115,7 +121,7 @@ class CheckoutController extends Controller
                     ? config('shop.max_pending_orders').' commandes avec ce numéro WhatsApp attendent déjà notre confirmation. Attendez notre réponse avant d’en passer une autre.'
                     : 'Vous avez déjà '.config('shop.max_pending_orders').' commandes en attente de confirmation. Attendez notre réponse avant d’en passer une autre.'],
                 OrderRejected::ACCOUNT_DISABLED => ['items', 'Ce compte ne peut pas commander. Contactez la boutique.'],
-                OrderRejected::DELIVERY_UNAVAILABLE => [$input['fulfillment_method'] === 'delivery' ? 'delivery_zone_id' : 'pickup_location_id', 'Ce choix n’est pas disponible.'],
+                OrderRejected::DELIVERY_UNAVAILABLE => [$input['fulfillment_method'] === 'pickup' ? 'pickup_location_id' : 'delivery_zone_id', 'Ce choix n’est pas disponible.'],
                 default => ['items', 'Le panier ou le total a changé. Vérifiez le récapitulatif.'],
             };
 

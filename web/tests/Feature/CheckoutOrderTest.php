@@ -229,6 +229,18 @@ class CheckoutOrderTest extends TestCase
         $this->get('/commande')->assertSee('compte de l’équipe')->assertDontSee('data-envoi', false);
     }
 
+    public function test_a_missing_neighborhood_can_ask_on_whatsapp_once_a_number_is_set(): void
+    {
+        config(['shop.whatsapp_number' => null]);
+        $this->get('/commande')->assertOk()->assertDontSee('Demander sur WhatsApp')->assertDontSee('wa.me', false)->assertDontSee('sera ajouté ici');
+
+        app(ShopWhatsapp::class)->set($this->staffUser('owner')->id, '600 000 004');
+        $this->asCustomer(); // les coordonnées du client ne doivent pas partir dans le message
+
+        $this->get('/commande')->assertSee('Demander sur WhatsApp')
+            ->assertSee('https://wa.me/237600000004?text='.rawurlencode('Bonjour, mon quartier à Yaoundé n’apparaît pas dans les zones de livraison. Mon quartier est : ').'"', false);
+    }
+
     public function test_pickup_needs_no_address(): void
     {
         $this->asCustomer();

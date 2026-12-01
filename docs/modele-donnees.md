@@ -25,7 +25,7 @@ Le schéma est créé par les **migrations Laravel**, avec le moteur InnoDB et l
 | `users` | `id`, `firebase_uid` (unique), `name`, `email`, `role` (client, propriétaire, gérant, préparateur-vendeur, livreur ; **serveur**), `disabled_at`, `email_offers_consent_at`, `whatsapp_offers_consent_at` (vides sans accord) |
 | `delivery_profiles` | `user_id` (unique) et coordonnées sauvegardées à la demande du client |
 | `settings` | `key` (unique), `value` : `whatsapp_number`, `order_alert_email` (créés) ; `currency` (prévu) |
-| `delivery_zones` | Zones de Yaoundé : `name` (unique), `neighborhoods`, `fee`, `free_above` (facultatif), `delay_text`, `position`, `active` |
+| `delivery_zones` | Zones de Yaoundé et destinations d’expédition : `kind` (`local` ou `shipping`), `any_city` (le client écrit sa ville), `name` (unique), `neighborhoods`, `fee`, `free_above` (facultatif), `delay_text`, `position`, `active` |
 | `pickup_locations` | Points de retrait à Yaoundé : `name`, `address`, `preparation_delay`, `position`, `active` |
 | `discount_codes` | `code` (unique), `type`, `value`, `min_subtotal`, `starts_at`, `ends_at`, `max_uses`, `max_uses_per_user`, `used_count` (**serveur**), `active` |
 | `device_tokens` | Jeton FCM (unique), navigateur, `user_id` éventuel |

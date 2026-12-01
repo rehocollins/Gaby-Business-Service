@@ -88,12 +88,13 @@ final class CartQuote
         $fee = null;
         $zone = null;
         $pickup = null;
-        $deliveryLabel = 'Choisissez une zone';
+        $deliveryLabel = $mode === 'shipping' ? 'Choisissez une destination' : 'Choisissez une zone';
         if ($mode === 'pickup') {
             $pickup = $pickupId ? DB::table('pickup_locations')->where('id', $pickupId)->where('active', true)->first() : null;
             [$fee, $deliveryLabel] = $pickup ? [0, 'Retrait en boutique : GRATUIT'] : [null, 'Choisissez un point de retrait'];
-        } elseif ($mode === 'delivery' && $zoneId) {
-            $zone = DB::table('delivery_zones')->where('id', $zoneId)->where('active', true)->first();
+        } elseif (in_array($mode, ['delivery', 'shipping'], true) && $zoneId) {
+            $zone = DB::table('delivery_zones')->where('id', $zoneId)->where('active', true)
+                ->where('kind', $mode === 'shipping' ? 'shipping' : 'local')->first();
             if ($zone) {
                 $fee = PriceCalculator::deliveryFee((int) $zone->fee, $zone->free_above === null ? null : (int) $zone->free_above, $subtotal);
                 $deliveryLabel = $fee === 0 ? 'GRATUIT' : Money::fcfa($fee);

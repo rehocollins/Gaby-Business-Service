@@ -18,7 +18,7 @@ final class OrderExport
 
     public const HEADINGS = [
         'Numéro', 'Date', 'État', 'Prénom', 'Nom', 'WhatsApp', '2e numéro', 'Contact', 'Compte client',
-        'Réception', 'Zone ou point de retrait', 'Quartier', 'Point de repère', 'Articles',
+        'Réception', 'Zone, destination ou point de retrait', 'Ville', 'Quartier ou agence', 'Point de repère', 'Articles',
         'Sous-total (FCFA)', 'Livraison (FCFA)', 'Total (FCFA)', 'Payé (FCFA)', 'Solde (FCFA)', 'Paiement choisi', 'Note', 'Motif d’annulation',
     ];
 
@@ -38,21 +38,23 @@ final class OrderExport
 
         foreach ($query->lazyById(200)->chunk(200) as $orders) {
             $items = DB::table('order_items')->whereIn('order_id', $orders->pluck('id'))->orderBy('id')->get()->groupBy('order_id');
+            // Le motif écrit par l’équipe est dans l’historique ; la commande ne garde qu’un code.
+            $reasons = DB::table('order_events')->whereIn('order_id', $orders->pluck('id'))
+                ->where('to_status', OrderStatus::Cancelled->value)->pluck('reason', 'order_id');
             foreach ($orders as $o) {
-                $delivery = $o->fulfillment_method === 'delivery';
                 yield array_map(self::safeCell(...), [
                     $o->number,
                     CarbonImmutable::parse($o->created_at, 'UTC')->timezone('Africa/Douala')->format('d/m/Y H:i'),
-                    OrderStatus::from($o->status)->label(),
+                    OrderStatus::from($o->status)->label($o->fulfillment_method),
                     $o->first_name, $o->last_name, $o->whatsapp_phone, (string) $o->secondary_phone, $o->contact,
                     $o->user_id === null ? 'sans compte' : 'avec compte',
-                    $delivery ? 'Livraison' : 'Retrait',
-                    (string) ($delivery ? $o->delivery_zone_name : $o->pickup_name),
-                    (string) $o->neighborhood, (string) $o->landmark,
+                    ['delivery' => 'Livraison', 'shipping' => 'Expédition', 'pickup' => 'Retrait'][$o->fulfillment_method],
+                    (string) ($o->fulfillment_method === 'pickup' ? $o->pickup_name : $o->delivery_zone_name),
+                    (string) $o->city, (string) $o->neighborhood, (string) $o->landmark,
                     $items->get($o->id, collect())->map(fn ($i) => "$i->quantity × $i->product_name"
                         .($i->variant_label === 'Standard' ? '' : " ($i->variant_label)")." à $i->unit_price")->implode(' | '),
                     (int) $o->subtotal, (int) $o->delivery_fee, (int) $o->total, (int) $o->amount_paid, Balance::of($o),
-                    OrderMessage::paymentChoice($o), (string) $o->note, (string) $o->cancel_reason,
+                    OrderMessage::paymentChoice($o), (string) $o->note, $o->cancel_reason === OrderCanceller::EXPIRED ? 'Expirée sans confirmation' : (string) $reasons->get($o->id),
                 ]);
             }
         }

@@ -1,0 +1,45 @@
+# Mettre la boutique en ligne
+
+[← Retour au README](../README.md) · [Installation](installation.md#déploiement) · [Préparatifs du lancement](lancement.md)
+
+La boutique est **fermée au public** : en production, ses pages sont introuvables tant que `SHOP_ONLINE` n'est pas à `true`. Suivez ces étapes dans l'ordre. **« Vous »** : l'entreprise (comptes, paiements, décisions). **« Technique »** : la personne qui installe.
+
+## 1. Choisir (vous)
+
+- [ ] **Hébergeur.** Il doit offrir les conditions de la page [Installation](installation.md#choisir-lhébergement) : PHP 8.3 ou plus récent, MySQL, HTTPS, racine du site sur `web/public`, tâche planifiée chaque minute, connexions sortantes. En plus : **disque conservé** lors des mises à jour (photos), envoi d'e-mails sortant autorisé, mémoire PHP de 384 Mo possible. Comparez les prix et les sauvegardes **au moment de choisir**.
+- [ ] **Nom de domaine**, au nom de l'entreprise.
+- [ ] Comptes d'hébergement et d'envoi d'e-mails au nom de l'entreprise, avec validation en deux étapes.
+
+Ne communiquez ni mot de passe ni clé à qui n'en a pas besoin, et jamais dans une conversation avec un assistant.
+
+## 2. Installer (technique)
+
+- [ ] Suivre [Application Laravel](installation.md#application-laravel), avec `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://…`, `SESSION_SECURE_COOKIE=true` et **`SHOP_ONLINE=false`**.
+- [ ] Une base MySQL **neuve**, avec un compte limité à cette base. **Ne pas** charger les données d'essai : saisir le vrai catalogue, ou transférer celui préparé en vérifiant qu'il ne contient aucune commande d'essai.
+- [ ] `php artisan storage:link` et le dossier des photos.
+- [ ] **Connexion Firebase de production** : ajouter le domaine du site aux domaines autorisés. Le serveur a besoin d'une identité Firebase ; la méthode **reste à choisir avec l'hébergeur** ([compte de service](installation.md#compte-de-service)). Sans elle, ni l'équipe ni les clients ne peuvent se connecter.
+- [ ] Premier propriétaire : `php artisan staff:role` (voir [web/README](../web/README.md#connexion)).
+- [ ] **Proxys de confiance** si le site est derrière un proxy ou un répartiteur : sinon tous les clients partagent le plafond de commandes sans compte.
+- [ ] **Envoi des e-mails** ([guide](installation.md#e-mails-au-personnel)), puis l'essai depuis **Réglages**.
+
+## 3. Automatiser (technique)
+
+- [ ] **Annulation après 48 h :** la tâche cron de la page [Tâches de fond](installation.md#tâches-de-fond). Vérifier avec une commande d'essai dont on avance l'échéance.
+- [ ] **Sauvegardes** de la base **et** des photos, chaque jour, chiffrées, gardées hors du serveur. **Faire un essai de restauration** : une sauvegarde jamais restaurée n'est pas fiable.
+
+## 4. Remplir (vous)
+
+- [ ] Réglages : numéro WhatsApp (testé) et adresse des commandes.
+- [ ] Livraison : vraies zones, tarifs, délais et points de retrait ; masquer les exemples.
+- [ ] Catalogue : vrais produits, prix et **stock réellement réservé** ; retirer les produits d'exemple.
+- [ ] [Conditions de vente et confidentialité](brouillon-conditions.md) décidées, relues, puis publiées sur le site. **La page de publication reste à développer.**
+- [ ] Refaire le [guide d'achat](../web/README.md#guide-dachat) avec les vraies zones.
+
+## 5. Vérifier, puis ouvrir
+
+- [ ] Sur le serveur : `php artisan shop:pret` ne signale plus rien. La commande ne modifie rien ; elle ne vérifie **pas** la tâche cron, les sauvegardes, la connexion Firebase, les proxys ni les conditions de vente.
+- [ ] Essai complet sur de vrais téléphones (Android et iPhone) : achat, WhatsApp, e-mail, confirmation, annulation, stock.
+- [ ] Mettre `SHOP_ONLINE=true`, puis `php artisan optimize`. Le bandeau « APERÇU » disparaît.
+- [ ] En cas de problème : remettre `SHOP_ONLINE=false` et relancer `php artisan optimize` ferme les pages.
+
+Ouvrez d'abord à quelques clients ([exploitation](exploitation.md)).
