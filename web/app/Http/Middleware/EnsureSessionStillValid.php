@@ -32,10 +32,12 @@ class EnsureSessionStillValid
                 && $seenAt > now()->subMinutes((int) $limits['idle_minutes'])->timestamp
                 && $startedAt > now()->subMinutes((int) $limits['max_minutes'])->timestamp;
 
-            if ($valid) {
-                $session->put(AccountSession::SEEN_AT, now()->timestamp);
-            } else {
+            if (! $valid) {
                 AccountSession::end($request);
+            } elseif (! $request->routeIs('staff.orders.news')) {
+                // La vérification automatique des nouvelles commandes n'est pas une activité de la personne :
+                // sans cela, un écran oublié resterait connecté bien au-delà des 2 heures.
+                $session->put(AccountSession::SEEN_AT, now()->timestamp);
             }
         }
 

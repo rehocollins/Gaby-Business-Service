@@ -1,6 +1,7 @@
 // L'affiche d'un produit : une seule image avec la photo, le nom, les prix et la quantité.
 // Elle est dessinée dans le navigateur, avec la police de la boutique.
 
+import { t } from './traduction.js';
 export const FORMATS = {
     publication: { largeur: 1080, hauteur: 1350 }, // Facebook, Instagram
     statut: { largeur: 1080, hauteur: 1920 }, // statut WhatsApp, story, TikTok
@@ -148,7 +149,11 @@ export const dessinerAffiche = (toile, format, donnees, photo) => {
     ctx.fillStyle = VERT;
     ctx.fillRect(0, hauteur - BANDE_BAS, largeur, BANDE_BAS);
     ctx.fillStyle = CREME;
-    ctx.font = police(600, 40);
+    // La phrase de livraison doit tenir dans la bande : elle rétrécit s'il le faut.
+    let corps = 40;
+    do {
+        ctx.font = police(600, corps);
+    } while (ctx.measureText(donnees.livraison).width > largeur - MARGE && --corps > 20);
     ctx.fillText(donnees.livraison, largeur / 2, hauteur - BANDE_BAS / 2);
 
     const utile = hauteur - BANDE_HAUT - BANDE_BAS;

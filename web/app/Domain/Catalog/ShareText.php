@@ -2,6 +2,8 @@
 
 namespace App\Domain\Catalog;
 
+use App\Domain\Delivery\ManageDelivery;
+
 /** Le texte d'une publication sur les réseaux sociaux, préparé à partir de la fiche d'un produit. */
 final class ShareText
 {
@@ -36,7 +38,7 @@ final class ShareText
                 ...$choice['lignes'],
             ]);
         }
-        $blocks[] = 'Livraison à '.config('shop.city').'.';
+        $blocks[] = self::delivery().'.';
 
         return implode("\n\n", $blocks);
     }
@@ -57,8 +59,14 @@ final class ShareText
             'nom' => $data['product']->name,
             'details' => $has('details') ? array_map(fn (object $a) => "$a->name : $a->value", array_values($data['attributes'])) : [],
             'choix' => self::variants($data, $has),
-            'livraison' => 'Livraison à '.config('shop.city'),
+            'livraison' => self::delivery(),
         ];
+    }
+
+    /** N'annonce l'expédition que si une destination est proposée en ce moment. */
+    private static function delivery(): string
+    {
+        return 'Livraison à '.config('shop.city').(ManageDelivery::hasShipping() ? ', expédition ailleurs au Cameroun' : '');
     }
 
     /** Seules les variantes proposées à la vente sont annoncées. @return list<array{nom: ?string, prix: ?string, lignes: list<string>}> */

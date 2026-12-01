@@ -4,17 +4,21 @@ namespace App\Http\Controllers\Staff;
 
 use App\Domain\Orders\AssignCourier;
 use App\Domain\Orders\CancelOrder;
+use App\Domain\Orders\MarkInformed;
 use App\Domain\Orders\OrderActionRefused;
 use App\Domain\Orders\OrderExport;
 use App\Domain\Orders\OrderPdf;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Orders\StaffOrders;
+use App\Domain\Orders\UpdateOrder;
 use App\Domain\Orders\UpdateOrderStatus;
 use App\Domain\Payments\RecordPayment;
 use App\Domain\Staff\Role;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -30,6 +34,8 @@ class OrderController extends StaffController
         OrderActionRefused::GOODS_NOT_RETURNED => 'La commande est partie en livraison : confirmez que la marchandise est revenue.',
         OrderActionRefused::REFUND_EXCEEDS_PAID => 'Le remboursement dépasse la somme encaissée.',
         OrderActionRefused::REQUEST_CONFLICT => 'Cette saisie a déjà été enregistrée avec un autre contenu. Rechargez la page.',
+        OrderActionRefused::CHANGED => 'La commande a changé entre-temps. Rechargez la page et vérifiez avant de recommencer.',
+        OrderActionRefused::TOTAL_CHANGED => 'Le total a changé : touchez de nouveau « Voir le nouveau total », puis enregistrez.',
     ];
 
     public function __construct(private StaffOrders $orders) {}
@@ -38,11 +44,14 @@ class OrderController extends StaffController
     {
         $role = $this->role($request);
         $filter = $this->string($request->query('etat'));
-        if ($filter !== StaffOrders::ALL && OrderStatus::tryFrom($filter) === null) {
+        $toInform = $filter === StaffOrders::TO_INFORM && $role !== Role::Courier;
+        if (! $toInform && $filter !== StaffOrders::ALL && OrderStatus::tryFrom($filter) === null) {
             $filter = StaffOrders::OPEN;
         }
 
         return $this->page('equipe.commandes', [
+            'toInform' => $role === Role::Courier ? 0 : $this->orders->countToInform($role, $request->user()->id),
+            'news' => $role === Role::Courier ? null : $this->orders->news(),
             'role' => $role,
             'filter' => $filter,
             'orders' => $this->orders->paginate($role, $request->user()->id, $filter),
@@ -97,6 +106,8 @@ class OrderController extends StaffController
             'courier' => $courier,
             'manager' => $manager,
             'items' => $this->orders->items($order),
+            // Le changement pas encore annoncé au client, pour préparer le bon message.
+            'change' => $courier || $found->to_inform_event_id === null ? null : DB::table('order_events')->find($found->to_inform_event_id),
             // Un livreur ne reçoit ni l'historique, ni les paiements, ni la liste des livreurs.
             'events' => $courier ? collect() : $this->orders->events($order),
             'payments' => $manager ? $this->orders->payments($order) : collect(),
@@ -122,6 +133,90 @@ class OrderController extends StaffController
             fn () => $cancel->handle($request->user()->id, $order, $this->string($request->input('motif')), $request->boolean('marchandise_revenue')),
             'Commande annulée : le stock est rétabli.',
         );
+    }
+
+    /** Pour le signal sonore et visuel : l'écran demande régulièrement s'il y a du nouveau. */
+    public function news(Request $request): JsonResponse
+    {
+        abort_if($this->role($request) === Role::Courier, 403);
+
+        return response()->json($this->orders->news())->header('Cache-Control', 'no-store, private');
+    }
+
+    public function informed(Request $request, int $order, MarkInformed $mark): RedirectResponse
+    {
+        return $this->act(
+            fn () => $mark->handle($request->user()->id, $order, (int) $this->integer($request->input('changement'))),
+            'Client marqué comme prévenu.',
+        );
+    }
+
+    public function edit(Request $request, int $order): Response|RedirectResponse
+    {
+        $found = $this->editable($request, $order);
+
+        return $found === null ? redirect()->route('staff.order', $order) : $this->editPage($found, null);
+    }
+
+    /** « Voir le nouveau total » calcule sans rien enregistrer ; « Enregistrer » applique. */
+    public function update(Request $request, int $order, UpdateOrder $update): Response|RedirectResponse
+    {
+        $found = $this->editable($request, $order);
+        if ($found === null) {
+            return redirect()->route('staff.order', $order)->withErrors(['commande' => __(self::REFUSALS[OrderActionRefused::TRANSITION_NOT_ALLOWED])]);
+        }
+        $preview = $request->input('action') !== 'enregistrer';
+
+        $input = $request->except(['_token', '_method', 'action', 'add_variant', 'add_quantity']);
+        $lines = (array) $request->input('lines', []);
+        foreach ((array) $request->input('add_variant', []) as $row => $variant) {
+            $quantity = trim($this->string($request->input("add_quantity.$row")));
+            if (is_string($variant) && ctype_digit($variant) && $quantity !== '') {
+                // Une quantité illisible reste telle quelle : la vérification la refuse.
+                $lines[$variant] = ctype_digit($quantity) ? (int) ($lines[$variant] ?? 0) + (int) $quantity : $quantity;
+            }
+        }
+        $input = ['lines' => $lines, 'city' => config('shop.city')] + $input;
+
+        try {
+            $result = $update->handle($request->user()->id, $order, $input, $preview);
+        } catch (OrderActionRefused $e) {
+            abort_if($e->reason === OrderActionRefused::FORBIDDEN, 403);
+
+            return redirect()->route('staff.order.edit', $order)->withInput()->withErrors(['commande' => __(self::REFUSALS[$e->reason])]);
+        } catch (ValidationException $e) {
+            return redirect()->route('staff.order.edit', $order)->withInput()->withErrors($e->errors());
+        }
+
+        if (! $preview) {
+            return redirect()->route('staff.order', $order)->with('succes', __('Commande modifiée. Prévenez le client avec le nouveau récapitulatif.'));
+        }
+        $request->flash();
+
+        return $this->editPage($found, $result);
+    }
+
+    private function editable(Request $request, int $order): ?object
+    {
+        abort_unless(in_array($this->role($request), [Role::Owner, Role::Manager], true), 403);
+        $found = $this->orders->find($this->role($request), $request->user()->id, $order);
+        abort_if($found === null, 404);
+
+        return in_array($found->status, ['pending', 'confirmed'], true) ? $found : null;
+    }
+
+    /** @param  ?array{before: array<string, mixed>, after: array<string, mixed>}  $result */
+    private function editPage(object $order, ?array $result): Response
+    {
+        return $this->page('equipe.commande-modifier', [
+            'order' => $order,
+            'items' => $this->orders->items($order->id),
+            'variants' => $this->orders->sellableVariants(),
+            'zones' => DB::table('delivery_zones')->where('active', true)->orderBy('kind')->orderBy('position')->orderBy('name')->get(),
+            'pickups' => DB::table('pickup_locations')->where('active', true)->orderBy('position')->orderBy('name')->get(),
+            'version' => UpdateOrder::version($order),
+            'result' => $result,
+        ]);
     }
 
     public function courier(Request $request, int $order, AssignCourier $assign): RedirectResponse

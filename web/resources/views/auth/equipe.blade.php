@@ -11,6 +11,10 @@
         {{ __('Rôle :') }} <strong>{{ $role?->label() ?? $user->role }}</strong>
     </p>
 
+    @if ($news)
+        <x-alerte-commandes :latest="$news['latest']"/>
+    @endif
+
     <ul class="mt-5 grid gap-3 sm:grid-cols-3">
         <li><a href="{{ route('staff.orders') }}" class="bloc block bg-white hover:border-vert"><strong class="text-vert">{{ $role === Role::Courier ? __('Mes livraisons') : __('Commandes') }}</strong><span class="mt-1 block text-sm text-neutral-600">{{ __(':n à traiter', ['n' => $aTraiter]) }}</span></a></li>
         @if (Ability::ManageCatalog->allows($role))

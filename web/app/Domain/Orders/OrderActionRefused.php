@@ -30,6 +30,11 @@ final class OrderActionRefused extends RuntimeException
     /** Même identifiant de demande, mais montant, moyen ou référence différents. */
     public const REQUEST_CONFLICT = 'request_conflict';
 
+    /** La commande n'est plus celle affichée à l'écran. */
+    public const CHANGED = 'changed';
+
+    public const TOTAL_CHANGED = 'total_changed';
+
     public function __construct(public readonly string $reason)
     {
         parent::__construct("Action refusée : $reason");

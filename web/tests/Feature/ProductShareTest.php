@@ -46,6 +46,16 @@ class ProductShareTest extends TestCase
         );
     }
 
+    public function test_shipping_is_announced_only_while_a_destination_is_offered(): void
+    {
+        $id = DB::table('delivery_zones')->insertGetId(['name' => 'Destination inventée', 'neighborhoods' => '', 'kind' => 'shipping', 'any_city' => true, 'fee' => 5000]);
+        $this->assertStringEndsWith('Livraison à Yaoundé, expédition ailleurs au Cameroun.', $this->text($this->share('?choix=1')));
+        $this->assertSame('Livraison à Yaoundé, expédition ailleurs au Cameroun', $this->poster($this->share('?choix=1'))['livraison']);
+
+        DB::table('delivery_zones')->where('id', $id)->update(['active' => false]);
+        $this->assertStringEndsWith('Livraison à Yaoundé.', $this->text($this->share('?choix=1')));
+    }
+
     public function test_parts_can_be_left_out(): void
     {
         $this->assertSame("Djansang entier\n\nPrix à l’unité : 2 500 FCFA\n\nLivraison à Yaoundé.", $this->text($this->share('?choix=1&contenu[]=prix&contenu[]=inconnu')));

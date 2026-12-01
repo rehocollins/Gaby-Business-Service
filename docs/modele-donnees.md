@@ -85,6 +85,7 @@ Colonnes de `orders` :
 | --- | --- |
 | `number` | Numéro lisible et unique (`GBS-000123`), tiré de l'identifiant ; des sauts de numéros sont possibles |
 | `user_id`, `request_id` | Client (**vide sans compte**) et identifiant de la demande |
+| `to_inform_event_id`, `reminded_at` | Dernier changement pas encore annoncé au client ; date du rappel avant annulation (**serveur**) |
 | `guest_token`, `guest_phone` | Sans compte : repère secret du navigateur et numéro WhatsApp réduit à ses chiffres |
 | `fulfillment_method` | Livraison à domicile ou retrait |
 | `contact`, `first_name`, `last_name`, `whatsapp_phone`, `secondary_phone`, `note` | Contact et destinataire |

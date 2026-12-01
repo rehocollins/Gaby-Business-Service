@@ -99,11 +99,38 @@ final class OrderMessage
         return implode("\n", $lines);
     }
 
-    /** Le message que l'équipe prépare pour le client, selon l'état de la commande. */
-    public static function toCustomer(object $order): string
+    /**
+     * Le message que l'équipe prépare pour le client, selon l'état de la commande.
+     *
+     * @param  ?object  $change  le changement pas encore annoncé (ligne de order_events)
+     * @param  iterable<object>  $items  lignes de order_items, pour le récapitulatif d'une modification
+     */
+    public static function toCustomer(object $order, ?object $change = null, iterable $items = []): string
     {
         $balance = Balance::of($order);
         $due = $balance > 0 ? ' Reste à payer : '.Money::fcfa($balance).'.' : '';
+        if ($change?->type === 'update') {
+            $lines = ["Bonjour $order->first_name, votre commande n° $order->number a été modifiée avec votre accord. Voici le nouveau récapitulatif :"];
+            foreach ($items as $item) {
+                $label = $item->variant_label === 'Standard' ? '' : " $item->variant_label";
+                $lines[] = "- $item->quantity × $item->product_name$label = ".Money::fcfa((int) $item->total);
+            }
+            $fee = (int) $order->delivery_fee === 0 ? 'GRATUIT' : Money::fcfa((int) $order->delivery_fee);
+            $lines[] = match ($order->fulfillment_method) {
+                'delivery' => "Livraison ($order->city, $order->neighborhood) : $fee",
+                'shipping' => "Expédition ($order->city, $order->neighborhood) : $fee",
+                default => "Retrait : $order->pickup_name — gratuit",
+            };
+            $lines[] = 'Total : '.Money::fcfa((int) $order->total).'.'.$due.($balance < 0 ? ' Somme à vous rembourser : '.Money::fcfa(-$balance).'.' : '');
+            $lines[] = '— Gaby Business & Services';
+
+            return implode("\n", $lines);
+        }
+        $reason = match (true) {
+            $order->cancel_reason === OrderCanceller::EXPIRED => ' Elle n’a pas été confirmée à temps.',
+            $change?->to_status === OrderStatus::Cancelled->value && (string) $change->reason !== '' => " Motif : $change->reason.",
+            default => '',
+        };
         $text = match (OrderStatus::from($order->status)) {
             OrderStatus::Pending => "nous avons bien reçu votre commande n° $order->number.",
             OrderStatus::Confirmed => "votre commande n° $order->number est confirmée. Total : ".Money::fcfa((int) $order->total).".$due",
@@ -112,7 +139,7 @@ final class OrderMessage
                 : "votre commande n° $order->number est en livraison.$due",
             OrderStatus::Ready => "votre commande n° $order->number est prête à retirer ($order->pickup_name, $order->pickup_address).$due",
             OrderStatus::Delivered => "merci pour votre commande n° $order->number.$due",
-            OrderStatus::Cancelled => "votre commande n° $order->number est annulée.".($balance < 0 ? ' Somme à vous rembourser : '.Money::fcfa(-$balance).'.' : ''),
+            OrderStatus::Cancelled => "votre commande n° $order->number est annulée.$reason".($balance < 0 ? ' Somme à vous rembourser : '.Money::fcfa(-$balance).'.' : ''),
         };
 
         return "Bonjour $order->first_name, $text — Gaby Business & Services";

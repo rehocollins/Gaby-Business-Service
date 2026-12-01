@@ -12,6 +12,8 @@
         $onglets[$cas->value] = [$cas->label(), $counts[$cas->value] ?? 0];
     }
     $onglets[StaffOrders::ALL] = [__('Toutes'), array_sum($counts)];
+    $onglets[StaffOrders::TO_INFORM] = [__('Clients à prévenir'), $toInform];
+    $bientot = now()->addHours((int) config('shop.reminder_hours'))->toDateTimeString();
 @endphp
 
 <x-equipe :titre="$livreur ? __('Mes livraisons') : __('Commandes')">
@@ -23,6 +25,10 @@
             @endforeach
         </nav>
     @endunless
+
+    @if ($news)
+        <x-alerte-commandes :latest="$news['latest']"/>
+    @endif
 
     <ul class="mt-4 max-w-3xl space-y-3">
         @forelse ($orders as $order)
@@ -43,6 +49,12 @@
                         {{ __('Passée le') }} {{ $heure($order->created_at) }}
                         @if ($order->status === 'pending' && $order->expires_at) · <strong>{{ __('à confirmer avant le') }} {{ $heure($order->expires_at) }}</strong>@endif
                     </span>
+                    @if ($order->status === 'pending' && $order->amount_paid == 0 && $order->expires_at && $order->expires_at <= $bientot)
+                        <span class="mt-1 block text-xs font-bold text-epice">{{ __('Bientôt annulée : à confirmer maintenant.') }}</span>
+                    @endif
+                    @if ($order->to_inform_event_id !== null && ! $livreur)
+                        <span class="mt-1 inline-block rounded-full border border-or px-2 py-0.5 text-xs font-semibold">{{ __('Client à prévenir') }}</span>
+                    @endif
                 </a>
             </li>
         @empty

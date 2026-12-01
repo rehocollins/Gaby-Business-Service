@@ -4,8 +4,9 @@ import test from 'node:test';
 import { dessinerAffiche } from '../../resources/js/affiche.js';
 
 /** Dessine sur une fausse toile (une lettre = 0,6 × la taille) et renvoie tout le texte écrit. */
-const dessiner = (choix) => {
+const dessiner = (choix, livraison = 'Livraison') => {
     const ecrits = [];
+    const polices = new Map();
     const toile = {};
     const ctx = {
         canvas: toile,
@@ -13,7 +14,10 @@ const dessiner = (choix) => {
         measureText(texte) {
             return { width: texte.length * Number(/(\d+)px/.exec(this.font)[1]) * 0.6 };
         },
-        fillText: (texte) => ecrits.push(texte),
+        fillText(texte) {
+            ecrits.push(texte);
+            polices.set(texte, Number(/(\d+)px/.exec(this.font)[1]));
+        },
         fillRect() {},
         beginPath() {},
         roundRect() {},
@@ -21,9 +25,9 @@ const dessiner = (choix) => {
         drawImage() {},
     };
     toile.getContext = () => ctx;
-    const caches = dessinerAffiche(toile, 'publication', { nom: 'Produit', details: [], choix, livraison: 'Livraison' }, { width: 900, height: 900 });
+    const caches = dessinerAffiche(toile, 'publication', { nom: 'Produit', details: [], choix, livraison }, { width: 900, height: 900 });
 
-    return { texte: ecrits.join(' '), caches };
+    return { texte: ecrits.join(' '), caches, polices };
 };
 
 test('un nom de variante très long ne fait jamais disparaître le prix', () => {
@@ -34,6 +38,15 @@ test('un nom de variante très long ne fait jamais disparaître le prix', () => 
 
 test('un nom court garde le prix sur la même ligne', () => {
     assert.match(dessiner([{ nom: '250 g', prix: '5 000 FCFA', lignes: [] }]).texte, /250 g : 5 000 FCFA l’unité/);
+});
+
+test('une longue phrase de livraison rétrécit pour tenir dans la bande', () => {
+    const phrase = 'Livraison à Yaoundé, expédition ailleurs au Cameroun';
+
+    const { polices } = dessiner([], phrase);
+
+    // Fausse toile : une lettre = 0,6 × la taille. La largeur utile est 1080 - 70.
+    assert.ok(phrase.length * polices.get(phrase) * 0.6 <= 1010);
 });
 
 test('les choix qui ne tiennent pas sont comptés et annoncés', () => {

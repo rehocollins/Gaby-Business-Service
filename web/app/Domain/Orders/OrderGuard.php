@@ -45,11 +45,16 @@ final class OrderGuard
     /** @param array<string, mixed>|null $details */
     public static function record(int $orderId, ?int $actorId, string $type, ?string $from = null, ?string $to = null, ?string $reason = null, ?array $details = null): void
     {
-        DB::table('order_events')->insert([
+        $id = DB::table('order_events')->insertGetId([
             'order_id' => $orderId, 'user_id' => $actorId, 'type' => $type,
             'from_status' => $from, 'to_status' => $to, 'reason' => $reason,
             'details' => $details === null ? null : json_encode($details),
             'created_at' => now(),
         ]);
+
+        // Ces changements sont à annoncer au client. Une commande remise en main propre ne l'est plus.
+        if (in_array($type, ['status', 'update', 'attempt'], true)) {
+            DB::table('orders')->where('id', $orderId)->update(['to_inform_event_id' => $to === OrderStatus::Delivered->value ? null : $id]);
+        }
     }
 }

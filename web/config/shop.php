@@ -36,6 +36,8 @@ return [
     // Décisions confirmées.
     'max_pending_orders' => 3,
     'pending_expiry_hours' => 48,
+    // Rappel à la boutique avant cette annulation (valeur proposée par les documents).
+    'reminder_hours' => 12,
 
     // Commande sans compte : freine les fausses commandes. Valeur PROVISOIRE, volontairement large,
     // car beaucoup de clients mobiles partagent la même adresse Internet.

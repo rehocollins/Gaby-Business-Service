@@ -20,6 +20,8 @@ final class StaffOrders
 
     public const ALL = 'toutes';
 
+    public const TO_INFORM = 'a-prevenir';
+
     private const OPEN_STATUSES = ['pending', 'confirmed', 'delivering', 'ready'];
 
     public function paginate(Role $role, int $actorId, string $filter): LengthAwarePaginator
@@ -27,6 +29,8 @@ final class StaffOrders
         $query = $this->visible($role, $actorId);
         if ($filter === self::OPEN) {
             $query->whereIn('status', self::OPEN_STATUSES);
+        } elseif ($filter === self::TO_INFORM) {
+            $query->whereNotNull('to_inform_event_id');
         } elseif ($filter !== self::ALL) {
             $query->where('status', $filter);
         }
@@ -43,6 +47,29 @@ final class StaffOrders
     {
         return $this->visible($role, $actorId)->groupBy('status')->selectRaw('status, COUNT(*) AS total')
             ->pluck('total', 'status')->map(fn ($n) => (int) $n)->all();
+    }
+
+    public function countToInform(Role $role, int $actorId): int
+    {
+        return $this->visible($role, $actorId)->whereNotNull('to_inform_event_id')->count();
+    }
+
+    /** Pour le signal à l'écran : des nombres seulement. @return array{latest: int, pending: int} */
+    public function news(): array
+    {
+        return [
+            'latest' => (int) DB::table('orders')->max('id'),
+            'pending' => DB::table('orders')->where('status', OrderStatus::Pending->value)->count(),
+        ];
+    }
+
+    /** @return Collection<int, object> les variantes qu'on peut ajouter à une commande */
+    public function sellableVariants(): Collection
+    {
+        return DB::table('product_variants')->join('products', 'products.id', '=', 'product_variants.product_id')
+            ->where('products.published', true)->whereNull('products.deleted_at')->where('product_variants.active', true)->where('product_variants.stock', '>', 0)
+            ->orderBy('products.name')->orderBy('product_variants.id')
+            ->get(['product_variants.id', 'products.name', 'product_variants.label', 'product_variants.price', 'product_variants.stock']);
     }
 
     public function find(Role $role, int $actorId, int $orderId): ?object

@@ -34,6 +34,25 @@
         <p class="mt-2 max-w-3xl rounded-xl border border-epice bg-white p-3 text-sm font-semibold text-epice">{{ __('Livrée mais pas entièrement payée : il reste :montant.', ['montant' => Money::fcfa($solde)]) }}</p>
     @endif
 
+    @if ($change)
+        <section class="mt-3 max-w-3xl rounded-xl border-2 border-or bg-white p-3" aria-label="{{ __('Client à prévenir') }}">
+            <p class="text-sm font-semibold">{{ $change->type === 'update' ? __('La commande a été modifiée : le client n’est pas encore marqué comme prévenu.') : __('Le client n’est pas encore marqué comme prévenu de ce changement.') }}</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+                <a href="{{ OrderMessage::whatsappLink($order->whatsapp_phone, OrderMessage::toCustomer($order, $change, $items)) }}" target="_blank" rel="noopener noreferrer" class="bouton-principal">{{ __('Préparer le message WhatsApp') }}</a>
+                <form method="post" action="{{ route('staff.order.informed', $order->id) }}">
+                    @csrf
+                    <input type="hidden" name="changement" value="{{ $change->id }}">
+                    <button class="bouton-secondaire">{{ __('Marquer comme prévenu') }}</button>
+                </form>
+            </div>
+            <p class="mt-1 text-xs text-neutral-600">{{ __('La boutique ne peut pas vérifier que le message est parti : marquez-le après l’avoir envoyé.') }}</p>
+        </section>
+    @endif
+
+    @if ($manager && in_array($statut, [OrderStatus::Pending, OrderStatus::Confirmed], true))
+        <p class="mt-3 max-w-3xl"><a href="{{ route('staff.order.edit', $order->id) }}" class="bouton-secondaire">{{ __('Modifier la commande') }}</a></p>
+    @endif
+
     <section class="bloc mt-4 max-w-3xl bg-white" aria-labelledby="titre-client">
         <h2 id="titre-client" class="font-bold">{{ ['delivery' => __('Client et livraison'), 'shipping' => __('Client et expédition'), 'pickup' => __('Client et retrait')][$order->fulfillment_method] }}</h2>
         <dl class="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
@@ -175,7 +194,7 @@
             <ul class="mt-2 space-y-1 text-sm text-neutral-700">
                 @foreach ($events as $e)
                     <li>{{ $heure($e->created_at) }} ·
-                        @if ($e->type === 'status') {{ OrderStatus::from($e->to_status)->label($order->fulfillment_method) }}@elseif ($e->type === 'courier') {{ __('Livreur attribué') }} @else {{ $e->type }} @endif
+                        @if ($e->type === 'status') {{ OrderStatus::from($e->to_status)->label($order->fulfillment_method) }}@elseif ($e->type === 'courier') {{ __('Livreur attribué') }} @elseif ($e->type === 'informed') {{ __('Client prévenu') }} @elseif ($e->type === 'update') @php $details = json_decode((string) $e->details, true); @endphp {{ __('Commande modifiée') }} ({{ Money::fcfa((int) ($details['before']['total'] ?? 0)) }} → {{ Money::fcfa((int) ($details['after']['total'] ?? 0)) }}) @else {{ $e->type }} @endif
                         · {{ $e->author ?? __('automatique') }}@if ($e->reason) · « {{ $e->reason }} »@endif</li>
                 @endforeach
             </ul>

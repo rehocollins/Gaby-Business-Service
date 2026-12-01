@@ -87,7 +87,11 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
     Route::controller(OrderController::class)->group(function () {
         Route::get('/commandes', 'index')->name('staff.orders');
         Route::get('/commandes/telecharger', 'export')->middleware([RequireAbility::class.':export_orders', 'throttle:10,1,export'])->name('staff.orders.export');
+        Route::get('/commandes/nouvelles', 'news')->middleware('throttle:120,1,nouvelles')->name('staff.orders.news');
         Route::get('/commandes/{order}', 'show')->name('staff.order');
+        Route::get('/commandes/{order}/modifier', 'edit')->name('staff.order.edit');
+        Route::post('/commandes/{order}/modifier', 'update')->name('staff.order.update');
+        Route::post('/commandes/{order}/prevenu', 'informed')->name('staff.order.informed');
         Route::post('/commandes/{order}/statut', 'status')->name('staff.order.status');
         Route::post('/commandes/{order}/annuler', 'cancel')->name('staff.order.cancel');
         Route::post('/commandes/{order}/livreur', 'courier')->name('staff.order.courier');

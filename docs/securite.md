@@ -103,6 +103,8 @@ Les textes saisis par les clients sont affichés échappés (`{{ }}` dans Blade)
 - Le **numéro WhatsApp** de la boutique décide où les clients envoient leur commande : **propriétaire seul**, avec confirmation, et ancien et nouveau numéro inscrits au journal.
 - L'**adresse e-mail des commandes** reçoit des coordonnées de clients : mêmes protections que le numéro. L'e-mail est en texte simple ; son lien vient d'`APP_URL`, jamais de la requête.
 - Le **relevé PDF des commandes** (propriétaire et gérant) emporte les données des clients : chaque téléchargement est inscrit au journal. Ce que les clients ont tapé y reste du simple texte, et la bibliothèque PDF ne peut ni charger une adresse extérieure ni exécuter de code. **Ne pas le déposer sur GitHub ni le partager.**
+- La **vérification automatique des nouvelles commandes** ne renvoie que des nombres, est refusée aux livreurs et **ne compte pas comme une activité** : un écran oublié se déconnecte comme les autres.
+- Une **modification de commande** (propriétaire et gérant) est refusée si la commande a changé depuis l'affichage de l'écran ; elle garde au journal de la commande l'auteur, le motif, l'ancienne et la nouvelle version.
 - Chaque action limitée en débit a **son propre compteur** : sans cela, les recalculs du panier pouvaient bloquer la validation d'une commande.
 - Numéros d'encaissement communiqués uniquement par l'entreprise ; informer les clients du risque de faux messages demandant un paiement.
 

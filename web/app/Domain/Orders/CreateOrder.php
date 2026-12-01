@@ -215,7 +215,7 @@ final class CreateOrder
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function delivery(array $data, int $subtotal): array
+    public function delivery(array $data, int $subtotal): array
     {
         $zone = DB::table('delivery_zones')->where('id', $data['delivery_zone_id'])->sharedLock()->first();
         $shipping = $data['fulfillment_method'] === 'shipping';
@@ -254,7 +254,7 @@ final class CreateOrder
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function pickup(array $data): array
+    public function pickup(array $data): array
     {
         $location = DB::table('pickup_locations')->where('id', $data['pickup_location_id'])->sharedLock()->first();
         if (! $location || ! $location->active) {

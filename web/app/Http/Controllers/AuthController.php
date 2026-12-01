@@ -108,6 +108,7 @@ class AuthController extends Controller
         return $this->private('auth.equipe', [
             'user' => $request->user(),
             'aTraiter' => array_sum(array_diff_key($counts, ['delivered' => 0, 'cancelled' => 0])),
+            'news' => $request->user()->role === Role::Courier->value ? null : $orders->news(),
         ]);
     }
 

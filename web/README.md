@@ -10,16 +10,16 @@ Commandes en ligne et suivi par l’équipe (en développement), paiements enreg
 | --- | --- |
 | Tables : comptes, catégories, produits, options, caractéristiques, variantes, zones, points de retrait, commandes, historique, paiements, mouvements de stock | Paniers enregistrés, codes de réduction, lots, retours, avis et autres tables |
 | Calcul du prix de détail, de gros et des frais de livraison | Connexion en production et chez l'hébergeur |
-| `CreateOrder` : validation, verrous, doublons, limite, stock | Modification d'une commande |
-| `UpdateOrderStatus` et droits par rôle ; `AssignCourier` | Date prévue, tentatives de livraison, encaissements des livreurs |
+| `CreateOrder` : validation, verrous, doublons, limite, stock | Codes de réduction à la commande |
+| `UpdateOrderStatus` et droits par rôle ; `AssignCourier` ; `UpdateOrder` : modification d’une commande en attente ou confirmée | Date prévue, tentatives de livraison, encaissements des livreurs |
 | `CancelOrder` : annulation et remise en stock une seule fois | Frais retenus à l'annulation (conditions de vente non publiées) |
-| `orders:expire` : expiration après 48 h, planifiée toutes les 15 minutes | Alertes, rappel avant expiration, messages au client |
+| `orders:expire` : expiration après 48 h, et `orders:remind` : rappel par e-mail à moins de 12 h, planifiés toutes les 15 minutes ; signal à l’écran d’une nouvelle commande ; « Marquer comme prévenu » | Notification sur le téléphone (écran fermé), modèles de messages modifiables |
 | `RecordPayment` et `Balance` : encaissements, remboursements et soldes | Report entre commandes, reçus, déclarations des livreurs, modèle de retour |
 | Refus de démarrer en production avec une variable d'émulateur ; interrupteur d'ouverture (fermé par défaut) et contrôle `php artisan shop:pret` | Boutique ouverte au public : voir [mise en ligne](../docs/mise-en-ligne.md) |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
 | Connexion Google et équipe, sessions ; premier propriétaire par `staff:role`, autres personnes invitées par e-mail depuis les Réglages ; relevé des commandes en PDF | Désactivation d'un compte à l'écran, suppression de compte |
 | Favoris ; liste des commandes, récapitulatif et suggestions sur « Mon compte » | Reçus, coordonnées enregistrées, accords |
-| Commande du client depuis la boutique ; écran des commandes de l'équipe | Modification d'une commande, notification de nouvelle commande, « marquer comme prévenu » |
+| Commande du client depuis la boutique ; écran des commandes de l'équipe | Date prévue et tentatives de livraison |
 | Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, vidéo, import, lots, écran du journal ; changer les choix d'un produit existant ; le supprimer |
 
 - `CreateOrder` suppose que l'appelant a **déjà vérifié la session** : compte Google, ou repère d'un visiteur sans compte.
@@ -147,9 +147,16 @@ Tant qu'aucune commande n'est enregistrée, seuls les favoris donnent un indice.
 - **E-mail à la boutique :** chaque nouvelle commande part à l'adresse saisie dans **Équipe > Réglages**, si l'envoi est configuré ([guide](../docs/installation.md#e-mails-au-personnel)). Avec `MAIL_MAILER=log`, rien n'est envoyé.
 - **Garder une copie :** en bas de `/equipe/commandes`, le propriétaire et le gérant téléchargent un **PDF** (30 jours, 90 jours, tout, ou entre deux dates) : en-tête avec le logo, résumé des montants, puis les commandes jour par jour avec les dates de chaque étape. Toujours en français, **200 commandes au plus** par fichier (au-delà, choisir des dates). Mise en page : [export/commandes.blade.php](resources/views/export/commandes.blade.php), avec la bibliothèque [dompdf](https://github.com/dompdf/dompdf). Il contient des données de clients. Il remplace l'ancien fichier pour Excel. Ce n'est **pas** une sauvegarde de la boutique : pour cela, voir [Sauvegarder la base et les photos](#sauvegarder-la-base-et-les-photos).
 
+### Suivi par l'équipe
+
+- **Modifier** (propriétaire et gérant, commande en attente ou confirmée) : quantités, retrait, ajout ou remplacement d'articles, coordonnées, livraison, expédition ou retrait. « Voir le nouveau total » calcule sans rien enregistrer ; « Enregistrer » demande un motif et l'accord du client. Les articles gardés conservent leurs prix, un article ajouté prend celui du jour, le stock suit dans la même transaction, et le délai de 48 h ne recommence pas ([règles](../docs/commandes.md#modification-dune-commande)). La facturation n'est pas modifiable.
+- **Client à prévenir** : après une confirmation, une étape, une modification ou une annulation, la commande le reste jusqu'à « Marquer comme prévenu » (tous sauf le livreur). Le message WhatsApp est préparé ; la boutique ne peut pas vérifier son envoi. Une commande remise au client n'attend plus de message.
+- **Rappel** : `orders:remind` écrit à l'adresse des commandes, une seule fois, quand une commande en attente et sans paiement est à moins de 12 h de l'annulation (numéro, montant et lien, sans donnée du client). Il faut l'envoi d'e-mails **et** la tâche cron.
+- **Nouvelle commande à l'écran** : l'accueil de l'équipe et la liste des commandes vérifient toutes les 45 secondes ; un signal sonore peut être activé. La page doit rester ouverte. Cette vérification **ne prolonge pas** la session de 2 heures.
+
 **Équipe** (`/equipe/commandes`), selon les [rôles](../docs/administration.md#rôles-du-personnel) : les attentes en premier ; confirmation et étapes ; livreur ; encaissements et remboursements, et annulation avec motif (propriétaire et gérant) ; message WhatsApp préparé pour le client. Un livreur ne voit que ses livraisons à faire.
 
-**Avant d'ouvrir à de vrais clients :** remplacer les zones de livraison d'exemple ; compléter, relire et publier les pages (conditions de vente en premier) ; confirmer les moyens de paiement ; installer la tâche cron d'expiration. **Pas encore fait :** modification d'une commande, codes de réduction, notification sur téléphone d'une nouvelle commande, suivi « client prévenu », date prévue et échecs de livraison, retours, panier enregistré avec le compte.
+**Avant d'ouvrir à de vrais clients :** remplacer les zones de livraison d'exemple ; compléter, relire et publier les pages (conditions de vente en premier) ; confirmer les moyens de paiement ; installer la tâche cron d'expiration. **Pas encore fait :** codes de réduction, notification sur le téléphone quand la page est fermée, date prévue et échecs de livraison, retours, panier enregistré avec le compte.
 
 ## Annonce de la boutique
 
