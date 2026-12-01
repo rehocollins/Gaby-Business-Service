@@ -112,7 +112,7 @@ Les noms, prix et conditions de livraison sont **figés dans la commande** : un 
 | `orders` (ajouts) | `returned_amount`, `cancellation_fee` (**serveur**), `courier_id`, `delivery_date`, `delay_text`, `terms_version_id` |
 | `payments` (précision) | `method` inclut « report » ; `reference` commune aux deux écritures d'un report |
 | `delivery_attempts` | `order_id`, livreur, résultat, motif, date |
-| `courier_collections` | `order_id`, livreur, montant et moyen déclarés, validation, montant reçu, `payment_id` (un seul) |
+| `courier_collections` | `order_id` (une déclaration par commande), livreur, reste à encaisser à la livraison, montant et moyen déclarés, validation, montant reçu, explication d'un écart, `payment_id` (un seul) |
 | `customer_notices` | `order_id`, événement, auteur et date du marquage « prévenu » |
 | `message_templates` | Textes des messages WhatsApp |
 | `stock_lots` | `variant_id`, `lot_number` (unique par variante), `expires_on`, `quantity_available` (non signée), `blocked_at` |

@@ -52,10 +52,22 @@
                     @if ($order->status === 'pending' && $order->amount_paid == 0 && $order->expires_at && $order->expires_at <= $bientot)
                         <span class="mt-1 block text-xs font-bold text-epice">{{ __('Bientôt annulée : à confirmer maintenant.') }}</span>
                     @endif
+                    @if ($order->delivery_date && in_array($order->status, ['confirmed', 'delivering'], true))
+                        <span class="mt-1 block text-xs font-semibold">{{ __('Livraison prévue le :date', ['date' => date('d/m/Y', strtotime($order->delivery_date))]) }}</span>
+                    @endif
+                    @if ($order->status === 'delivering' && ($failures[$order->id] ?? 0) > 0)
+                        <span class="mt-1 block text-xs font-bold text-epice">{{ __('Échecs de livraison') }} : {{ $failures[$order->id] }}</span>
+                    @endif
+                    @if ($livreur)
+                        <span class="mt-1 block text-sm">{{ $order->neighborhood }} · {{ __('Repère :') }} {{ $order->landmark }}</span>
+                    @endif
                     @if ($order->to_inform_event_id !== null && ! $livreur)
                         <span class="mt-1 inline-block rounded-full border border-or px-2 py-0.5 text-xs font-semibold">{{ __('Client à prévenir') }}</span>
                     @endif
                 </a>
+                @if ($livreur)
+                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $order->whatsapp_phone) }}" class="bouton-secondaire mt-2">{{ __('Appeler') }} {{ $order->first_name }}</a>
+                @endif
             </li>
         @empty
             <li class="rounded-xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">{{ $livreur ? __('Aucune livraison à faire.') : __('Aucune commande dans cette liste.') }}</li>

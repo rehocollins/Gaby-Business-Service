@@ -133,11 +133,13 @@ class StaffOrdersTest extends TestCase
         $this->post("/equipe/commandes/$other/statut", ['statut' => 'delivering'])->assertForbidden();
 
         $this->get("/equipe/commandes/$mine")->assertOk()->assertSee('Partir en livraison')->assertSee('Reste à encaisser')
-            ->assertDontSee('prive@example.test')->assertDontSee('Historique')->assertDontSee('Annuler la commande')->assertDontSee('wa.me', false);
+            ->assertDontSee('prive@example.test')->assertDontSee('Historique')->assertDontSee('Annuler la commande')
+            // Le livreur a un message neutre, pas ceux que prépare l'équipe.
+            ->assertSee(rawurlencode('je suis le livreur'), false)->assertDontSee('Un message est préparé');
         $this->post("/equipe/commandes/$mine/livreur", ['livreur' => $courier->id])->assertForbidden();
         $this->post("/equipe/commandes/$mine/annuler", ['motif' => 'x'])->assertForbidden();
         $this->post("/equipe/commandes/$mine/statut", ['statut' => 'delivering'])->assertSessionHas('succes');
-        $this->post("/equipe/commandes/$mine/statut", ['statut' => 'delivered'])->assertRedirect('/equipe/commandes');
+        $this->post("/equipe/commandes/$mine/statut", ['statut' => 'delivered', 'montant' => '0'])->assertRedirect('/equipe/commandes');
 
         // Terminée : elle sort de ses livraisons.
         $this->get("/equipe/commandes/$mine")->assertNotFound();

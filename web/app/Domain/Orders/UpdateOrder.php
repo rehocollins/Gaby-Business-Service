@@ -93,6 +93,7 @@ final class UpdateOrder
             'note' => $data['note'] ?? null,
             'payment_choice' => $data['payment_choice'],
             'courier_id' => $delivery ? $order->courier_id : null,
+            'delivery_date' => $delivery ? $order->delivery_date : null,
             'subtotal' => $subtotal,
             'total' => $total,
             'updated_at' => $now,

@@ -13,11 +13,12 @@ enum Ability: string
     case ManageDelivery = 'manage_delivery'; // zones, tarifs et points de retrait
     case ManagePages = 'manage_pages';       // conditions de vente et autres pages
     case ManageStaff = 'manage_staff';       // personnes de l’équipe et leurs droits
+    case ValidateCash = 'validate_cash';       // argent déclaré par les livreurs
 
     public function allows(?Role $role): bool
     {
         return in_array($role, match ($this) {
-            self::ManageCatalog, self::AdjustStock, self::ExportOrders, self::ManageDelivery, self::ManagePages => [Role::Owner, Role::Manager],
+            self::ManageCatalog, self::AdjustStock, self::ExportOrders, self::ManageDelivery, self::ManagePages, self::ValidateCash => [Role::Owner, Role::Manager],
             self::ViewStock => [Role::Owner, Role::Manager, Role::Preparer],
             self::ManageSettings, self::ManageStaff => [Role::Owner],
         }, true);

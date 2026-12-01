@@ -35,6 +35,11 @@ final class StaffOrders
             $query->where('status', $filter);
         }
 
+        // Le livreur voit sa tournée : par date prévue, les commandes sans date à la fin.
+        if ($role === Role::Courier) {
+            return $query->orderByRaw('delivery_date IS NULL')->orderBy('delivery_date')->orderBy('id')->paginate(self::PER_PAGE)->withQueryString();
+        }
+
         // Les attentes d'abord, la plus proche de l'expiration en premier ; puis les plus récentes.
         return $query->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
             ->orderByRaw("CASE WHEN status = 'pending' THEN expires_at END")
@@ -47,6 +52,18 @@ final class StaffOrders
     {
         return $this->visible($role, $actorId)->groupBy('status')->selectRaw('status, COUNT(*) AS total')
             ->pluck('total', 'status')->map(fn ($n) => (int) $n)->all();
+    }
+
+    public function attempts(int $orderId): Collection
+    {
+        return DB::table('delivery_attempts')->leftJoin('users', 'users.id', '=', 'delivery_attempts.user_id')
+            ->where('order_id', $orderId)->orderBy('delivery_attempts.id')->get(['delivery_attempts.*', 'users.name as author']);
+    }
+
+    /** @return Collection<int, int> nombre d'échecs de livraison par commande */
+    public function failures(array $orderIds): Collection
+    {
+        return DB::table('delivery_attempts')->whereIn('order_id', $orderIds)->groupBy('order_id')->selectRaw('order_id, COUNT(*) AS total')->pluck('total', 'order_id');
     }
 
     public function countToInform(Role $role, int $actorId): int

@@ -35,7 +35,7 @@ class OrderLifecycleTest extends TestCase
 
         app(AssignCourier::class)->handle($preparer, $order, $courier);
         $this->assertTrue($this->move($courier, $order, OrderStatus::Delivering));
-        $this->assertTrue($this->move($courier, $order, OrderStatus::Delivered));
+        $this->assertTrue(app(UpdateOrderStatus::class)->handle($courier, $order, OrderStatus::Delivered, ['amount' => 0, 'method' => null]));
 
         $this->assertSame('delivered', $this->order($order)->status);
         $this->assertSame(8, $this->stockOfOrder($order));

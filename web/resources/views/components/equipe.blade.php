@@ -8,7 +8,8 @@
     $liens = array_filter([
         // adresse, libellé, droit, pages qui allument ce lien
         ['staff.home', __('Accueil'), true, ['staff.home']],
-        ['staff.orders', __('Commandes'), true, ['staff.orders', 'staff.order']],
+        ['staff.orders', __('Commandes'), true, ['staff.orders', 'staff.order', 'staff.order.edit']],
+        ['staff.cash', __('Argent livreurs'), Ability::ValidateCash->allows($role), ['staff.cash']],
         ['staff.products', __('Produits'), Ability::ManageCatalog->allows($role), ['staff.product', 'staff.product.*', 'staff.products', 'staff.products.*']],
         ['staff.stock', __('Stock'), Ability::ViewStock->allows($role), ['staff.stock', 'staff.variant']],
         ['staff.categories', __('Catégories'), Ability::ManageCatalog->allows($role), ['staff.categories', 'staff.category']],

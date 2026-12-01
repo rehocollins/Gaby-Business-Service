@@ -35,6 +35,15 @@ final class OrderActionRefused extends RuntimeException
 
     public const TOTAL_CHANGED = 'total_changed';
 
+    public const INVALID_DATE = 'invalid_date';
+
+    public const ATTEMPT_REASON_REQUIRED = 'attempt_reason_required';
+
+    /** Le livreur doit dire ce qu'il a reçu, même zéro. */
+    public const COLLECTION_REQUIRED = 'collection_required';
+
+    public const DIFFERENCE_NOTE_REQUIRED = 'difference_note_required';
+
     public function __construct(public readonly string $reason)
     {
         parent::__construct("Action refusée : $reason");

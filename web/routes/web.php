@@ -7,6 +7,7 @@ use App\Http\Controllers\GuideController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PreviewShopController;
 use App\Http\Controllers\Staff\CategoryController;
+use App\Http\Controllers\Staff\CourierCashController;
 use App\Http\Controllers\Staff\DeliveryController;
 use App\Http\Controllers\Staff\DemandController;
 use App\Http\Controllers\Staff\OrderController;
@@ -82,7 +83,7 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
 });
 
 // Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
-Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member'])->group(function () {
+Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection'])->group(function () {
     // Commandes : tout le personnel y entre. Un livreur ne voit que les siennes ; chaque action revérifie le rôle.
     Route::controller(OrderController::class)->group(function () {
         Route::get('/commandes', 'index')->name('staff.orders');
@@ -92,10 +93,15 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
         Route::get('/commandes/{order}/modifier', 'edit')->name('staff.order.edit');
         Route::post('/commandes/{order}/modifier', 'update')->name('staff.order.update');
         Route::post('/commandes/{order}/prevenu', 'informed')->name('staff.order.informed');
+        Route::post('/commandes/{order}/tentative', 'failedDelivery')->name('staff.order.attempt');
         Route::post('/commandes/{order}/statut', 'status')->name('staff.order.status');
         Route::post('/commandes/{order}/annuler', 'cancel')->name('staff.order.cancel');
         Route::post('/commandes/{order}/livreur', 'courier')->name('staff.order.courier');
         Route::post('/commandes/{order}/paiement', 'payment')->name('staff.order.payment');
+    });
+    Route::middleware(RequireAbility::class.':validate_cash')->controller(CourierCashController::class)->group(function () {
+        Route::get('/argent-livreurs', 'index')->name('staff.cash');
+        Route::post('/argent-livreurs/{collection}', 'validateOne')->name('staff.cash.validate');
     });
     Route::middleware(RequireAbility::class.':manage_settings')->controller(SettingsController::class)->group(function () {
         Route::get('/reglages', 'show')->name('staff.settings');

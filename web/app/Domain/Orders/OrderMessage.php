@@ -126,6 +126,14 @@ final class OrderMessage
 
             return implode("\n", $lines);
         }
+        if ($change?->type === 'attempt') {
+            return "Bonjour $order->first_name, nous n’avons pas pu vous livrer la commande n° $order->number. Quel jour et à quelle heure pouvons-nous repasser ?$due — Gaby Business & Services";
+        }
+        if ($change?->type === 'schedule' && $order->delivery_date !== null) {
+            $day = date('d/m/Y', strtotime($order->delivery_date));
+
+            return "Bonjour $order->first_name, la livraison de votre commande n° $order->number est prévue le $day.$due — Gaby Business & Services";
+        }
         $reason = match (true) {
             $order->cancel_reason === OrderCanceller::EXPIRED => ' Elle n’a pas été confirmée à temps.',
             $change?->to_status === OrderStatus::Cancelled->value && (string) $change->reason !== '' => " Motif : $change->reason.",

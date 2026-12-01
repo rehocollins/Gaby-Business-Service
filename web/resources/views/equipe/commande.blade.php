@@ -82,6 +82,11 @@
         @unless ($courier)
             <a href="{{ OrderMessage::whatsappLink($order->whatsapp_phone, OrderMessage::toCustomer($order)) }}" target="_blank" rel="noopener noreferrer" class="bouton-secondaire mt-3">{{ __('Écrire au client sur WhatsApp') }}</a>
             <p class="mt-1 text-xs text-neutral-600">{{ __('Un message est préparé selon l’état de la commande. Rien n’est envoyé sans vous.') }}</p>
+        @else
+            <div class="mt-3 flex flex-wrap gap-2">
+                <a href="tel:{{ preg_replace('/[^0-9+]/', '', $order->whatsapp_phone) }}" class="bouton-principal">{{ __('Appeler') }}</a>
+                <a href="{{ OrderMessage::whatsappLink($order->whatsapp_phone, "Bonjour $order->first_name, je suis le livreur de Gaby Business & Services pour votre commande n° $order->number.") }}" target="_blank" rel="noopener noreferrer" class="bouton-secondaire">WhatsApp</a>
+            </div>
         @endunless
     </section>
 
@@ -118,10 +123,49 @@
                             @foreach ($couriers as $c)<option value="{{ $c->id }}" @selected($c->id === $order->courier_id)>{{ $c->name }}</option>@endforeach
                         </select>
                     </label>
-                    <button class="bouton-secondaire">{{ __('Attribuer') }}</button>
+                    <label class="text-sm">{{ __('Date prévue') }}
+                        <input type="date" name="date" value="{{ old('date', $order->delivery_date ?? now('Africa/Douala')->format('Y-m-d')) }}" min="{{ now('Africa/Douala')->format('Y-m-d') }}" class="saisie">
+                    </label>
+                    <button class="bouton-secondaire">{{ __('Enregistrer la livraison') }}</button>
                 </form>
             @endif
         </section>
+    @endif
+
+    @if ($livraison && $order->delivery_date && in_array($statut, [OrderStatus::Confirmed, OrderStatus::Delivering], true))
+        <p class="mt-3 max-w-3xl text-sm font-semibold">{{ __('Livraison prévue le :date', ['date' => date('d/m/Y', strtotime($order->delivery_date))]) }}</p>
+    @endif
+
+    @if ($livraison && $attempts->isNotEmpty())
+        <section class="bloc mt-4 max-w-3xl bg-white" aria-labelledby="titre-echecs">
+            <h2 id="titre-echecs" class="font-bold">{{ __('Échecs de livraison') }} ({{ $attempts->count() }})</h2>
+            <ul class="mt-2 space-y-1 text-sm">
+                @foreach ($attempts as $a)
+                    <li>{{ $heure($a->created_at) }} · {{ __(\App\Domain\Delivery\RecordAttempt::RESULTS[$a->result] ?? $a->result) }}@if ($a->reason) · « {{ $a->reason }} »@endif · {{ $a->author }}</li>
+                @endforeach
+            </ul>
+            @if ($statut === OrderStatus::Delivering && $attempts->where('result', 'absent')->count() >= \App\Domain\Delivery\RecordAttempt::ABSENCES_BEFORE_DECISION)
+                <p class="mt-2 rounded-lg border border-epice p-2 text-sm font-semibold text-epice">{{ __('Deux absences : le gérant ou le propriétaire décide d’annuler ou non. Rien n’est annulé automatiquement.') }}</p>
+            @endif
+        </section>
+    @endif
+
+    @if ($livraison && $statut === OrderStatus::Delivering)
+        <details class="bloc mt-4 max-w-3xl bg-white">
+            <summary class="cursor-pointer font-semibold text-epice">{{ __('La livraison a échoué') }}</summary>
+            <form method="post" action="{{ route('staff.order.attempt', $order->id) }}" class="mt-3 space-y-2">
+                @csrf
+                <input type="hidden" name="echecs" value="{{ $attempts->count() }}">
+                <label class="block text-sm">{{ __('Résultat') }}
+                    <select name="resultat" class="saisie">
+                        @foreach (\App\Domain\Delivery\RecordAttempt::RESULTS as $cle => $libelle)<option value="{{ $cle }}" @selected(old('resultat') === $cle)>{{ __($libelle) }}</option>@endforeach
+                    </select>
+                </label>
+                <label class="block text-sm">{{ __('Motif (obligatoire sauf pour une absence)') }}<input name="motif" maxlength="500" value="{{ old('motif') }}" class="saisie"></label>
+                <button class="bouton-secondaire">{{ __('Noter l’échec') }}</button>
+                <p class="text-xs text-neutral-600">{{ __('La commande reste « en livraison » et le stock ne change pas.') }}</p>
+            </form>
+        </details>
     @endif
 
     @if ($expedition && $solde > 0 && $statut === OrderStatus::Confirmed)
@@ -134,6 +178,15 @@
                 <form method="post" action="{{ route('staff.order.status', $order->id) }}">
                     @csrf
                     <input type="hidden" name="statut" value="{{ $vers->value }}">
+                    @if ($courier && $vers === OrderStatus::Delivered && $solde > 0)
+                        <fieldset class="bloc mb-2 bg-white">
+                            <legend class="font-bold">{{ __('Ce que vous avez reçu') }}</legend>
+                            <label class="block text-sm">{{ __('Somme reçue (FCFA), 0 si rien') }}<input name="montant" inputmode="numeric" value="{{ old('montant', $solde) }}" class="saisie" required></label>
+                            <label class="mt-2 block text-sm">{{ __('Moyen') }}
+                                <select name="moyen" class="saisie">@foreach ($moyens as $cle => $libelle)<option value="{{ $cle }}" @selected(old('moyen') === $cle)>{{ $libelle }}</option>@endforeach</select>
+                            </label>
+                        </fieldset>
+                    @endif
                     <button class="bouton-principal">{{ $libelles[$vers->value] }}</button>
                 </form>
             @endforeach
@@ -194,7 +247,7 @@
             <ul class="mt-2 space-y-1 text-sm text-neutral-700">
                 @foreach ($events as $e)
                     <li>{{ $heure($e->created_at) }} ·
-                        @if ($e->type === 'status') {{ OrderStatus::from($e->to_status)->label($order->fulfillment_method) }}@elseif ($e->type === 'courier') {{ __('Livreur attribué') }} @elseif ($e->type === 'informed') {{ __('Client prévenu') }} @elseif ($e->type === 'update') @php $details = json_decode((string) $e->details, true); @endphp {{ __('Commande modifiée') }} ({{ Money::fcfa((int) ($details['before']['total'] ?? 0)) }} → {{ Money::fcfa((int) ($details['after']['total'] ?? 0)) }}) @else {{ $e->type }} @endif
+                        @if ($e->type === 'status') {{ OrderStatus::from($e->to_status)->label($order->fulfillment_method) }}@elseif ($e->type === 'courier') {{ __('Livreur attribué') }} @elseif ($e->type === 'informed') {{ __('Client prévenu') }} @elseif ($e->type === 'attempt') {{ __('Échec de livraison') }} @elseif ($e->type === 'schedule') {{ __('Date de livraison changée') }} @elseif ($e->type === 'update') @php $details = json_decode((string) $e->details, true); @endphp {{ __('Commande modifiée') }} ({{ Money::fcfa((int) ($details['before']['total'] ?? 0)) }} → {{ Money::fcfa((int) ($details['after']['total'] ?? 0)) }}) @else {{ $e->type }} @endif
                         · {{ $e->author ?? __('automatique') }}@if ($e->reason) · « {{ $e->reason }} »@endif</li>
                 @endforeach
             </ul>

@@ -14,12 +14,12 @@ Commandes en ligne et suivi par l’équipe (en développement), paiements enreg
 | `UpdateOrderStatus` et droits par rôle ; `AssignCourier` ; `UpdateOrder` : modification d’une commande en attente ou confirmée | Date prévue, tentatives de livraison, encaissements des livreurs |
 | `CancelOrder` : annulation et remise en stock une seule fois | Frais retenus à l'annulation (conditions de vente non publiées) |
 | `orders:expire` : expiration après 48 h, et `orders:remind` : rappel par e-mail à moins de 12 h, planifiés toutes les 15 minutes ; signal à l’écran d’une nouvelle commande ; « Marquer comme prévenu » | Notification sur le téléphone (écran fermé), modèles de messages modifiables |
-| `RecordPayment` et `Balance` : encaissements, remboursements et soldes | Report entre commandes, reçus, déclarations des livreurs, modèle de retour |
+| `RecordPayment` et `Balance` : encaissements, remboursements et soldes ; `ValidateCollection` : vérification de l'argent des livreurs | Report entre commandes, reçus, modèle de retour |
 | Refus de démarrer en production avec une variable d'émulateur ; interrupteur d'ouverture (fermé par défaut) et contrôle `php artisan shop:pret` | Boutique ouverte au public : voir [mise en ligne](../docs/mise-en-ligne.md) |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
 | Connexion Google et équipe, sessions ; premier propriétaire par `staff:role`, autres personnes invitées par e-mail depuis les Réglages ; relevé des commandes en PDF | Désactivation d'un compte à l'écran, suppression de compte |
 | Favoris ; liste des commandes, récapitulatif et suggestions sur « Mon compte » | Reçus, coordonnées enregistrées, accords |
-| Commande du client depuis la boutique ; écran des commandes de l'équipe | Date prévue et tentatives de livraison |
+| Commande du client depuis la boutique ; écran des commandes de l'équipe ; date de livraison prévue, échecs de livraison, argent déclaré puis vérifié | Récapitulatif exportable de l'argent des livreurs |
 | Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, vidéo, import, lots, écran du journal ; changer les choix d'un produit existant ; le supprimer |
 
 - `CreateOrder` suppose que l'appelant a **déjà vérifié la session** : compte Google, ou repère d'un visiteur sans compte.
@@ -154,9 +154,16 @@ Tant qu'aucune commande n'est enregistrée, seuls les favoris donnent un indice.
 - **Rappel** : `orders:remind` écrit à l'adresse des commandes, une seule fois, quand une commande en attente et sans paiement est à moins de 12 h de l'annulation (numéro, montant et lien, sans donnée du client). Il faut l'envoi d'e-mails **et** la tâche cron.
 - **Nouvelle commande à l'écran** : l'accueil de l'équipe et la liste des commandes vérifient toutes les 45 secondes ; un signal sonore peut être activé. La page doit rester ouverte. Cette vérification **ne prolonge pas** la session de 2 heures.
 
+### Livraisons
+
+- **Date prévue** : saisie avec le livreur ; la changer après coup marque le client « à prévenir ».
+- **Échec** : « La livraison a échoué » (absent, refus avec motif, autre avec motif). La commande reste « en livraison », le stock ne bouge pas. Après **deux absences**, un message rappelle que le gérant ou le propriétaire décide ; rien n'est annulé tout seul.
+- **Livreur** : sa liste est triée par date prévue, avec quartier, repère, bouton d'appel et, sur la fiche, WhatsApp.
+- **Argent** : en livrant, le livreur déclare la somme reçue (0 possible) et le moyen. Ce n'est **pas** un paiement. Le propriétaire ou le gérant vérifie dans **Argent livreurs** : seul le montant réellement reçu est enregistré, une fois ; un écart demande une explication. Récapitulatif par livreur et par jour sur 31 jours ([règles](../docs/livraisons.md#argent-encaissé-par-le-livreur)).
+
 **Équipe** (`/equipe/commandes`), selon les [rôles](../docs/administration.md#rôles-du-personnel) : les attentes en premier ; confirmation et étapes ; livreur ; encaissements et remboursements, et annulation avec motif (propriétaire et gérant) ; message WhatsApp préparé pour le client. Un livreur ne voit que ses livraisons à faire.
 
-**Avant d'ouvrir à de vrais clients :** remplacer les zones de livraison d'exemple ; compléter, relire et publier les pages (conditions de vente en premier) ; confirmer les moyens de paiement ; installer la tâche cron d'expiration. **Pas encore fait :** codes de réduction, notification sur le téléphone quand la page est fermée, date prévue et échecs de livraison, retours, panier enregistré avec le compte.
+**Avant d'ouvrir à de vrais clients :** remplacer les zones de livraison d'exemple ; compléter, relire et publier les pages (conditions de vente en premier) ; confirmer les moyens de paiement ; installer la tâche cron d'expiration. **Pas encore fait :** codes de réduction, notification sur le téléphone quand la page est fermée et échecs de livraison, retours, panier enregistré avec le compte.
 
 ## Annonce de la boutique
 

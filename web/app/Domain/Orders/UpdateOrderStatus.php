@@ -10,16 +10,17 @@ use Illuminate\Support\Facades\DB;
 final class UpdateOrderStatus
 {
     /**
+     * @param  ?array{amount: int, method: ?string}  $collection  la somme que le livreur déclare avoir reçue
      * @return bool faux si la commande avait déjà ce statut (double clic) : rien n'est réécrit
      */
-    public function handle(int $actorId, int $orderId, OrderStatus $to): bool
+    public function handle(int $actorId, int $orderId, OrderStatus $to, ?array $collection = null): bool
     {
         // L'annulation rétablit le stock : elle ne passe jamais par ici.
         if ($to === OrderStatus::Cancelled || $to === OrderStatus::Pending) {
             throw new OrderActionRefused(OrderActionRefused::TRANSITION_NOT_ALLOWED);
         }
 
-        return DB::transaction(function () use ($actorId, $orderId, $to) {
+        return DB::transaction(function () use ($actorId, $orderId, $to, $collection) {
             $role = OrderGuard::actorRole($actorId);
             // Un livreur démarre et termine ses livraisons ; il ne confirme rien.
             if ($role === Role::Courier && ! in_array($to, [OrderStatus::Delivering, OrderStatus::Delivered], true)) {
@@ -44,6 +45,10 @@ final class UpdateOrderStatus
                 throw new OrderActionRefused(OrderActionRefused::COURIER_REQUIRED);
             }
 
+            if ($role === Role::Courier && $to === OrderStatus::Delivered && Balance::of($order) > 0) {
+                $this->declare($actorId, $order, $collection);
+            }
+
             DB::table('orders')->where('id', $orderId)->update([
                 'status' => $to->value,
                 'expires_at' => null,                // seule une commande en attente expire
@@ -53,6 +58,20 @@ final class UpdateOrderStatus
 
             return true;
         }, 5);
+    }
+
+    /** La déclaration n'est pas un paiement : la commande reste à encaisser jusqu'à la vérification. */
+    private function declare(int $courierId, object $order, ?array $collection): void
+    {
+        $amount = $collection['amount'] ?? -1;
+        $method = $amount > 0 ? ($collection['method'] ?? null) : null;
+        if ($amount < 0 || $amount > (int) config('shop.max_payment_amount') || ($amount > 0 && ! array_key_exists((string) $method, config('shop.payment_methods')))) {
+            throw new OrderActionRefused(OrderActionRefused::COLLECTION_REQUIRED);
+        }
+        DB::table('courier_collections')->insert([
+            'order_id' => $order->id, 'courier_id' => $courierId, 'due_amount' => Balance::of($order),
+            'declared_amount' => $amount, 'method' => $method, 'declared_at' => now(),
+        ]);
     }
 
     private function isActiveCourier(?int $courierId): bool

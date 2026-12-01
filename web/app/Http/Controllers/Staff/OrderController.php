@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Domain\Delivery\RecordAttempt;
 use App\Domain\Orders\AssignCourier;
 use App\Domain\Orders\CancelOrder;
 use App\Domain\Orders\MarkInformed;
@@ -35,6 +36,9 @@ class OrderController extends StaffController
         OrderActionRefused::REFUND_EXCEEDS_PAID => 'Le remboursement dépasse la somme encaissée.',
         OrderActionRefused::REQUEST_CONFLICT => 'Cette saisie a déjà été enregistrée avec un autre contenu. Rechargez la page.',
         OrderActionRefused::CHANGED => 'La commande a changé entre-temps. Rechargez la page et vérifiez avant de recommencer.',
+        OrderActionRefused::INVALID_DATE => 'Choisissez une date prévue valable, à partir d’aujourd’hui.',
+        OrderActionRefused::ATTEMPT_REASON_REQUIRED => 'Choisissez le résultat, et écrivez le motif sauf pour une absence (500 caractères au plus).',
+        OrderActionRefused::COLLECTION_REQUIRED => 'Indiquez la somme reçue (0 si rien) et, au-dessus de 0, le moyen de paiement.',
         OrderActionRefused::TOTAL_CHANGED => 'Le total a changé : touchez de nouveau « Voir le nouveau total », puis enregistrez.',
     ];
 
@@ -49,12 +53,15 @@ class OrderController extends StaffController
             $filter = StaffOrders::OPEN;
         }
 
+        $list = $this->orders->paginate($role, $request->user()->id, $filter);
+
         return $this->page('equipe.commandes', [
+            'failures' => $this->orders->failures($list->pluck('id')->all()),
             'toInform' => $role === Role::Courier ? 0 : $this->orders->countToInform($role, $request->user()->id),
             'news' => $role === Role::Courier ? null : $this->orders->news(),
             'role' => $role,
             'filter' => $filter,
-            'orders' => $this->orders->paginate($role, $request->user()->id, $filter),
+            'orders' => $list,
             'counts' => $this->orders->counts($role, $request->user()->id),
         ]);
     }
@@ -106,6 +113,7 @@ class OrderController extends StaffController
             'courier' => $courier,
             'manager' => $manager,
             'items' => $this->orders->items($order),
+            'attempts' => $this->orders->attempts($order),
             // Le changement pas encore annoncé au client, pour préparer le bon message.
             'change' => $courier || $found->to_inform_event_id === null ? null : DB::table('order_events')->find($found->to_inform_event_id),
             // Un livreur ne reçoit ni l'historique, ni les paiements, ni la liste des livreurs.
@@ -119,7 +127,9 @@ class OrderController extends StaffController
     {
         $to = OrderStatus::tryFrom($this->string($request->input('statut')));
         abort_if($to === null, 422);
-        $response = $this->act(fn () => $update->handle($request->user()->id, $order, $to), 'État de la commande mis à jour.');
+        $amount = $this->integer($request->input('montant'));
+        $collection = $amount === null ? null : ['amount' => $amount, 'method' => $this->string($request->input('moyen')) ?: null];
+        $response = $this->act(fn () => $update->handle($request->user()->id, $order, $to, $collection), 'État de la commande mis à jour.');
 
         // Une livraison terminée disparaît des commandes du livreur : retour à sa liste.
         return $this->role($request) === Role::Courier && $to === OrderStatus::Delivered && session()->has('succes')
@@ -222,8 +232,16 @@ class OrderController extends StaffController
     public function courier(Request $request, int $order, AssignCourier $assign): RedirectResponse
     {
         return $this->act(
-            fn () => $assign->handle($request->user()->id, $order, (int) $this->integer($request->input('livreur'))),
-            'Livreur attribué.',
+            fn () => $assign->handle($request->user()->id, $order, (int) $this->integer($request->input('livreur')), $this->string($request->input('date')) ?: null),
+            'Livraison enregistrée : livreur et date.',
+        );
+    }
+
+    public function failedDelivery(Request $request, int $order, RecordAttempt $attempts): RedirectResponse
+    {
+        return $this->act(
+            fn () => $attempts->handle($request->user()->id, $order, $this->string($request->input('resultat')), $this->string($request->input('motif')), (int) $this->integer($request->input('echecs'))),
+            'Échec de livraison noté. Prévenez le client, puis choisissez une nouvelle date.',
         );
     }
 
