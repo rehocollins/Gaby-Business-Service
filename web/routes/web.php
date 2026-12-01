@@ -7,10 +7,12 @@ use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PreviewShopController;
+use App\Http\Controllers\Staff\AuditController;
 use App\Http\Controllers\Staff\CategoryController;
 use App\Http\Controllers\Staff\CourierCashController;
 use App\Http\Controllers\Staff\DeliveryController;
 use App\Http\Controllers\Staff\DemandController;
+use App\Http\Controllers\Staff\ImportController;
 use App\Http\Controllers\Staff\OrderController;
 use App\Http\Controllers\Staff\PageController as StaffPageController;
 use App\Http\Controllers\Staff\ProductController;
@@ -91,7 +93,7 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
 });
 
 // Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
-Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection', 'return'])->group(function () {
+Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection', 'return', 'import'])->group(function () {
     // Commandes : tout le personnel y entre. Un livreur ne voit que les siennes ; chaque action revérifie le rôle.
     Route::controller(OrderController::class)->group(function () {
         Route::get('/commandes', 'index')->name('staff.orders');
@@ -115,6 +117,15 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
         Route::post('/retours/{return}/reception', 'receive')->name('staff.return.receive');
         Route::post('/commandes/{order}/report', 'transfer')->name('staff.order.transfer');
     });
+    Route::get('/journal', [AuditController::class, 'index'])->middleware(RequireAbility::class.':view_audit')->name('staff.audit');
+    Route::middleware(RequireAbility::class.':manage_catalog')->controller(ImportController::class)->group(function () {
+        Route::get('/produits/importer', 'show')->name('staff.import');
+        Route::get('/produits/importer/modele', 'template')->name('staff.import.template');
+        Route::post('/produits/importer', 'send')->middleware('throttle:10,1,import')->name('staff.import.send');
+        Route::get('/produits/importer/{import}', 'preview')->name('staff.import.preview');
+        Route::post('/produits/importer/{import}', 'confirm')->name('staff.import.confirm');
+        Route::get('/produits/importer/{import}/erreurs', 'errorsFile')->name('staff.import.errors');
+    });
     Route::middleware(RequireAbility::class.':validate_cash')->controller(CourierCashController::class)->group(function () {
         Route::get('/argent-livreurs', 'index')->name('staff.cash');
         Route::post('/argent-livreurs/{collection}', 'validateOne')->name('staff.cash.validate');
@@ -125,6 +136,7 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
         Route::post('/reglages/equipe', 'invite')->middleware('throttle:10,1,reglages')->name('staff.settings.invite');
         Route::delete('/reglages/equipe/invitations/{invitation}', 'cancelInvitation')->middleware('throttle:10,1,reglages')->name('staff.settings.invitation.cancel');
         Route::put('/reglages/equipe/{member}', 'member')->middleware('throttle:10,1,reglages')->name('staff.settings.member');
+        Route::put('/reglages/equipe/{member}/compte', 'account')->middleware('throttle:10,1,reglages')->name('staff.settings.account');
         Route::put('/reglages/annonce', 'announcement')->middleware('throttle:10,1,reglages')->name('staff.settings.announcement');
         Route::put('/reglages/paiement', 'payment')->middleware('throttle:10,1,reglages')->name('staff.settings.payment');
         Route::put('/reglages/email', 'email')->middleware('throttle:10,1,reglages')->name('staff.settings.email');
@@ -164,6 +176,7 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
             Route::put('/produits/{product}/variantes', 'variants')->name('staff.product.variants');
             Route::put('/produits/{product}/caracteristiques', 'attributes')->name('staff.product.attributes');
             Route::put('/produits/{product}/publication', 'publish')->name('staff.product.publish');
+            Route::post('/produits/{product}/copie', 'duplicate')->name('staff.product.duplicate');
         });
         Route::controller(ShareController::class)->group(function () {
             Route::get('/produits/{product}/partager', 'show')->name('staff.product.share');

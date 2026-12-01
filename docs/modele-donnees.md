@@ -123,7 +123,7 @@ Les noms, prix et conditions de livraison sont **figés dans la commande** : un 
 | `banners` | Image, texte alternatif, titre, lien, position, dates, active |
 | `pages` et `page_versions` | Identifiant de page, brouillon, versions publiées |
 | `home_features` | Catégories et produits mis en avant, avec leur ordre |
-| `imports` | Fichier, auteur, aperçu, résultat, empreinte pour repérer un double envoi |
+| `imports` | Nom et contenu du fichier, auteur, résultat et date d'application (un import ne s'applique qu'une fois) |
 
 - `returned_amount` ne dépasse jamais `total` ; `cancellation_fee` non plus.
 - Les retours, lots et reports sont écrits en transaction, avec verrouillage : client, commandes par identifiant croissant, code, variantes puis lots par identifiant croissant.

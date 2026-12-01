@@ -78,6 +78,47 @@ final class ManageProduct
         });
     }
 
+    /**
+     * Copie la fiche, les choix, les variantes et les prix — ni le stock, ni les références, ni les photos.
+     * La copie n'est pas publiée.
+     */
+    public function duplicate(int $actorId, int $productId): int
+    {
+        return $this->transaction($actorId, function () use ($actorId, $productId) {
+            $source = $this->lockProduct($productId);
+            $name = mb_substr($source->name, 0, 245).' (copie)';
+            $id = DB::table('products')->insertGetId([
+                'primary_category_id' => $source->primary_category_id, 'name' => $name, 'slug' => $this->slug($name),
+                'description' => $source->description, 'keywords' => $source->keywords, 'featured' => false,
+                'published' => false, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->syncCategories($id, DB::table('category_product')->where('product_id', $productId)->pluck('category_id')->all());
+            foreach (DB::table('product_attributes')->where('product_id', $productId)->orderBy('position')->get() as $a) {
+                DB::table('product_attributes')->insert(['product_id' => $id, 'name' => $a->name, 'value' => $a->value, 'highlighted' => $a->highlighted, 'position' => $a->position]);
+            }
+            $values = [];
+            foreach (DB::table('product_options')->where('product_id', $productId)->orderBy('position')->get() as $option) {
+                $optionId = DB::table('product_options')->insertGetId(['product_id' => $id, 'name' => $option->name, 'position' => $option->position]);
+                foreach (DB::table('product_option_values')->where('option_id', $option->id)->orderBy('position')->get() as $value) {
+                    $values[$value->id] = DB::table('product_option_values')->insertGetId(['option_id' => $optionId, 'label' => $value->label, 'position' => $value->position]);
+                }
+            }
+            foreach (DB::table('product_variants')->where('product_id', $productId)->orderBy('id')->get() as $variant) {
+                $copy = DB::table('product_variants')->insertGetId([
+                    'product_id' => $id, 'label' => $variant->label, 'price' => $variant->price, 'wholesale_price' => $variant->wholesale_price,
+                    'min_wholesale_qty' => $variant->min_wholesale_qty, 'low_stock_threshold' => $variant->low_stock_threshold,
+                    'active' => $variant->active, 'stock' => 0, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                foreach (DB::table('variant_option_values')->where('variant_id', $variant->id)->pluck('option_value_id') as $old) {
+                    DB::table('variant_option_values')->insert(['variant_id' => $copy, 'option_value_id' => $values[$old]]);
+                }
+            }
+            AuditLog::record($actorId, 'product_duplicated', 'product', $id, ['source' => $productId], ['name' => $name]);
+
+            return $id;
+        });
+    }
+
     /** @param array{name: string, description: string, keywords: string, featured: bool, categories: list<int>, primary: int} $info */
     public function updateInfo(int $actorId, int $productId, array $info): void
     {
@@ -227,7 +268,7 @@ final class ManageProduct
      *
      * @return array{columns: array<string, mixed>, categories: list<int>}
      */
-    private function info(array $info): array
+    public function info(array $info): array
     {
         $name = trim(preg_replace('/\s+/u', ' ', $info['name']));
         if ($name === '' || mb_strlen($name) > 255) {
@@ -288,7 +329,7 @@ final class ManageProduct
         return $clean;
     }
 
-    private function checkPrices(array $row, string $prefix = '', string $field = 'price'): void
+    public function checkPrices(array $row, string $prefix = '', string $field = 'price'): void
     {
         $price = $row['price'];
         $wholesale = $row['wholesale_price'];
@@ -305,13 +346,13 @@ final class ManageProduct
         }
     }
 
-    private function syncCategories(int $productId, array $categories): void
+    public function syncCategories(int $productId, array $categories): void
     {
         DB::table('category_product')->where('product_id', $productId)->delete();
         DB::table('category_product')->insert(array_map(fn (int $c) => ['category_id' => $c, 'product_id' => $productId], $categories));
     }
 
-    private function slug(string $name): string
+    public function slug(string $name): string
     {
         $base = Str::limit(Str::slug($name), 170, '') ?: 'produit';
         $slug = $base;

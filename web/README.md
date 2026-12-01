@@ -17,10 +17,10 @@ Commandes en ligne et suivi par l’équipe (en développement), paiements enreg
 | `RecordPayment` et `Balance` : encaissements, remboursements et soldes ; `ValidateCollection` : vérification de l'argent des livreurs ; `ProcessReturn`, `TransferCredit` : retours et reports | Frais d'annulation (aucun n'est prévu par les conditions) |
 | Refus de démarrer en production avec une variable d'émulateur ; interrupteur d'ouverture (fermé par défaut) et contrôle `php artisan shop:pret` | Boutique ouverte au public : voir [mise en ligne](../docs/mise-en-ligne.md) |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
-| Connexion Google et équipe, sessions ; premier propriétaire par `staff:role`, autres personnes invitées par e-mail depuis les Réglages ; relevé des commandes en PDF | Désactivation d'un compte à l'écran, suppression de compte |
+| Connexion Google et équipe, sessions ; premier propriétaire par `staff:role`, autres personnes invitées par e-mail depuis les Réglages ; relevé des commandes en PDF | Suppression de compte |
 | Favoris ; sur « Mon compte » : commandes, détail avec suivi, reçus, retours, suggestions | Coordonnées enregistrées, accords |
 | Commande du client depuis la boutique ; écran des commandes de l'équipe ; date de livraison prévue, échecs de livraison, argent déclaré puis vérifié | Récapitulatif exportable de l'argent des livreurs |
-| Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, vidéo, import, lots, écran du journal ; changer les choix d'un produit existant ; le supprimer |
+| Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, vidéo, lots ; changer les choix d'un produit existant ; le supprimer |
 
 - `CreateOrder` suppose que l'appelant a **déjà vérifié la session** : compte Google, ou repère d'un visiteur sans compte.
 - Les autres services reçoivent l'identifiant de l'auteur **depuis la session**, et relisent eux-mêmes son rôle.
@@ -126,7 +126,10 @@ Après la connexion de l'équipe, introuvable hors développement pour le moment
 - Un nouveau produit est **non publié**, avec un stock à 0. Ses variantes sont toutes les combinaisons de ses choix (3 choix et 100 variantes au plus), au même prix de départ.
 - Le **stock** ne change que par un mouvement. Un même formulaire n'est appliqué qu'une fois ; une correction après comptage est refusée si le stock a changé entre-temps.
 - Les droits sont vérifiés à l'entrée de chaque écran, puis **de nouveau par chaque service**, au moment d'écrire.
-- Créations, changements de prix, publications, catégories, stock et rôles sont inscrits dans `audit_logs`. L'application ne fait qu'y ajouter des lignes ; il n'y a pas encore d'écran pour les lire.
+- Créations, changements de prix, publications, catégories, stock et rôles sont inscrits dans `audit_logs`. L'application ne fait qu'y ajouter des lignes ; le propriétaire les lit dans **Réglages > Voir le journal des actions** (`/equipe/journal`).
+- **Import** (`/equipe/produits/importer`, propriétaire et gérant) : fichier **CSV** (pas de .xlsx, choix confirmé), modèle à télécharger, aperçu sans écriture, puis confirmation. Les lignes valides sont importées, les autres listées dans un fichier à corriger. 1 Mo et 500 lignes au plus. Nouveau produit non publié ; SKU connu : textes et prix mis à jour, **stock ignoré** ([règles](../docs/administration.md#import-et-duplication-de-produits)).
+- **Dupliquer** (bas de la fiche) : fiche, choix et prix, sans stock, références ni photos ; non publié.
+- **Désactiver un compte** (Réglages > Personnes de l'équipe) : la personne ne peut plus se connecter du tout ; réactivable.
 
 **Choix retenus dans le code, à valider :** prix de détail obligatoire et jusqu'à 100 000 000 FCFA ; prix de gros au plus égal au détail ; un mouvement de stock d'au plus 1 000 000 d'unités ; le préparateur consulte le stock sans le modifier.
 

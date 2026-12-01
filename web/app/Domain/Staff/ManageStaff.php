@@ -89,6 +89,33 @@ final class ManageStaff
         });
     }
 
+    /** Désactive ou réactive le compte d'un membre : désactivé, il ne peut plus se connecter du tout. */
+    public function setDisabled(int $actorId, int $userId, bool $disabled): void
+    {
+        DB::transaction(function () use ($actorId, $userId, $disabled) {
+            StaffGuard::authorize($actorId, Ability::ManageStaff);
+            $user = User::whereKey($userId)->lockForUpdate()->first();
+            if ($user === null || $user->role === Role::Customer->value) {
+                throw new CatalogRefused('Cette personne n’est plus dans l’équipe.', 'member');
+            }
+            if ($user->role === Role::Owner->value) {
+                throw new CatalogRefused('Un propriétaire ne se modifie pas ici.', 'member');
+            }
+            if (($user->disabled_at !== null) === $disabled) {
+                return;
+            }
+            $user->forceFill(['disabled_at' => $disabled ? now() : null])->save();
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+            AuditLog::record($actorId, $disabled ? 'staff_disabled' : 'staff_enabled', 'user', $user->id);
+        });
+    }
+
+    /** @return Collection<int, object> les membres dont le compte est désactivé */
+    public function disabledMembers(): Collection
+    {
+        return DB::table('users')->where('role', '!=', Role::Customer->value)->whereNotNull('disabled_at')->orderBy('name')->get(['id', 'name', 'email', 'role']);
+    }
+
     /** La personne invitée se connecte avec le lien : son compte reçoit les droits prévus. */
     public function accept(Identity $identity, string $token): User
     {

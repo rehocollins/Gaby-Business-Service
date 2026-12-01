@@ -1,4 +1,4 @@
-@props(['members', 'invitations'])
+@props(['members', 'invitations', 'disabled'])
 
 @php
     use App\Domain\Staff\ManageStaff;
@@ -50,10 +50,31 @@
                         </label>
                         <button class="bouton-secondaire">{{ __('Enregistrer') }}</button>
                     </form>
+                    <form method="post" action="{{ route('staff.settings.account', $personne->id) }}" class="mt-2">
+                        @csrf
+                        @method('PUT')
+                        <button name="compte" value="desactiver" class="text-sm font-semibold text-epice underline">{{ __('Désactiver le compte') }}</button>
+                    </form>
                 @endif
             </li>
         @endforeach
     </ul>
+
+    @if ($disabled->isNotEmpty())
+        <h3 class="mt-4 text-sm font-bold">{{ __('Comptes désactivés') }}</h3>
+        <ul class="mt-2 space-y-2">
+            @foreach ($disabled as $personne)
+                <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 p-3 text-sm">
+                    <span class="break-words">{{ $personne->name }} · {{ Role::tryFrom($personne->role)?->label() }}</span>
+                    <form method="post" action="{{ route('staff.settings.account', $personne->id) }}">
+                        @csrf
+                        @method('PUT')
+                        <button name="compte" value="reactiver" class="font-semibold text-vert underline">{{ __('Réactiver') }}</button>
+                    </form>
+                </li>
+            @endforeach
+        </ul>
+    @endif
 
     @if ($invitations->isNotEmpty())
         <h3 class="mt-4 text-sm font-bold">{{ __('Invitations en attente') }}</h3>

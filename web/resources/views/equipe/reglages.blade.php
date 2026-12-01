@@ -63,7 +63,9 @@
         </form>
     </section>
 
-    <x-equipe-personnes :members="$members" :invitations="$invitations"/>
+    <x-equipe-personnes :members="$members" :invitations="$invitations" :disabled="$disabled"/>
+
+    <p class="mt-4 max-w-xl"><a href="{{ route('staff.audit') }}" class="text-sm font-semibold text-vert underline">{{ __('Voir le journal des actions') }}</a></p>
 
     <section class="bloc mt-5 max-w-xl bg-white" aria-labelledby="titre-email">
         <h2 id="titre-email" class="font-bold">{{ __('E-mail pour recevoir les commandes') }}</h2>

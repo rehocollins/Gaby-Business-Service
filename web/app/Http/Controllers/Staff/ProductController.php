@@ -97,6 +97,15 @@ class ProductController extends StaffController
         );
     }
 
+    public function duplicate(Request $request, int $product): RedirectResponse
+    {
+        return $this->attempt(
+            fn () => app(ManageProduct::class)->duplicate($request->user()->id, $product),
+            'Copie créée, non publiée. Ajustez son nom et ses informations.',
+            fn (int $id) => redirect()->route('staff.product', $id),
+        );
+    }
+
     public function publish(Request $request, int $product): RedirectResponse
     {
         $published = $request->boolean('published');

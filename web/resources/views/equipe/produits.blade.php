@@ -13,7 +13,10 @@
             </label>
             <button class="bouton-secondaire !py-2.5">{{ __('Filtrer') }}</button>
         </form>
-        <a href="{{ route('staff.products.create') }}" class="bouton-principal">{{ __('Nouveau produit') }}</a>
+        <span class="flex flex-wrap gap-2">
+            <a href="{{ route('staff.import') }}" class="bouton-secondaire">{{ __('Importer') }}</a>
+            <a href="{{ route('staff.products.create') }}" class="bouton-principal">{{ __('Nouveau produit') }}</a>
+        </span>
     </div>
 
     <p class="mt-4 text-sm text-neutral-600">{{ __(':n produit(s)', ['n' => $products->total()]) }}</p>

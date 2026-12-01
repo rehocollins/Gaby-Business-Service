@@ -110,4 +110,9 @@
         @endforeach
         <button class="bouton-principal mt-3">{{ __('Enregistrer les caractéristiques') }}</button>
     </form>
+    <form method="post" action="{{ route('staff.product.duplicate', $product->id) }}" class="mt-6 max-w-3xl">
+        @csrf
+        <button class="bouton-secondaire">{{ __('Dupliquer ce produit') }}</button>
+        <p class="mt-1 text-xs text-neutral-600">{{ __('La copie reprend la fiche, les choix et les prix, sans stock, sans références ni photos. Elle n’est pas publiée.') }}</p>
+    </form>
 </x-equipe>

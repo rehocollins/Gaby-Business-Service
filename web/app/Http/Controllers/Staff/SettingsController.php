@@ -28,6 +28,7 @@ class SettingsController extends StaffController
             'number' => $number,
             'members' => $staff->members(),
             'invitations' => $staff->invitations(),
+            'disabled' => $staff->disabledMembers(),
             'announcementFr' => Announcement::stored('fr'),
             'announcementEn' => Announcement::stored('en'),
             'test' => $number === null ? null : OrderMessage::whatsappLink($number, 'Essai du numéro de la boutique Gaby Business & Services.'),
@@ -65,6 +66,16 @@ class SettingsController extends StaffController
         return $this->attempt(
             fn () => $staff->changeRole($request->user()->id, $member, $role),
             $role === Role::Customer->value ? 'Accès retiré : effet immédiat.' : 'Droits enregistrés. La personne doit se reconnecter.',
+        );
+    }
+
+    public function account(Request $request, int $member, ManageStaff $staff): RedirectResponse
+    {
+        $disable = $request->input('compte') === 'desactiver';
+
+        return $this->attempt(
+            fn () => $staff->setDisabled($request->user()->id, $member, $disable),
+            $disable ? 'Compte désactivé : cette personne ne peut plus se connecter.' : 'Compte réactivé.',
         );
     }
 
