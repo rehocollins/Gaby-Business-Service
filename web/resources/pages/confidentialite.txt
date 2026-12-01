@@ -1,0 +1,29 @@
+Cette page explique quelles informations la boutique Gaby Business & Services utilise, et pourquoi.
+
+## Les informations demandées
+- **Pour une commande :** nom, moyen de contact, numéro WhatsApp, au besoin un second numéro, ville, quartier ou agence, point de repère, adresse de facturation si elle est différente, note éventuelle, et les articles commandés.
+- **Avec la connexion Google (facultative) :** le nom, l’adresse e-mail et l’identifiant du compte, puis vos commandes et vos favoris.
+- **Pour protéger le site :** des informations techniques, dont l’adresse Internet (IP) de votre appareil, qui servent aussi à limiter les abus.
+
+## À quoi elles servent
+Préparer, confirmer, livrer ou expédier et suivre votre commande, vous contacter à son sujet, traiter un retour et tenir les comptes de la boutique. Le second numéro sert uniquement à la livraison.
+
+## Qui les voit
+- L’équipe de la boutique, chaque personne selon son rôle. Un livreur ne voit que les informations utiles à ses livraisons.
+- En cas d’expédition, le transporteur reçoit les informations nécessaires pour vous remettre le colis.
+- La boîte e-mail choisie par la boutique peut recevoir chaque nouvelle commande, par ce service d’envoi : [À COMPLÉTER : service d’envoi d’e-mails]
+- La boutique peut garder une copie des commandes dans un fichier.
+- Pour la connexion facultative : le service **Firebase** de Google.
+- Si vous nous écrivez sur **WhatsApp**, ce service traite vos messages selon ses propres règles.
+- L’hébergeur du site : [À COMPLÉTER : nom de l’hébergeur et pays où sont gardées les données]
+
+## Sur votre appareil
+- Le panier reste sur votre appareil.
+- Le site utilise des cookies nécessaires à son fonctionnement et un cookie qui retient la langue choisie.
+- Sans compte, vous pouvez revoir votre récapitulatif pendant 48 heures dans le même navigateur.
+
+## Combien de temps
+[À DÉCIDER : durée de conservation des informations des commandes]
+
+## Vos demandes
+Pour voir, corriger ou effacer vos informations, écrivez à la boutique sur WhatsApp avec votre numéro de commande. La boutique peut vérifier que la demande vient bien de vous. Certaines informations d’une commande peuvent devoir être gardées pour les comptes ou parce que la loi l’exige.

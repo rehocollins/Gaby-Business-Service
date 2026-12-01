@@ -23,7 +23,7 @@ final class ImageRewriter
     public function rewrite(UploadedFile $file, string $field, int $largeSide, int $thumbSide): array
     {
         $label = '« '.mb_substr($file->getClientOriginalName(), 0, 60).' » : ';
-        $refuse = fn (string $why) => throw new CatalogRefused($label.$why, $field);
+        $refuse = fn (string $why) => throw new CatalogRefused($label.__($why), $field);
 
         if (! $file->isValid()) {
             $refuse(in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? self::TOO_HEAVY : 'l’envoi a échoué.');

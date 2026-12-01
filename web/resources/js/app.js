@@ -1,6 +1,7 @@
 // Amélioration progressive de l'aperçu. Les montants calculés ici sont une
 // ESTIMATION : seul le serveur fixe les prix d'une commande.
 
+import { t } from './traduction.js';
 import { ajouter, initialiser } from './panier';
 
 initialiser();
@@ -18,7 +19,7 @@ function annoncer(texte) {
 document.querySelectorAll('[data-ajouter]').forEach((bouton) => {
     bouton.addEventListener('click', () => {
         const n = ajouter(bouton.dataset.produit, Number(bouton.dataset.variante), 1, Number(bouton.dataset.stock));
-        annoncer(n ? 'Article ajouté au panier.' : 'Tout le stock disponible est déjà dans votre panier.');
+        annoncer(n ? t('Article ajouté au panier.') : t('Tout le stock disponible est déjà dans votre panier.'));
     });
 });
 
@@ -105,7 +106,7 @@ if (panneau) {
             if (quantite > 0) {
                 message = `${fcfa(unitaire)} × ${quantite} = ${fcfa(unitaire * quantite)}`;
                 if (auGros) message += ' (prix de gros)';
-                else if (gros !== null && seuil <= stock) message += ` · encore ${seuil - quantite} pour le prix de gros`;
+                else if (gros !== null && seuil <= stock) message += ` · ${t('encore :n pour le prix de gros', { n: seuil - quantite })}`;
             }
             ligne.querySelector('[data-resultat]').textContent = message;
             articles += quantite;
@@ -133,8 +134,8 @@ if (panneau) {
         panneau.close();
         annoncer(
             ajoutes === demandes
-                ? `${ajoutes} article(s) ajouté(s) au panier.`
-                : `${ajoutes} article(s) ajouté(s) : quantité limitée par le stock disponible.`,
+                ? t(':n article(s) ajouté(s) au panier.', { n: ajoutes })
+                : t(':n article(s) ajouté(s) : quantité limitée par le stock disponible.', { n: ajoutes }),
         );
     });
 }

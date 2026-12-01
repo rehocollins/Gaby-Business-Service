@@ -2,6 +2,7 @@
 // des articles et des quantités ; les PRIX viennent toujours du serveur.
 // Les coordonnées saisies à la livraison ne sont jamais gardées.
 
+import { t } from './traduction.js';
 const CLE = 'gaby-panier-apercu-2';
 const MAX_PAR_LIGNE = 1000;
 let memoire = []; // secours si le stockage est bloqué
@@ -69,10 +70,10 @@ async function envoyer(url, corps) {
 }
 
 const messageStatut = (statut) => {
-    if (statut === 401 || statut === 403) return 'Votre session a changé. Rechargez la page et réessayez.';
-    if (statut === 419) return 'La page a expiré. Rechargez-la.';
-    if (statut === 429) return 'Trop de demandes. Patientez une minute.';
-    return 'Une erreur est survenue. Vérifiez votre connexion et réessayez.';
+    if (statut === 401 || statut === 403) return t('Votre session a changé. Rechargez la page et réessayez.');
+    if (statut === 419) return t('La page a expiré. Rechargez-la.');
+    if (statut === 429) return t('Trop de demandes. Patientez une minute.');
+    return t('Une erreur est survenue. Vérifiez votre connexion et réessayez.');
 };
 
 function dessinerLignes(page, lignes) {
@@ -100,9 +101,9 @@ function dessinerLignes(page, lignes) {
             champ('nom').textContent = ligne.name;
             if (ligne.url) champ('nom').href = ligne.url;
             champ('variante').textContent = ligne.variant;
-            champ('prix').textContent = ligne.unit ? `${ligne.unit} l’unité` : '';
+            champ('prix').textContent = ligne.unit ? t(':prix l’unité', { prix: ligne.unit }) : '';
             champ('total').textContent = ligne.total || '—';
-            montrer('gros', ligne.wholesale ? 'Prix de gros appliqué' : ligne.hint);
+            montrer('gros', ligne.wholesale ? t('Prix de gros appliqué') : ligne.hint);
             montrer('probleme', ligne.problem);
             const saisie = el.querySelector('[data-action="quantite"]');
             if (saisie) {
@@ -167,7 +168,7 @@ function pagePanier(page) {
         actualiser();
     });
     un('[data-vider]').addEventListener('click', () => {
-        if (window.confirm('Vider le panier ?')) {
+        if (window.confirm(t('Vider le panier ?'))) {
             ecrire([]);
             actualiser();
         }
@@ -221,9 +222,9 @@ function pageConfirmation() {
         const dire = document.querySelector('[data-copie]');
         try {
             await navigator.clipboard.writeText(document.getElementById('recapitulatif').textContent);
-            dire.textContent = 'Récapitulatif copié.';
+            dire.textContent = t('Récapitulatif copié.');
         } catch {
-            dire.textContent = 'Copie impossible : sélectionnez le texte et copiez-le.';
+            dire.textContent = t('Copie impossible : sélectionnez le texte et copiez-le.');
         }
     });
 }
@@ -259,7 +260,7 @@ function pageCommande(page) {
             aLaReception.checked = true;
             paiementImpose = false;
         }
-        un('[data-libelle-facturation]').textContent = { pickup: 'Utiliser mes coordonnées', shipping: 'Identique au lieu de réception' }[mode()] ?? 'Identique à l’adresse de livraison';
+        un('[data-libelle-facturation]').textContent = { pickup: t('Utiliser mes coordonnées'), shipping: t('Identique au lieu de réception') }[mode()] ?? t('Identique à l’adresse de livraison');
         un('[data-facturation-autre]').hidden = valeur('facturation') !== 'other';
     }
 
@@ -285,12 +286,12 @@ function pageCommande(page) {
         un('[data-nombre]').textContent = String(donnees.count);
         un('[data-sous-total]').textContent = donnees.subtotal;
         un('[data-livraison]').textContent = donnees.delivery;
-        un('[data-libelle-total]').textContent = donnees.delivery_chosen ? 'Total' : 'Total hors livraison';
+        un('[data-libelle-total]').textContent = donnees.delivery_chosen ? t('Total') : t('Total hors livraison');
         un('[data-total]').textContent = donnees.total;
         un('[data-total-resume]').textContent = donnees.total;
-        bouton.textContent = donnees.delivery_chosen ? `VALIDER LA COMMANDE — ${donnees.total}` : 'VALIDER LA COMMANDE';
+        bouton.textContent = donnees.delivery_chosen ? `${t('VALIDER LA COMMANDE')} — ${donnees.total}` : t('VALIDER LA COMMANDE');
         bouton.disabled = !donnees.valid;
-        alerte(donnees.valid ? '' : 'Un article pose problème. Corrigez-le dans le panier.');
+        alerte(donnees.valid ? '' : t('Un article pose problème. Corrigez-le dans le panier.'));
     }
 
     function alerte(texte) {
@@ -322,13 +323,13 @@ function pageCommande(page) {
             zone.hidden = false;
             premiere ??= champ instanceof HTMLElement ? champ : zone;
         });
-        alerte(autres || 'Vérifiez les champs signalés.');
+        alerte(autres || t('Vérifiez les champs signalés.'));
         premiere?.scrollIntoView({ block: 'center' });
         premiere?.focus?.({ preventScroll: true });
     }
 
     function corps() {
-        const donnees = { items: lire(), ...choix(), expected_total: devis?.total_amount ?? 0 };
+        const donnees = { items: lire(), ...choix(), expected_total: devis?.total_amount ?? 0, terms_version: valeur('terms_version') || null };
         for (const nom of ['contact', 'first_name', 'last_name', 'whatsapp_phone', 'secondary_phone', 'note', 'payment_choice']) {
             donnees[nom] = valeur(nom) || null;
         }

@@ -20,11 +20,11 @@
         @if ($modifiable)
             <div class="mt-2 flex flex-wrap items-center gap-3">
                 <div class="flex items-center rounded-full border border-neutral-300">
-                    <button type="button" data-action="moins" class="px-3 py-1" aria-label="Diminuer la quantité">−</button>
-                    <input data-action="quantite" type="number" min="1" inputmode="numeric" aria-label="Quantité" class="w-14 text-center text-sm">
-                    <button type="button" data-action="plus" class="px-3 py-1" aria-label="Augmenter la quantité">+</button>
+                    <button type="button" data-action="moins" class="px-3 py-1" aria-label="{{ __('Diminuer la quantité') }}">−</button>
+                    <input data-action="quantite" type="number" min="1" inputmode="numeric" aria-label="{{ __('Quantité') }}" class="w-14 text-center text-sm">
+                    <button type="button" data-action="plus" class="px-3 py-1" aria-label="{{ __('Augmenter la quantité') }}">+</button>
                 </div>
-                <button type="button" data-action="retirer" class="text-xs text-epice underline">Retirer</button>
+                <button type="button" data-action="retirer" class="text-xs text-epice underline">{{ __('Retirer') }}</button>
             </div>
         @endif
     </div>

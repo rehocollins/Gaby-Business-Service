@@ -62,7 +62,7 @@ final class AdjustStock
 
                 $stock = (int) $variant->stock;
                 if ($type === self::SET && $expected !== $stock) {
-                    throw new CatalogRefused("Le stock a changé pendant votre comptage : il est maintenant de $stock. Vérifiez, puis recommencez.", 'quantity');
+                    throw new CatalogRefused(__('Le stock a changé pendant votre comptage : il est maintenant de :n. Vérifiez, puis recommencez.', ['n' => $stock]), 'quantity');
                 }
                 $new = match ($type) {
                     self::ADD => $stock + $quantity,
@@ -70,7 +70,7 @@ final class AdjustStock
                     self::SET => $quantity,
                 };
                 if ($new < 0) {
-                    throw new CatalogRefused("Il n’y a que $stock en stock.", 'quantity');
+                    throw new CatalogRefused(__('Il n’y a que :n en stock.', ['n' => $stock]), 'quantity');
                 }
                 if ($new > self::MAX_STOCK) {
                     throw new CatalogRefused('Quantité trop grande.', 'quantity');

@@ -23,8 +23,9 @@ Le schéma est créé par les **migrations Laravel**, avec le moteur InnoDB et l
 | Table | Colonnes principales |
 | --- | --- |
 | `users` | `id`, `firebase_uid` (unique), `name`, `email`, `role` (client, propriétaire, gérant, préparateur-vendeur, livreur ; **serveur**), `disabled_at`, `email_offers_consent_at`, `whatsapp_offers_consent_at` (vides sans accord) |
+| `staff_invitations` | Invitations **en attente** : `email` (unique), `name`, `role`, `token_hash` (empreinte du lien, unique), `invited_by`, `expires_at`. Effacée quand elle est acceptée ou annulée |
 | `delivery_profiles` | `user_id` (unique) et coordonnées sauvegardées à la demande du client |
-| `settings` | `key` (unique), `value` : `whatsapp_number`, `order_alert_email` (créés) ; `currency` (prévu) |
+| `settings` | `key` (unique), `value` : `whatsapp_number`, `order_alert_email`, `payment_methods_shown`, `announcement_fr`, `announcement_en` (créés) ; `currency` (prévu) |
 | `delivery_zones` | Zones de Yaoundé et destinations d’expédition : `kind` (`local` ou `shipping`), `any_city` (le client écrit sa ville), `name` (unique), `neighborhoods`, `fee`, `free_above` (facultatif), `delay_text`, `position`, `active` |
 | `pickup_locations` | Points de retrait à Yaoundé : `name`, `address`, `preparation_delay`, `position`, `active` |
 | `discount_codes` | `code` (unique), `type`, `value`, `min_subtotal`, `starts_at`, `ends_at`, `max_uses`, `max_uses_per_user`, `used_count` (**serveur**), `active` |
@@ -166,7 +167,7 @@ La logique métier est placée dans des services testables, appelés par les con
 | `SubmitReview` | Vérifier l'achat livré, créer ou modifier un avis en attente |
 | `ModerateReview` | Publier, refuser ou masquer un avis (administrateur) |
 | `ManageFavorites` | Ajouter et retirer les favoris du client connecté |
-| `ManageStaff` | Créer, désactiver et changer les rôles du personnel (propriétaire) |
+| `ManageStaff` | Inviter par e-mail, accepter l'invitation, changer ou retirer les droits (propriétaire) ; désactiver un compte reste à faire |
 | `ProcessReturn` | Créer, décider et recevoir un retour ; calculer le montant et le stock |
 | `TransferCredit` | Reporter une somme à rembourser sur une autre commande du même client |
 | `NotifyStaffNewOrder` | Alerter le personnel, et rappeler avant l'expiration (file et tâche planifiée) |

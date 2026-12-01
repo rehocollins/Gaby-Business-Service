@@ -21,6 +21,12 @@ final class SignInRefused extends RuntimeException
     /** Configuration absente ou service injoignable : ce n'est pas la faute de la personne. */
     public const UNAVAILABLE = 'unavailable';
 
+    public const INVITATION_INVALID = 'invitation_invalid';
+
+    public const INVITATION_EMAIL = 'invitation_email';
+
+    public const EMAIL_NOT_VERIFIED = 'email_not_verified';
+
     public function __construct(public readonly string $reason, ?Throwable $previous = null)
     {
         parent::__construct("Connexion refusée : $reason", 0, $previous);

@@ -19,6 +19,7 @@ Ne communiquez ni mot de passe ni clé à qui n'en a pas besoin, et jamais dans 
 - [ ] `php artisan storage:link` et le dossier des photos.
 - [ ] **Connexion Firebase de production** : ajouter le domaine du site aux domaines autorisés. Le serveur a besoin d'une identité Firebase ; la méthode **reste à choisir avec l'hébergeur** ([compte de service](installation.md#compte-de-service)). Sans elle, ni l'équipe ni les clients ne peuvent se connecter.
 - [ ] Premier propriétaire : `php artisan staff:role` (voir [web/README](../web/README.md#connexion)).
+- [ ] **Ajout de personnes :** dans Firebase Authentication, vérifier que la création de compte par e-mail et mot de passe est permise, puis faire un essai complet d'invitation avec une adresse à vous.
 - [ ] **Proxys de confiance** si le site est derrière un proxy ou un répartiteur : sinon tous les clients partagent le plafond de commandes sans compte.
 - [ ] **Envoi des e-mails** ([guide](installation.md#e-mails-au-personnel)), puis l'essai depuis **Réglages**.
 
@@ -32,12 +33,13 @@ Ne communiquez ni mot de passe ni clé à qui n'en a pas besoin, et jamais dans 
 - [ ] Réglages : numéro WhatsApp (testé) et adresse des commandes.
 - [ ] Livraison : vraies zones, tarifs, délais et points de retrait ; masquer les exemples.
 - [ ] Catalogue : vrais produits, prix et **stock réellement réservé** ; retirer les produits d'exemple.
-- [ ] [Conditions de vente et confidentialité](brouillon-conditions.md) décidées, relues, puis publiées sur le site. **La page de publication reste à développer.**
+- [ ] [Conditions de vente et confidentialité](brouillon-conditions.md) décidées, relues, puis publiées depuis **Équipe > Pages**.
+- [ ] Moyens de paiement cochés dans **Réglages**.
 - [ ] Refaire le [guide d'achat](../web/README.md#guide-dachat) avec les vraies zones.
 
 ## 5. Vérifier, puis ouvrir
 
-- [ ] Sur le serveur : `php artisan shop:pret` ne signale plus rien. La commande ne modifie rien ; elle ne vérifie **pas** la tâche cron, les sauvegardes, la connexion Firebase, les proxys ni les conditions de vente.
+- [ ] Sur le serveur : `php artisan shop:pret` ne signale plus rien. La commande ne modifie rien ; elle vérifie que les conditions et la confidentialité sont publiées, mais **pas** leur validité juridique, ni la tâche cron, les sauvegardes, la connexion Firebase ou les proxys.
 - [ ] Essai complet sur de vrais téléphones (Android et iPhone) : achat, WhatsApp, e-mail, confirmation, annulation, stock.
 - [ ] Mettre `SHOP_ONLINE=true`, puis `php artisan optimize`. Le bandeau « APERÇU » disparaît.
 - [ ] En cas de problème : remettre `SHOP_ONLINE=false` et relancer `php artisan optimize` ferme les pages.

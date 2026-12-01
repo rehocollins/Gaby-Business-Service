@@ -3,7 +3,7 @@
 @php $arbre = app(App\Domain\Catalog\CatalogReader::class)->categoryTree(); @endphp
 
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,13 +13,22 @@
     <x-icones/>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <x-dictionnaire/>
     @stack('scripts')
 </head>
 <body>
-    <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-40 focus:rounded-full focus:bg-or focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-vert-fonce">Aller au contenu</a>
+    <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-40 focus:rounded-full focus:bg-or focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-vert-fonce">{{ __('Aller au contenu') }}</a>
+    @php $annonce = \App\Domain\Settings\Announcement::current(); @endphp
+    @if ($annonce)
+        {{-- La bande rouge porte l'annonce du propriétaire : texte simple, toujours échappé. --}}
+        <aside aria-label="{{ __('Annonce de la boutique') }}" class="bg-epice px-4 py-2 text-center text-sm font-bold text-white">
+            <p lang="{{ $annonce['lang'] }}" class="break-words">{{ $annonce['text'] }}</p>
+        </aside>
+    @endif
     @if (config('shop.online') !== true)
-    <p class="bg-epice px-4 py-2 text-center text-xs font-semibold text-white">
-        APERÇU : boutique en préparation. Les commandes passées ici sont des essais. La connexion, les favoris et les commandes sont enregistrés sur cet ordinateur ; la connexion passe aussi par Firebase.
+    {{-- Avec une annonce, l'avertissement d'aperçu passe sur une bande discrète, sans disparaître. --}}
+    <p class="{{ $annonce ? 'bg-neutral-100 text-neutral-700' : 'bg-epice text-white' }} px-4 py-2 text-center text-xs font-semibold">
+        {{ __('APERÇU : boutique en préparation. Les commandes passées ici sont des essais. La connexion, les favoris et les commandes sont enregistrés sur cet ordinateur ; la connexion passe aussi par Firebase.') }}
     </p>
     @endif
 
@@ -34,20 +43,22 @@
             </a>
 
             <form action="{{ route('search') }}" role="search" class="order-last flex w-full rounded-full border-2 border-vert p-1 md:order-none md:w-auto md:flex-1">
-                <label for="q" class="sr-only">Rechercher un produit</label>
-                <input id="q" name="q" type="search" value="{{ $recherche }}" maxlength="80" placeholder="Rechercher un produit" enterkeyhint="search" class="min-w-0 flex-1 rounded-full px-4 text-sm outline-none">
-                <button class="rounded-full bg-or px-5 py-2 text-sm font-bold text-vert-fonce">Rechercher</button>
+                <label for="q" class="sr-only">{{ __('Rechercher un produit') }}</label>
+                <input id="q" name="q" type="search" value="{{ $recherche }}" maxlength="80" placeholder="{{ __('Rechercher un produit') }}" enterkeyhint="search" class="min-w-0 flex-1 rounded-full px-4 text-sm outline-none">
+                <button class="rounded-full bg-or px-5 py-2 text-sm font-bold text-vert-fonce">{{ __('Rechercher') }}</button>
             </form>
 
-            <p class="hidden text-xs leading-tight lg:block">Livraison :<br><strong>Yaoundé</strong></p>
+            <p class="hidden text-xs leading-tight lg:block">{{ __('Livraison :') }}<br><strong>Yaoundé</strong></p>
+
+            <x-langue/>
 
             <div class="ml-auto flex gap-1 text-xs font-semibold md:ml-0 md:gap-2">
                 <a href="{{ route('cart') }}" class="self-center rounded-full bg-creme px-2 py-2 text-vert ring-1 ring-vert/30 hover:ring-vert md:px-3">
-                    Panier <span data-compteur-panier class="ml-1 inline-block min-w-5 rounded-full bg-or px-1 text-center text-vert-fonce" hidden>0</span>
+                    {{ __('Panier') }} <span data-compteur-panier class="ml-1 inline-block min-w-5 rounded-full bg-or px-1 text-center text-vert-fonce" hidden>0</span>
                 </a>
                 @if (session(App\Http\AccountSession::PROVIDER) !== App\Domain\Auth\Identity::PASSWORD)
-                    <a href="{{ route('favorites') }}" title="Mes favoris" class="grid size-9 place-items-center self-center rounded-full bg-creme text-lg leading-none text-vert ring-1 ring-vert/30 hover:ring-vert">
-                        <span aria-hidden="true">♡</span><span class="sr-only">Mes favoris</span>
+                    <a href="{{ route('favorites') }}" title="{{ __('Mes favoris') }}" class="grid size-9 place-items-center self-center rounded-full bg-creme text-lg leading-none text-vert ring-1 ring-vert/30 hover:ring-vert">
+                        <span aria-hidden="true">♡</span><span class="sr-only">{{ __('Mes favoris') }}</span>
                     </a>
                 @endif
                 @auth
@@ -56,20 +67,20 @@
                         $equipe = session(App\Http\AccountSession::PROVIDER) === App\Domain\Auth\Identity::PASSWORD;
                     @endphp
                     <a href="{{ route($equipe ? 'staff.home' : 'account') }}" data-icone-compte
-                       title="{{ $equipe ? 'Espace équipe' : 'Mon compte' }} : {{ auth()->user()->name }}"
+                       title="{{ $equipe ? __('Espace équipe') : __('Mon compte') }} : {{ auth()->user()->name }}"
                        class="grid size-9 place-items-center self-center rounded-full bg-vert text-sm font-bold uppercase text-white ring-2 ring-or hover:bg-vert-fonce">
                         <span aria-hidden="true">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
-                        <span class="sr-only">{{ $equipe ? 'Espace équipe' : 'Mon compte' }}</span>
+                        <span class="sr-only">{{ $equipe ? __('Espace équipe') : __('Mon compte') }}</span>
                     </a>
                 @else
-                    <a href="{{ route('login') }}" class="self-center rounded-full bg-creme px-2 py-2 text-vert ring-1 ring-vert/30 hover:ring-vert md:px-3">Connexion</a>
+                    <a href="{{ route('login') }}" class="self-center rounded-full bg-creme px-2 py-2 text-vert ring-1 ring-vert/30 hover:ring-vert md:px-3">{{ __('Connexion') }}</a>
                 @endauth
             </div>
         </div>
 
-        <nav aria-label="Catégories et aide" class="conteneur flex items-center gap-5 pb-2 text-sm">
+        <nav aria-label="{{ __('Catégories et aide') }}" class="conteneur flex items-center gap-5 pb-2 text-sm">
             <details data-menu-categories class="group relative shrink-0">
-                <summary class="cursor-pointer list-none font-semibold"><span aria-hidden="true">☰</span> Toutes les catégories</summary>
+                <summary class="cursor-pointer list-none font-semibold"><span aria-hidden="true">☰</span> {{ __('Toutes les catégories') }}</summary>
                 <div class="absolute left-0 top-8 z-30 max-h-[60vh] w-72 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-4 shadow-xl">
                     <ul class="space-y-3">
                         @foreach ($arbre as $niveau1)
@@ -93,7 +104,7 @@
                 </div>
             </details>
             <ul class="flex gap-5 overflow-x-auto whitespace-nowrap text-neutral-700">
-                <li><a href="{{ route('guide') }}" class="font-semibold text-vert underline">Comment acheter</a></li>
+                <li><a href="{{ route('guide') }}" class="font-semibold text-vert underline">{{ __('Comment acheter') }}</a></li>
                 @foreach ($arbre as $niveau1)
                     <li><a href="{{ route('category', $niveau1['slug']) }}" class="hover:underline">{{ $niveau1['name'] }}</a></li>
                 @endforeach
@@ -108,21 +119,27 @@
             <div>
                 <img src="/images/marque/icone-192.png" alt="" width="56" height="56" loading="lazy" class="mb-3 size-14">
                 <p class="font-bold">Gaby Business &amp; Services</p>
-                <p class="mt-2 text-white/75">Vos achats, notre expertise.</p>
+                <p class="mt-2 text-white/75">{{ __('Vos achats, notre expertise.') }}</p>
                 <p class="text-white/75">Yaoundé, Cameroun</p>
             </div>
             <div>
-                <p class="font-bold">Commandes et livraison</p>
-                <p class="mt-2 text-white/75">{{ \App\Domain\Delivery\ManageDelivery::hasShipping() ? 'Livraison à Yaoundé, expédition ailleurs au Cameroun et retrait en boutique.' : 'Livraison à Yaoundé et retrait en boutique.' }}</p>
-                <p class="mt-2"><a href="{{ route('guide') }}" class="font-semibold underline">Comment acheter (vidéo et guide PDF)</a></p>
+                <p class="font-bold">{{ __('Commandes et livraison') }}</p>
+                <p class="mt-2 text-white/75">{{ \App\Domain\Delivery\ManageDelivery::hasShipping() ? __('Livraison à Yaoundé, expédition ailleurs au Cameroun et retrait en boutique.') : __('Livraison à Yaoundé et retrait en boutique.') }}</p>
+                <p class="mt-2"><a href="{{ route('guide') }}" class="font-semibold underline">{{ __('Comment acheter (vidéo et guide PDF)') }}</a></p>
             </div>
             <div>
-                <p class="font-bold">Gros et achat à la demande</p>
-                <p class="mt-2 text-white/75">Prix de gros à partir d’une quantité, par variante.</p>
+                <p class="font-bold">{{ __('Gros et achat à la demande') }}</p>
+                <p class="mt-2 text-white/75">{{ __('Prix de gros à partir d’une quantité, par variante.') }}</p>
             </div>
             <div>
-                <p class="font-bold">Aide et conditions</p>
-                <p class="mt-2 text-white/75">Conditions de vente, confidentialité et retours : à rédiger.</p>
+                <p class="font-bold">{{ __('Aide et conditions') }}</p>
+                <ul class="mt-2 space-y-1">
+                    @forelse (\App\Domain\Pages\Pages::visible() as $adresse => $titrePage)
+                        <li><a href="{{ route('page', $adresse) }}" class="underline">{{ __($titrePage) }}</a></li>
+                    @empty
+                        <li class="text-white/75">{{ __('Pour toute question, contactez la boutique.') }}</li>
+                    @endforelse
+                </ul>
             </div>
         </div>
     </footer>

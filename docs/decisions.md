@@ -27,6 +27,10 @@
 | Paiement et expiration | Une commande avec un paiement enregistré n'expire pas. |
 | Expiration | Une commande non payée et non confirmée expire après **48 h**. Maximum **3 commandes en attente** par client (par compte, ou par numéro WhatsApp sans compte). |
 | Trop-perçu | Signalé, notamment après une annulation ou une baisse du total, jusqu'à l'enregistrement du remboursement. La plateforme ne rembourse rien elle-même. |
+| Motifs de retour | Article **abîmé, périmé ou différent** de la commande, signalé sous **48 h** ; pas de retour pour un changement d'avis (1ᵉʳ décembre 2026). |
+| Après un retour accepté | **Au choix du client** : échange si en stock, ou remboursement **sous 7 jours** en espèces ou Mobile Money. |
+| Colis expédié | Perdu ou abîmé (signalé sous 48 h avec photos) : la boutique **renvoie ou rembourse**. |
+| Moyens de paiement | **Espèces, Orange Money et MTN MoMo.** |
 | Retours | Chaque article rendu vaut le **prix unitaire payé**, quel que soit le motif ; les articles gardés conservent leur prix ([calcul](retours.md#calcul-du-montant-retourné)). |
 | Frais | Remboursement de la livraison et retenue de frais **au cas par cas** par le propriétaire ou le gérant, avec un motif ; des frais ne sont retenus que si les conditions de vente le prévoient. |
 
@@ -63,7 +67,7 @@
 | Sujet | Décision |
 | --- | --- |
 | V1 | Favoris, avis, vidéo, comparateur, [retours](retours.md), alertes, suivi du client, rôles, accueil et pages, accueil d'administration, import, [livraisons](livraisons.md), [reçus et espace client](espace-client.md), [lots et péremption](lots-peremption.md). |
-| Après la V1 | Marges, fournisseurs, export comptable, prix promotionnels, nouvelle commande en un clic, référencement et anglais ([détail](apres-v1.md)). |
+| Après la V1 | Marges, fournisseurs, export comptable, prix promotionnels, nouvelle commande en un clic, référencement (l’**anglais** a été demandé plus tôt, le 1ᵉʳ décembre 2026) ([détail](apres-v1.md)). |
 
 **À observer pendant l'essai :** les fausses commandes passées sans compte, et les retours qui profitent du prix de gros.
 
@@ -132,7 +136,7 @@ Fixer une cible et une période de mesure avant le lancement.
 - Numéro WhatsApp public et adresse à afficher dans le contact.
 - Zones de Yaoundé : quartiers, tarifs, montant de livraison gratuite et délais.
 - Points de retrait, adresses et délais de préparation.
-- Moyens de paiement acceptés et personnes autorisées à encaisser et rembourser.
-- Conditions d'annulation, de remboursement, de retour et d'échange, par type de produit.
+- Personnes autorisées à encaisser et rembourser.
+- Nom légal, immatriculation et adresse de l'entreprise.
 - Produits suivis par lot et délai avant péremption de chacun.
 - Durée de conservation des données des clients.

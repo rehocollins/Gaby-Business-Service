@@ -10,4 +10,15 @@ enum Role: string
     case Manager = 'manager';
     case Preparer = 'preparer';   // préparateur-vendeur : ni prix, ni paiements, ni annulation
     case Courier = 'courier';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Customer => __('Client'),
+            self::Owner => __('Propriétaire'),
+            self::Manager => __('Gérant'),
+            self::Preparer => __('Préparateur-vendeur'),
+            self::Courier => __('Livreur'),
+        };
+    }
 }

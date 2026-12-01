@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Pages\Pages;
+use App\Domain\Settings\PaymentMethods;
 use App\Domain\Settings\ShopWhatsapp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +63,11 @@ class LaunchTest extends TestCase
         foreach (['delivery_zones', 'pickup_locations', 'products'] as $table) {
             DB::table($table)->update(['name' => DB::raw("CONCAT('Réel ', id)")]);
         }
+
+        $owner = DB::table('users')->where('role', 'owner')->value('id');
+        app(PaymentMethods::class)->set($owner, ['cash']);
+        app(Pages::class)->publish($owner, Pages::TERMS, 'Conditions inventées');
+        app(Pages::class)->publish($owner, Pages::PRIVACY, 'Confidentialité inventée');
 
         $this->artisan('shop:pret')->doesntExpectOutputToContain('[À FAIRE]')->assertSuccessful();
     }

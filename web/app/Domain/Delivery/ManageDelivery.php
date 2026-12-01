@@ -82,7 +82,7 @@ final class ManageDelivery
 
             $data = Validator::make($input, $rules + [
                 'position' => ['nullable', 'integer', 'min:0', 'max:100000'],
-            ], self::MESSAGES, self::LABELS)->validate();
+            ], array_map(fn (string $m) => __($m), self::MESSAGES), array_map(fn (string $m) => __($m), self::LABELS))->validate();
             $values = array_replace(array_fill_keys(array_keys($rules), null), $data);
             $values['position'] = (int) ($values['position'] ?? 0);
             $values['active'] = ! empty($input['active']);

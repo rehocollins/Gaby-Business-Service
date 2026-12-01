@@ -16,6 +16,9 @@ final class OrderRejected extends RuntimeException
 
     public const DELIVERY_UNAVAILABLE = 'delivery_unavailable';
 
+    /** Les conditions de vente ont été republiées depuis l'affichage de la page. */
+    public const TERMS_CHANGED = 'terms_changed';
+
     /**
      * @param  array<string, mixed>  $details
      */

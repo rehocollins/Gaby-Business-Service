@@ -4,8 +4,12 @@ namespace App\Http\Controllers\Staff;
 
 use App\Domain\Orders\NewOrderAlert;
 use App\Domain\Orders\OrderMessage;
+use App\Domain\Settings\Announcement;
 use App\Domain\Settings\OrderAlertEmail;
+use App\Domain\Settings\PaymentMethods;
 use App\Domain\Settings\ShopWhatsapp;
+use App\Domain\Staff\ManageStaff;
+use App\Domain\Staff\Role;
 use App\Mail\ShopMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,16 +20,70 @@ use Throwable;
 /** Réglages de la boutique, réservés au propriétaire. */
 class SettingsController extends StaffController
 {
-    public function show(): Response
+    public function show(ManageStaff $staff): Response
     {
         $number = ShopWhatsapp::current();
 
         return $this->page('equipe.reglages', [
             'number' => $number,
+            'members' => $staff->members(),
+            'invitations' => $staff->invitations(),
+            'announcementFr' => Announcement::stored('fr'),
+            'announcementEn' => Announcement::stored('en'),
             'test' => $number === null ? null : OrderMessage::whatsappLink($number, 'Essai du numéro de la boutique Gaby Business & Services.'),
             'email' => OrderAlertEmail::current(),
+            'paymentConfirmed' => PaymentMethods::confirmed(),
             'canSend' => NewOrderAlert::canSend(),
         ]);
+    }
+
+    public function invite(Request $request, ManageStaff $staff): RedirectResponse
+    {
+        $request->validate(['confirm_staff' => ['accepted']], ['confirm_staff.accepted' => __('Cochez la confirmation : cette personne pourra voir les commandes et les coordonnées des clients.')]);
+        $name = $this->string($request->input('staff_name'));
+        $email = $this->string($request->input('staff_email'));
+
+        return $this->attempt(
+            fn () => $staff->invite($request->user()->id, $name, $email, $this->string($request->input('staff_role'))),
+            'Invitation créée. Envoyez-lui le lien ci-dessous.',
+            // Le lien est montré une seule fois : la boutique n'en garde qu'une empreinte.
+            fn (string $token) => redirect()->to(route('staff.settings').'#equipe')->with('invitation', [
+                'url' => route('staff.invitation', $token), 'name' => trim($name), 'email' => mb_strtolower(trim($email)),
+            ]),
+        );
+    }
+
+    public function cancelInvitation(Request $request, int $invitation, ManageStaff $staff): RedirectResponse
+    {
+        return $this->attempt(fn () => $staff->cancel($request->user()->id, $invitation), 'Invitation annulée : son lien ne marche plus.');
+    }
+
+    public function member(Request $request, int $member, ManageStaff $staff): RedirectResponse
+    {
+        $role = $this->string($request->input('role'));
+
+        return $this->attempt(
+            fn () => $staff->changeRole($request->user()->id, $member, $role),
+            $role === Role::Customer->value ? 'Accès retiré : effet immédiat.' : 'Droits enregistrés. La personne doit se reconnecter.',
+        );
+    }
+
+    public function announcement(Request $request, Announcement $announcement): RedirectResponse
+    {
+        $french = $this->string($request->input('announcement'));
+
+        return $this->attempt(
+            fn () => $announcement->set($request->user()->id, $french, $this->string($request->input('announcement_en'))),
+            trim($french) === '' ? 'Annonce retirée.' : 'Annonce publiée : elle est visible dans la boutique.',
+        );
+    }
+
+    public function payment(Request $request, PaymentMethods $payments): RedirectResponse
+    {
+        return $this->attempt(
+            fn () => $payments->set($request->user()->id, (array) $request->input('methods', [])),
+            'Moyens de paiement enregistrés : ils sont annoncés aux clients.',
+        );
     }
 
     public function email(Request $request, OrderAlertEmail $alert): RedirectResponse

@@ -5,18 +5,18 @@
     use App\Domain\Staff\Role;
     use App\Support\Money;
 
-    $heure = fn (string $date) => \Illuminate\Support\Carbon::parse($date, 'UTC')->timezone('Africa/Douala')->format('d/m à H:i');
+    $heure = fn (string $date) => \Illuminate\Support\Carbon::parse($date, 'UTC')->timezone('Africa/Douala')->format(__('d/m à H:i'));
     $livreur = $role === Role::Courier;
-    $onglets = [StaffOrders::OPEN => ['À traiter', array_sum(array_diff_key($counts, ['delivered' => 0, 'cancelled' => 0]))]];
+    $onglets = [StaffOrders::OPEN => [__('À traiter'), array_sum(array_diff_key($counts, ['delivered' => 0, 'cancelled' => 0]))]];
     foreach (OrderStatus::cases() as $cas) {
         $onglets[$cas->value] = [$cas->label(), $counts[$cas->value] ?? 0];
     }
-    $onglets[StaffOrders::ALL] = ['Toutes', array_sum($counts)];
+    $onglets[StaffOrders::ALL] = [__('Toutes'), array_sum($counts)];
 @endphp
 
-<x-equipe titre="{{ $livreur ? 'Mes livraisons' : 'Commandes' }}">
+<x-equipe :titre="$livreur ? __('Mes livraisons') : __('Commandes')">
     @unless ($livreur)
-        <nav aria-label="Filtrer les commandes" class="mt-4 flex flex-wrap gap-2 text-sm">
+        <nav aria-label="{{ __('Filtrer les commandes') }}" class="mt-4 flex flex-wrap gap-2 text-sm">
             @foreach ($onglets as $cle => [$libelle, $nombre])
                 <a href="{{ route('staff.orders', ['etat' => $cle]) }}" @if ($cle === $filter) aria-current="page" @endif
                    class="rounded-full border px-3 py-1.5 {{ $cle === $filter ? 'border-vert bg-vert text-white' : 'border-neutral-300 bg-white' }}">{{ $libelle }} ({{ $nombre }})</a>
@@ -34,19 +34,19 @@
                     </span>
                     <span class="mt-1 block text-sm">{{ $order->first_name }} {{ $order->last_name }} · {{ \App\Domain\Orders\OrderMessage::reception($order) }}</span>
                     <span class="mt-1 block text-sm">
-                        Total : <strong>{{ Money::fcfa((int) $order->total) }}</strong>
-                        @if (Balance::of($order) > 0) · Reste à encaisser : {{ Money::fcfa(Balance::of($order)) }}
-                        @elseif (Balance::of($order) < 0) · <strong class="text-epice">À rembourser : {{ Money::fcfa(-Balance::of($order)) }}</strong>
+                        {{ __('Total :') }} <strong>{{ Money::fcfa((int) $order->total) }}</strong>
+                        @if (Balance::of($order) > 0) · {{ __('Reste à encaisser :') }} {{ Money::fcfa(Balance::of($order)) }}
+                        @elseif (Balance::of($order) < 0) · <strong class="text-epice">{{ __('À rembourser :') }} {{ Money::fcfa(-Balance::of($order)) }}</strong>
                         @endif
                     </span>
                     <span class="mt-1 block text-xs text-neutral-600">
-                        Passée le {{ $heure($order->created_at) }}
-                        @if ($order->status === 'pending' && $order->expires_at) · <strong>à confirmer avant le {{ $heure($order->expires_at) }}</strong>@endif
+                        {{ __('Passée le') }} {{ $heure($order->created_at) }}
+                        @if ($order->status === 'pending' && $order->expires_at) · <strong>{{ __('à confirmer avant le') }} {{ $heure($order->expires_at) }}</strong>@endif
                     </span>
                 </a>
             </li>
         @empty
-            <li class="rounded-xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">{{ $livreur ? 'Aucune livraison à faire.' : 'Aucune commande dans cette liste.' }}</li>
+            <li class="rounded-xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">{{ $livreur ? __('Aucune livraison à faire.') : __('Aucune commande dans cette liste.') }}</li>
         @endforelse
     </ul>
 
@@ -54,17 +54,30 @@
 
     @if (\App\Domain\Staff\Ability::ExportOrders->allows($role))
         <section class="bloc mt-6 max-w-3xl bg-white" aria-labelledby="titre-sauvegarde">
-            <h2 id="titre-sauvegarde" class="font-bold">Garder une copie des commandes</h2>
-            <p class="mt-1 text-sm text-neutral-600">Un fichier qui s’ouvre avec Excel, avec les articles, les montants et les coordonnées des clients. <strong>Gardez-le en lieu sûr et ne le partagez pas.</strong></p>
+            <h2 id="titre-sauvegarde" class="font-bold">{{ __('Garder une copie des commandes') }}</h2>
+            <p class="mt-1 text-sm text-neutral-600">{{ __('Un PDF avec le logo de la boutique : les commandes jour par jour, avec leurs dates, les articles, les montants et les coordonnées des clients.') }} <strong>{{ __('Gardez-le en lieu sûr et ne le partagez pas.') }}</strong></p>
             <form method="get" action="{{ route('staff.orders.export') }}" class="mt-3 flex flex-wrap items-end gap-3">
-                <label class="text-sm font-semibold">Période
+                <label class="text-sm font-semibold">{{ __('Période') }}
                     <select name="periode" class="mt-1 block rounded-xl border border-neutral-300 bg-white p-3 text-sm font-normal">
-                        <option value="30">30 derniers jours</option>
-                        <option value="90">90 derniers jours</option>
-                        <option value="tout" selected>Toutes les commandes</option>
+                        <option value="30">{{ __('30 derniers jours') }}</option>
+                        <option value="90">{{ __('90 derniers jours') }}</option>
+                        <option value="tout" selected>{{ __('Toutes les commandes') }}</option>
                     </select>
                 </label>
-                <button class="bouton-principal">Télécharger les commandes</button>
+                <fieldset class="w-full">
+                    <legend class="text-sm font-semibold">{{ __('Ou entre deux dates (facultatif)') }}</legend>
+                    <div class="mt-1 flex flex-wrap gap-3">
+                        @foreach (['du' => __('Du'), 'au' => __('Au')] as $champ => $libelle)
+                            <label class="text-sm">{{ $libelle }}
+                                <input type="date" name="{{ $champ }}" value="{{ old($champ) }}" @error($champ) aria-invalid="true" aria-describedby="erreur-dates" @enderror class="mt-1 block rounded-xl border border-neutral-300 bg-white p-3 text-sm">
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
+                @if ($errors->hasAny(['du', 'au']))
+                    <p id="erreur-dates" class="w-full text-sm font-semibold text-epice">{{ $errors->first('du') ?: $errors->first('au') }}</p>
+                @endif
+                <button class="bouton-principal">{{ __('Télécharger en PDF') }}</button>
             </form>
         </section>
     @endif

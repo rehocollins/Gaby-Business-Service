@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Domain\Orders\NewOrderAlert;
+use App\Domain\Pages\Pages;
+use App\Domain\Settings\PaymentMethods;
 use App\Domain\Settings\ShopWhatsapp;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +32,9 @@ class CheckLaunch extends Command
             ['Aucune variable d’émulateur Firebase', ! getenv('FIREBASE_AUTH_EMULATOR_HOST')],
             ['Un numéro WhatsApp de la boutique est enregistré', ShopWhatsapp::current() !== null],
             ['L’envoi d’e-mails est configuré', NewOrderAlert::canSend()],
+            ['Les moyens de paiement sont confirmés', PaymentMethods::confirmed() !== null],
+            ['Les conditions de vente sont publiées', Pages::published(Pages::TERMS) !== null],
+            ['La page de confidentialité est publiée', Pages::published(Pages::PRIVACY) !== null],
             ['Un compte propriétaire existe', DB::table('users')->where('role', 'owner')->whereNull('disabled_at')->exists()],
             ['Au moins une zone de livraison est proposée', DB::table('delivery_zones')->where('active', true)->exists()],
             ['Aucune zone d’exemple n’est proposée', $examples('delivery_zones', 'active') === 0],
@@ -45,7 +50,7 @@ class CheckLaunch extends Command
         }
 
         $this->newLine();
-        $this->line('À vérifier à la main (docs/mise-en-ligne.md) : conditions de vente publiées, stock réel, tâche cron,');
+        $this->line('À vérifier à la main (docs/mise-en-ligne.md) : relecture juridique des textes, stock réel, tâche cron,');
         $this->line('sauvegardes restaurées pour essai, connexion Firebase de production, proxys de confiance.');
 
         if ($blocking > 0) {

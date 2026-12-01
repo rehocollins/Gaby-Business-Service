@@ -15,5 +15,7 @@ final class Identity
         public readonly int $authenticatedAt,
         public readonly ?string $email = null,
         public readonly ?string $name = null,
+        /** Firebase atteste que la personne reçoit bien les e-mails de cette adresse. */
+        public readonly bool $emailVerified = false,
     ) {}
 }

@@ -44,8 +44,8 @@ final class CartQuote
 
             if (! $variant) {
                 $lines[] = [
-                    'p' => $item['p'], 'v' => $item['v'], 'q' => $item['q'], 'name' => 'Article indisponible', 'variant' => '',
-                    'tint' => '#a3a3a3', 'url' => null, 'stock' => 0, 'problem' => 'Cet article n’est plus disponible. Retirez-le pour continuer.',
+                    'p' => $item['p'], 'v' => $item['v'], 'q' => $item['q'], 'name' => __('Article indisponible'), 'variant' => '',
+                    'tint' => '#a3a3a3', 'url' => null, 'stock' => 0, 'problem' => __('Cet article n’est plus disponible. Retirez-le pour continuer.'),
                 ];
                 $valid = false;
 
@@ -63,8 +63,8 @@ final class CartQuote
             if ($item['q'] > $variant['stock']) {
                 // Rien n'est modifié sans l'accord du client.
                 $line['problem'] = $variant['stock'] === 0
-                    ? 'Rupture de stock. Retirez cet article pour continuer.'
-                    : "Seulement {$variant['stock']} en stock. Réduisez la quantité pour continuer.";
+                    ? __('Rupture de stock. Retirez cet article pour continuer.')
+                    : __('Seulement :n en stock. Réduisez la quantité pour continuer.', ['n' => $variant['stock']]);
                 $valid = false;
                 $lines[] = $line;
 
@@ -80,7 +80,7 @@ final class CartQuote
                 'total' => Money::fcfa($price['total']),
                 'wholesale' => $price['savings'] > 0,
                 'hint' => $variant['wholesale'] !== null && $item['q'] < $variant['min'] && $variant['min'] <= $variant['stock']
-                    ? 'Encore '.($variant['min'] - $item['q']).' pour le prix de gros'
+                    ? __('Encore :n pour le prix de gros', ['n' => $variant['min'] - $item['q']])
                     : null,
             ];
         }
@@ -88,16 +88,16 @@ final class CartQuote
         $fee = null;
         $zone = null;
         $pickup = null;
-        $deliveryLabel = $mode === 'shipping' ? 'Choisissez une destination' : 'Choisissez une zone';
+        $deliveryLabel = $mode === 'shipping' ? __('Choisissez une destination') : __('Choisissez une zone');
         if ($mode === 'pickup') {
             $pickup = $pickupId ? DB::table('pickup_locations')->where('id', $pickupId)->where('active', true)->first() : null;
-            [$fee, $deliveryLabel] = $pickup ? [0, 'Retrait en boutique : GRATUIT'] : [null, 'Choisissez un point de retrait'];
+            [$fee, $deliveryLabel] = $pickup ? [0, __('Retrait en boutique : GRATUIT')] : [null, __('Choisissez un point de retrait')];
         } elseif (in_array($mode, ['delivery', 'shipping'], true) && $zoneId) {
             $zone = DB::table('delivery_zones')->where('id', $zoneId)->where('active', true)
                 ->where('kind', $mode === 'shipping' ? 'shipping' : 'local')->first();
             if ($zone) {
                 $fee = PriceCalculator::deliveryFee((int) $zone->fee, $zone->free_above === null ? null : (int) $zone->free_above, $subtotal);
-                $deliveryLabel = $fee === 0 ? 'GRATUIT' : Money::fcfa($fee);
+                $deliveryLabel = $fee === 0 ? __('GRATUIT') : Money::fcfa($fee);
             }
         }
 

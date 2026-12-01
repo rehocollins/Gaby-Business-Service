@@ -6,6 +6,7 @@ use App\Domain\Orders\AssignCourier;
 use App\Domain\Orders\CancelOrder;
 use App\Domain\Orders\OrderActionRefused;
 use App\Domain\Orders\OrderExport;
+use App\Domain\Orders\OrderPdf;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Orders\StaffOrders;
 use App\Domain\Orders\UpdateOrderStatus;
@@ -14,8 +15,8 @@ use App\Domain\Staff\Role;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Suivi des commandes. Chaque action est décidée par son service, qui revérifie le rôle. */
 class OrderController extends StaffController
@@ -50,22 +51,36 @@ class OrderController extends StaffController
     }
 
     /** Les commandes dans un fichier pour tableur (séparateur « ; » et accents lisibles dans Excel en français). */
-    public function export(Request $request, OrderExport $export): StreamedResponse
+    public function export(Request $request, OrderExport $export): Response|RedirectResponse
     {
         $period = $request->query('periode');
         $period = is_string($period) && array_key_exists($period, OrderExport::PERIODS) ? $period : 'tout';
-        $export->authorize($request->user()->id, $period);
+        $dates = Validator::make($request->query(), [
+            'du' => ['nullable', 'date_format:Y-m-d'],
+            'au' => ['nullable', 'date_format:Y-m-d', ...($request->filled('du') ? ['after_or_equal:du'] : [])],
+        ], [
+            'date_format' => __('Date non valide.'),
+            'au.after_or_equal' => __('La date de fin doit venir après la date de début.'),
+        ]);
+        if ($dates->fails()) {
+            return redirect()->route('staff.orders')->withErrors($dates)->withInput();
+        }
+        $first = $request->query('du') ?: null;
+        $last = $request->query('au') ?: null;
+        ['from' => $from, 'to' => $to, 'label' => $label] = $export->bounds($period, $first, $last);
 
-        return response()->streamDownload(function () use ($export, $period) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, OrderExport::HEADINGS, ';', '"', '');
-            foreach ($export->rows(OrderExport::PERIODS[$period]) as $row) {
-                fputcsv($out, $row, ';', '"', '');
-            }
-            fclose($out);
-        }, 'commandes-gaby-'.now('Africa/Douala')->format('Y-m-d').'.csv', [
-            'Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store, private',
+        $count = $export->count($from, $to);
+        if ($count > OrderExport::MAX_ORDERS) {
+            return redirect()->route('staff.orders')->withInput()->withErrors([
+                'du' => __('Trop de commandes pour un seul PDF (:n, au plus :max). Choisissez des dates plus rapprochées.', ['n' => $count, 'max' => OrderExport::MAX_ORDERS]),
+            ]);
+        }
+        $export->authorize($request->user()->id, $first === null && $last === null ? $period : "$first..$last");
+
+        return response(OrderPdf::render($export->report($from, $to) + ['period' => $label]), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="commandes-gaby-'.now('Africa/Douala')->format('Y-m-d').'.pdf"',
+            'Cache-Control' => 'no-store, private',
         ]);
     }
 
@@ -135,10 +150,10 @@ class OrderController extends StaffController
             ]), 'Écriture enregistrée.');
         } catch (ValidationException $e) {
             $messages = [
-                'amount' => 'Indiquez un montant entre 1 et '.number_format(config('shop.max_payment_amount'), 0, ',', ' ').' FCFA.',
-                'method' => 'Choisissez un moyen de paiement.',
-                'reference' => 'La référence est obligatoire pour Orange Money et MTN MoMo (120 caractères au plus).',
-                'request_id' => 'Rechargez la page et recommencez.',
+                'amount' => __('Indiquez un montant entre 1 et :max FCFA.', ['max' => number_format(config('shop.max_payment_amount'), 0, ',', ' ')]),
+                'method' => __('Choisissez un moyen de paiement.'),
+                'reference' => __('La référence est obligatoire pour Orange Money et MTN MoMo (120 caractères au plus).'),
+                'request_id' => __('Rechargez la page et recommencez.'),
             ];
 
             return back()->withInput()->withErrors(array_intersect_key($messages, $e->errors()));
@@ -153,10 +168,10 @@ class OrderController extends StaffController
             abort_if($e->reason === OrderActionRefused::FORBIDDEN, 403);
             abort_if($e->reason === OrderActionRefused::NOT_FOUND, 404);
 
-            return back()->withInput()->withErrors(['commande' => self::REFUSALS[$e->reason]]);
+            return back()->withInput()->withErrors(['commande' => __(self::REFUSALS[$e->reason])]);
         }
 
-        return back()->with('succes', $success);
+        return back()->with('succes', __($success));
     }
 
     private function role(Request $request): Role

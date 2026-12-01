@@ -1,6 +1,7 @@
 // Page « Partager un produit ». Rien n'est publié d'ici : on remet le texte et les images
 // à l'appareil, et la personne publie elle-même dans l'application de son choix.
 
+import { t } from './traduction.js';
 import { chargerPolice, dessinerAffiche } from './affiche';
 
 const texte = document.getElementById('texte-partage');
@@ -73,7 +74,7 @@ const dessiner = async () => {
     const numero = ++demande;
     affiche = null;
     boutonAffiche.disabled = true;
-    etat.textContent = 'L’affiche se prépare…';
+    etat.textContent = t('L’affiche se prépare…');
 
     const format = section.querySelector('[name="format-affiche"]:checked').value;
     const adresse = selection ? selection.value : section.dataset.photoPrincipale;
@@ -93,12 +94,12 @@ const dessiner = async () => {
         affiche = new File([contenu], `${section.dataset.nomAffiche}-${format}.jpg`, { type: 'image/jpeg' });
         boutonAffiche.disabled = false;
         etat.textContent = caches > 0
-            ? `Faute de place, ${caches} choix ne sont pas détaillés sur l’affiche. Le texte les contient tous.`
+            ? t('Faute de place, :n choix ne sont pas détaillés sur l’affiche. Le texte les contient tous.', { n: caches })
             : '';
     } catch {
         if (numero === demande) {
             toile.getContext('2d').clearRect(0, 0, toile.width, toile.height);
-            etat.textContent = 'L’affiche n’a pas pu être préparée. Rechargez la page.';
+            etat.textContent = t('L’affiche n’a pas pu être préparée. Rechargez la page.');
         }
     }
 };
@@ -147,7 +148,7 @@ if (partageDirect) {
         bloc.hidden = false;
     });
     document.querySelectorAll('[data-titre-secours]').forEach((titre) => {
-        titre.textContent = 'Ou à la main :';
+        titre.textContent = t('Ou à la main :');
     });
     cases.forEach((c) => c.addEventListener('change', () => c.checked && preparer(c)));
 }
@@ -156,11 +157,11 @@ document.querySelectorAll('[data-partager]').forEach((bouton) => {
     bouton.addEventListener('click', async () => {
         const entrees = choisies().map(preparer);
         if (joindre.checked && !affiche) {
-            dire('L’affiche n’est pas prête. Réessayez dans un instant, ou décochez « Joindre l’affiche ».');
+            dire(t('L’affiche n’est pas prête. Réessayez dans un instant, ou décochez « Joindre l’affiche ».'));
             return;
         }
         if (entrees.some((e) => !e || !e.pret)) {
-            dire('Les photos se préparent encore. Réessayez dans un instant.');
+            dire(t('Les photos se préparent encore. Réessayez dans un instant.'));
             return;
         }
         const envoi = [...(joindre.checked ? [affiche] : []), ...entrees.map((e) => e.pret)];
@@ -171,10 +172,10 @@ document.querySelectorAll('[data-partager]').forEach((bouton) => {
         copier(); // sans attendre : le partage doit suivre l'appui
         try {
             await navigator.share(contenu);
-            dire(`Terminez la publication dans ${bouton.dataset.partager}.`);
+            dire(t('Terminez la publication dans :reseau.', { reseau: bouton.dataset.partager }));
         } catch (erreur) {
             if (erreur.name !== 'AbortError') {
-                dire('Cet appareil n’a pas pu ouvrir le partage. Utilisez les boutons « à la main ».');
+                dire(t('Cet appareil n’a pas pu ouvrir le partage. Utilisez les boutons « à la main ».'));
             }
         }
     });
@@ -182,7 +183,7 @@ document.querySelectorAll('[data-partager]').forEach((bouton) => {
 
 document.querySelectorAll('[data-copier]').forEach((bouton) => {
     bouton.addEventListener('click', async () => {
-        dire((await copier()) ? 'Texte copié.' : 'Copie impossible : le texte est sélectionné, copiez-le vous-même.');
+        dire((await copier()) ? t('Texte copié.') : t('Copie impossible : le texte est sélectionné, copiez-le vous-même.'));
     });
 });
 
@@ -190,7 +191,7 @@ document.querySelectorAll('[data-telecharger]').forEach((bouton) => {
     bouton.addEventListener('click', () => {
         const liste = choisies();
         if (joindre.checked && !affiche) {
-            dire('L’affiche n’est pas prête. Réessayez dans un instant, ou décochez « Joindre l’affiche ».');
+            dire(t('L’affiche n’est pas prête. Réessayez dans un instant, ou décochez « Joindre l’affiche ».'));
             return;
         }
         if (joindre.checked) {
@@ -198,8 +199,8 @@ document.querySelectorAll('[data-telecharger]').forEach((bouton) => {
         }
         liste.forEach((c) => telechargerLien(c.dataset.photo, c.dataset.nom));
         dire(joindre.checked || liste.length
-            ? 'Téléchargement lancé. Votre navigateur peut demander d’autoriser plusieurs fichiers.'
-            : 'Joignez l’affiche ou cochez au moins une photo.');
+            ? t('Téléchargement lancé. Votre navigateur peut demander d’autoriser plusieurs fichiers.')
+            : t('Joignez l’affiche ou cochez au moins une photo.'));
     });
 });
 

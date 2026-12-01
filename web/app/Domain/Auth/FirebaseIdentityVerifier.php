@@ -63,6 +63,7 @@ final class FirebaseIdentityVerifier implements IdentityVerifier
             authenticatedAt: $authTime instanceof DateTimeInterface ? $authTime->getTimestamp() : (int) $authTime,
             email: is_string($email) && $email !== '' ? $email : self::googleEmail($provider, $record),
             name: is_string($name) ? $name : null,
+            emailVerified: $claims->get('email_verified') === true,
         );
     }
 

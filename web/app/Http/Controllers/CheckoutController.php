@@ -8,6 +8,8 @@ use App\Domain\Orders\CreateOrder;
 use App\Domain\Orders\NewOrderAlert;
 use App\Domain\Orders\OrderMessage;
 use App\Domain\Orders\OrderRejected;
+use App\Domain\Pages\Pages;
+use App\Domain\Settings\PaymentMethods;
 use App\Domain\Settings\ShopWhatsapp;
 use App\Http\AccountSession;
 use Illuminate\Http\JsonResponse;
@@ -50,6 +52,8 @@ class CheckoutController extends Controller
         return $this->private('shop.checkout', [
             'neighborhoodHelp' => $shop === null ? null : OrderMessage::whatsappLink($shop, OrderMessage::unlistedNeighborhood()),
             'zones' => $zones->values(),
+            'terms' => Pages::published(Pages::TERMS),
+            'paymentSentence' => PaymentMethods::sentence(),
             'shippings' => $shippings->values(),
             'pickups' => $active('pickup_locations'),
             'customer' => $customer,
@@ -109,7 +113,7 @@ class CheckoutController extends Controller
         if ($limit !== null && RateLimiter::hit($limit, 3600) > config('shop.guest_orders_per_hour_per_ip')) {
             RateLimiter::decrement($limit, 3600);
 
-            return $this->refused('items', 'Trop de commandes depuis cette connexion Internet. Réessayez dans une heure, ou connectez-vous avec Google.');
+            return $this->refused('items', __('Trop de commandes depuis cette connexion Internet. Réessayez dans une heure, ou connectez-vous avec Google.'));
         }
 
         $result = null;
@@ -118,11 +122,12 @@ class CheckoutController extends Controller
         } catch (OrderRejected $e) {
             [$field, $message] = match ($e->reason) {
                 OrderRejected::PENDING_LIMIT => ['items', $userId === null
-                    ? config('shop.max_pending_orders').' commandes avec ce numéro WhatsApp attendent déjà notre confirmation. Attendez notre réponse avant d’en passer une autre.'
-                    : 'Vous avez déjà '.config('shop.max_pending_orders').' commandes en attente de confirmation. Attendez notre réponse avant d’en passer une autre.'],
-                OrderRejected::ACCOUNT_DISABLED => ['items', 'Ce compte ne peut pas commander. Contactez la boutique.'],
-                OrderRejected::DELIVERY_UNAVAILABLE => [$input['fulfillment_method'] === 'pickup' ? 'pickup_location_id' : 'delivery_zone_id', 'Ce choix n’est pas disponible.'],
-                default => ['items', 'Le panier ou le total a changé. Vérifiez le récapitulatif.'],
+                    ? __(':n commandes avec ce numéro WhatsApp attendent déjà notre confirmation. Attendez notre réponse avant d’en passer une autre.', ['n' => config('shop.max_pending_orders')])
+                    : __('Vous avez déjà :n commandes en attente de confirmation. Attendez notre réponse avant d’en passer une autre.', ['n' => config('shop.max_pending_orders')])],
+                OrderRejected::ACCOUNT_DISABLED => ['items', __('Ce compte ne peut pas commander. Contactez la boutique.')],
+                OrderRejected::DELIVERY_UNAVAILABLE => [$input['fulfillment_method'] === 'pickup' ? 'pickup_location_id' : 'delivery_zone_id', __('Ce choix n’est pas disponible.')],
+                OrderRejected::TERMS_CHANGED => ['items', __('Les conditions de vente viennent d’être mises à jour. Rechargez la page, relisez-les, puis validez.')],
+                default => ['items', __('Le panier ou le total a changé. Vérifiez le récapitulatif.')],
             };
 
             return $this->refused($field, $message);
@@ -211,17 +216,17 @@ class CheckoutController extends Controller
     private function messages(): array
     {
         return [
-            'required' => 'Ce champ est obligatoire.',
-            'required_with' => 'Ce champ est obligatoire.',
-            'string' => 'Saisie non valide.',
-            'max' => 'Saisie trop longue.',
-            'regex' => 'Numéro non valide : au moins 8 chiffres.',
-            'in' => 'Ce choix n’est pas disponible.',
-            'integer' => 'Valeur non valide.',
-            'city.in' => 'La livraison est assurée à Yaoundé uniquement.',
-            'delivery_zone_id.required' => 'Choisissez une zone de livraison.',
-            'pickup_location_id.required' => 'Choisissez un point de retrait.',
-            'items.required' => 'Votre panier est vide.',
+            'required' => __('Ce champ est obligatoire.'),
+            'required_with' => __('Ce champ est obligatoire.'),
+            'string' => __('Saisie non valide.'),
+            'max' => __('Saisie trop longue.'),
+            'regex' => __('Numéro non valide : au moins 8 chiffres.'),
+            'in' => __('Ce choix n’est pas disponible.'),
+            'integer' => __('Valeur non valide.'),
+            'city.in' => __('La livraison est assurée à Yaoundé uniquement.'),
+            'delivery_zone_id.required' => __('Choisissez une zone de livraison.'),
+            'pickup_location_id.required' => __('Choisissez un point de retrait.'),
+            'items.required' => __('Votre panier est vide.'),
         ];
     }
 

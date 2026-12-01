@@ -17,7 +17,7 @@ Commandes en ligne et suivi par l’équipe (en développement), paiements enreg
 | `RecordPayment` et `Balance` : encaissements, remboursements et soldes | Report entre commandes, reçus, déclarations des livreurs, modèle de retour |
 | Refus de démarrer en production avec une variable d'émulateur ; interrupteur d'ouverture (fermé par défaut) et contrôle `php artisan shop:pret` | Boutique ouverte au public : voir [mise en ligne](../docs/mise-en-ligne.md) |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
-| Connexion Google et équipe, sessions, rôles par `staff:role` | Gestion du personnel à l'écran, suppression de compte |
+| Connexion Google et équipe, sessions ; premier propriétaire par `staff:role`, autres personnes invitées par e-mail depuis les Réglages ; relevé des commandes en PDF | Désactivation d'un compte à l'écran, suppression de compte |
 | Favoris ; liste des commandes, récapitulatif et suggestions sur « Mon compte » | Reçus, coordonnées enregistrées, accords |
 | Commande du client depuis la boutique ; écran des commandes de l'équipe | Modification d'une commande, notification de nouvelle commande, « marquer comme prévenu » |
 | Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, vidéo, import, lots, écran du journal ; changer les choix d'un produit existant ; le supprimer |
@@ -89,7 +89,13 @@ Comme la boutique, ces pages sont **introuvables hors développement** pour le m
 
 **Sur le vrai service Firebase**, le serveur doit pouvoir agir au nom du [compte de service](../docs/installation.md#compte-de-service). En développement, les identifiants créés par `gcloud` suffisent, avec `FIREBASE_CREDENTIALS` vide. Sans identifiants, la connexion répond « momentanément indisponible ». La demande Google inclut l'adresse e-mail. Sur le vrai service, elle peut ne figurer que dans la méthode Google du compte et manquer dans le jeton : le serveur la reprend alors depuis la fiche Firebase.
 
-**Créer un membre du personnel :** ajoutez son compte e-mail et mot de passe dans la console Firebase (Authentication), copiez son **User UID**, puis lancez :
+**Ajouter une personne à l'équipe** (propriétaire) : **Équipe > Réglages > Personnes de l'équipe**. Saisissez son nom, son e-mail et ses droits (gérant, préparateur-vendeur ou livreur). La boutique montre **une seule fois** un lien d'invitation, valable 7 jours et utilisable une fois ; envoyez-le avec « Envoyer par e-mail » (votre messagerie) ou « Envoyer par WhatsApp ». La personne ouvre ce lien, choisit son mot de passe, confirme son adresse avec l'e-mail envoyé par Firebase, puis se connecte **depuis le même lien**. Les droits se changent ou se retirent dans la même liste, avec effet immédiat.
+
+- Il faut les **deux** : le lien **et** l'adresse confirmée. L'adresse seule ne donne rien.
+- La boutique ne voit jamais le mot de passe. Firebase doit laisser **créer des comptes** par e-mail et mot de passe (réglage par défaut).
+- Essayé avec l'**émulateur** seulement, pas encore avec le vrai service.
+
+**Créer le premier propriétaire** (ou un autre propriétaire) : ajoutez son compte e-mail et mot de passe dans la console Firebase (Authentication), copiez son **User UID**, puis lancez :
 
 ```powershell
 php artisan staff:role IDENTIFIANT owner --name="Nom de la personne"
@@ -139,11 +145,30 @@ Tant qu'aucune commande n'est enregistrée, seuls les favoris donnent un indice.
 - **Numéro de la boutique :** le propriétaire le change dans **Équipe > Réglages** (`/equipe/reglages`), avec un bouton pour le tester. Tant que rien n'y est enregistré, la ligne `SHOP_WHATSAPP_NUMBER` du fichier `.env` sert de secours. Jamais dans le code ni dans Git. Sans numéro, le client peut seulement copier le message.
 - L'application n'envoie **aucun message au client** et ne sait pas s'il a envoyé le récapitulatif : surveillez les commandes en attente.
 - **E-mail à la boutique :** chaque nouvelle commande part à l'adresse saisie dans **Équipe > Réglages**, si l'envoi est configuré ([guide](../docs/installation.md#e-mails-au-personnel)). Avec `MAIL_MAILER=log`, rien n'est envoyé.
-- **Garder une copie :** en bas de `/equipe/commandes`, le propriétaire et le gérant téléchargent les commandes (30 jours, 90 jours ou tout) dans un fichier pour Excel. Il contient des données de clients. Ce n'est **pas** une sauvegarde de la boutique : pour cela, voir [Sauvegarder la base et les photos](#sauvegarder-la-base-et-les-photos).
+- **Garder une copie :** en bas de `/equipe/commandes`, le propriétaire et le gérant téléchargent un **PDF** (30 jours, 90 jours, tout, ou entre deux dates) : en-tête avec le logo, résumé des montants, puis les commandes jour par jour avec les dates de chaque étape. Toujours en français, **200 commandes au plus** par fichier (au-delà, choisir des dates). Mise en page : [export/commandes.blade.php](resources/views/export/commandes.blade.php), avec la bibliothèque [dompdf](https://github.com/dompdf/dompdf). Il contient des données de clients. Il remplace l'ancien fichier pour Excel. Ce n'est **pas** une sauvegarde de la boutique : pour cela, voir [Sauvegarder la base et les photos](#sauvegarder-la-base-et-les-photos).
 
 **Équipe** (`/equipe/commandes`), selon les [rôles](../docs/administration.md#rôles-du-personnel) : les attentes en premier ; confirmation et étapes ; livreur ; encaissements et remboursements, et annulation avec motif (propriétaire et gérant) ; message WhatsApp préparé pour le client. Un livreur ne voit que ses livraisons à faire.
 
-**Avant d'ouvrir à de vrais clients :** remplacer les zones de livraison d'exemple ; rédiger les conditions de vente (la page les annonce « à rédiger ») ; confirmer les moyens de paiement ; installer la tâche cron d'expiration. **Pas encore fait :** modification d'une commande, codes de réduction, notification sur téléphone d'une nouvelle commande, suivi « client prévenu », date prévue et échecs de livraison, retours, panier enregistré avec le compte.
+**Avant d'ouvrir à de vrais clients :** remplacer les zones de livraison d'exemple ; compléter, relire et publier les pages (conditions de vente en premier) ; confirmer les moyens de paiement ; installer la tâche cron d'expiration. **Pas encore fait :** modification d'une commande, codes de réduction, notification sur téléphone d'une nouvelle commande, suivi « client prévenu », date prévue et échecs de livraison, retours, panier enregistré avec le compte.
+
+## Annonce de la boutique
+
+**Équipe > Réglages**, propriétaire seul : une annonce de 200 caractères au plus, affichée dans la **bande rouge** en haut de toutes les pages de la boutique. Texte simple, sans lien. Version anglaise facultative (sinon le français s'affiche). Champ vide : l'annonce disparaît. Tant que la boutique n'est pas ouverte, l'avertissement « aperçu » reste, sur une bande grise.
+
+## Pages de la boutique
+
+**Équipe > Pages** (`/equipe/pages`), propriétaire et gérant : conditions de vente, confidentialité, retours, livraison, questions fréquentes, à propos et contact. Brouillon, aperçu, publication et retrait. Mise en forme limitée (`## Titre`, listes, `**gras**`), **sans HTML ni lien**. La publication est refusée tant qu'il reste « [À DÉCIDER] » ou « [À COMPLÉTER] ». Chaque publication crée une **version** ; la commande garde celle des conditions acceptées, et une version devenue ancienne est refusée à la validation. Un texte est fourni pour **chacune des sept pages** dans `resources/pages/` (« Partir du modèle ») ; ce n'est pas un avis juridique, et il reste des [faits à compléter](../docs/brouillon-conditions.md). La page **Contact** affiche un bouton WhatsApp avec le numéro des **Réglages** : il n'est écrit ni dans le texte ni dans le code.
+
+**Moyens de paiement annoncés :** le propriétaire les coche dans **Réglages** ; d'ici là la boutique affiche « moyens à confirmer ».
+
+## Français et anglais
+
+- Le **français est la référence** : les textes français sont les clés. L'anglais est dans [`lang/en.json`](lang/en.json), sans service de traduction en ligne.
+- En PHP et Blade : `__('Texte français')`. En JavaScript : `t('Texte français')` ([traduction.js](resources/js/traduction.js)). Les parties variables s'écrivent `:nom`. Après un ajout, ajoutez l'anglais : un test signale tout oubli.
+- Le choix (boutons **FR / EN**) est gardé un an dans un cookie. Un texte sans traduction reste en français.
+- **Traduit :** la boutique côté client, l'espace équipe et leurs messages.
+- Les messages **fixes** de refus ou de confirmation sont traduits au moment de l'affichage (`StaffController`, `OrderController`) : il suffit d'ajouter leur anglais. Ceux qui contiennent un nom ou un nombre s'écrivent avec `__('… :nom …', [...])`.
+- **Reste en français volontairement :** le récapitulatif envoyé à la boutique, l'e-mail de commande, les messages WhatsApp préparés pour le client, le relevé PDF des commandes, le message d'invitation, le texte et les affiches de partage, la vidéo et le PDF du guide. Les **contenus saisis** (produits, catégories, zones, pages) ne sont pas traduits.
 
 ## Livraison
 

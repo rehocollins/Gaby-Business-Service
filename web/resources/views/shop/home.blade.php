@@ -1,14 +1,14 @@
 <x-mise-en-page>
     <div class="conteneur">
         <section class="mt-4 overflow-hidden rounded-2xl bg-vert px-6 py-10 text-white md:px-12 md:py-14">
-            <p class="text-sm font-semibold text-or">Supermarché · Gros et détail · Gaby Spices</p>
-            <h1 class="mt-2 max-w-xl text-3xl font-bold leading-tight md:text-4xl">Vos achats, notre expertise.</h1>
-            <p class="mt-3 max-w-lg text-white/85">De bons produits, des prix compétitifs et un service sérieux, avec livraison à Yaoundé{{ \App\Domain\Delivery\ManageDelivery::hasShipping() ? ' et expédition ailleurs au Cameroun' : '' }}.</p>
-            <a href="{{ route('search') }}" class="bouton-principal mt-6">Voir les produits</a>
+            <p class="text-sm font-semibold text-or">{{ __('Supermarché · Gros et détail · Gaby Spices') }}</p>
+            <h1 class="mt-2 max-w-xl text-3xl font-bold leading-tight md:text-4xl">{{ __('Vos achats, notre expertise.') }}</h1>
+            <p class="mt-3 max-w-lg text-white/85">{{ __('De bons produits, des prix compétitifs et un service sérieux,') }} {{ \App\Domain\Delivery\ManageDelivery::hasShipping() ? __('avec livraison à Yaoundé et expédition ailleurs au Cameroun.') : __('avec livraison à Yaoundé.') }}</p>
+            <a href="{{ route('search') }}" class="bouton-principal mt-6">{{ __('Voir les produits') }}</a>
         </section>
 
         <section class="mt-10" aria-labelledby="rayons">
-            <h2 id="rayons" class="text-xl font-bold">Nos catégories</h2>
+            <h2 id="rayons" class="text-xl font-bold">{{ __('Nos catégories') }}</h2>
             @php
                 // Les catégories illustrées sortent en bannières ; les autres restent en petites cases.
                 [$illustrees, $simples] = collect($categories)->partition(fn ($c) => $c['image'] !== null);
@@ -22,7 +22,7 @@
                                 <x-banniere :image="$categorie['image']" class="aspect-[2/1] {{ $illustrees->count() % 2 === 1 && $loop->first ? 'md:aspect-[4/1]' : 'md:aspect-[5/2]' }}">
                                     <span class="block text-xl font-bold md:text-2xl">{{ $categorie['name'] }}</span>
                                     <span class="mt-1 block text-sm text-white/90">
-                                        {{ $categorie['children'] ? implode(' · ', array_column($categorie['children'], 'name')) : 'Voir les produits' }}
+                                        {{ $categorie['children'] ? implode(' · ', array_column($categorie['children'], 'name')) : __('Voir les produits') }}
                                     </span>
                                 </x-banniere>
                             </a>
@@ -37,7 +37,7 @@
                             <a href="{{ route('category', $categorie['slug']) }}" class="block h-full rounded-xl bg-creme p-4 hover:ring-2 hover:ring-or">
                                 <span class="block font-semibold text-vert">{{ $categorie['name'] }}</span>
                                 <span class="mt-1 block text-xs text-neutral-600">
-                                    {{ $categorie['children'] ? implode(' · ', array_column($categorie['children'], 'name')) : 'Tous les produits' }}
+                                    {{ $categorie['children'] ? implode(' · ', array_column($categorie['children'], 'name')) : __('Tous les produits') }}
                                 </span>
                             </a>
                         </li>
@@ -47,7 +47,7 @@
         </section>
 
         <section class="mt-10" aria-labelledby="selection">
-            <h2 id="selection" class="text-xl font-bold">Notre sélection</h2>
+            <h2 id="selection" class="text-xl font-bold">{{ __('Notre sélection') }}</h2>
             <div class="defile mt-4">
                 @foreach ($selection as $produit)
                     <x-carte-produit :produit="$produit" class="w-44 shrink-0 snap-start md:w-52"/>
@@ -56,7 +56,7 @@
         </section>
 
         <section class="mt-8" aria-labelledby="tous">
-            <h2 id="tous" class="text-xl font-bold">Tous les produits</h2>
+            <h2 id="tous" class="text-xl font-bold">{{ __('Tous les produits') }}</h2>
             <div class="grille-longue mt-4 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-5">
                 @foreach ($products as $produit)
                     <x-carte-produit :produit="$produit"/>

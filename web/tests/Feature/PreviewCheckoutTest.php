@@ -45,11 +45,8 @@ class PreviewCheckoutTest extends TestCase
         $this->get('/panier')->assertOk()->assertSee('Votre panier est vide');
         $html = $this->get('/commande')->assertOk()->assertSee('APERÇU')->assertSee('Zone A (exemple)')->getContent();
 
-        foreach (['offres_email', 'offres_whatsapp', 'sauvegarder'] as $box) {
-            preg_match('/<input type="checkbox" name="'.$box.'"[^>]*>/', $html, $m);
-            $this->assertNotEmpty($m, $box);
-            $this->assertStringNotContainsString('checked', $m[0], $box);
-        }
+        // Aucun accord n'est coché d'avance.
+        $this->assertDoesNotMatchRegularExpression('/<input type="checkbox"[^>]*[\s"]checked[\s>=]/', $html);
         $this->assertMatchesRegularExpression('/name="city"[^>]*value="Yaoundé"[^>]*readonly/', $html);
     }
 

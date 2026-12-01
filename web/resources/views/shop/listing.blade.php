@@ -11,7 +11,7 @@
         @endif
 
         @if ($node && $node['children'])
-            <ul class="mt-3 flex flex-wrap gap-2" aria-label="Sous-catégories">
+            <ul class="mt-3 flex flex-wrap gap-2" aria-label="{{ __('Sous-catégories') }}">
                 @foreach ($node['children'] as $enfant)
                     <li><a href="{{ route('category', $enfant['slug']) }}" class="pastille hover:border-vert">{{ $enfant['name'] }}</a></li>
                 @endforeach
@@ -26,22 +26,22 @@
                     @endif
                     <label class="flex items-center gap-2 text-sm">
                         <input type="checkbox" name="dispo" value="1" @checked($availableOnly) class="size-4 accent-vert">
-                        En stock seulement
+                        {{ __('En stock seulement') }}
                     </label>
                     <label class="text-sm">
-                        Trier
+                        {{ __('Trier') }}
                         <select name="tri" class="mt-1 block w-full rounded-lg border border-neutral-300 bg-white p-2">
-                            <option value="">Par défaut</option>
-                            <option value="prix-asc" @selected($sort === 'prix-asc')>Prix croissant</option>
-                            <option value="prix-desc" @selected($sort === 'prix-desc')>Prix décroissant</option>
+                            <option value="">{{ __('Par défaut') }}</option>
+                            <option value="prix-asc" @selected($sort === 'prix-asc')>{{ __('Prix croissant') }}</option>
+                            <option value="prix-desc" @selected($sort === 'prix-desc')>{{ __('Prix décroissant') }}</option>
                         </select>
                     </label>
-                    <button class="bouton-secondaire bg-white">Appliquer</button>
+                    <button class="bouton-secondaire bg-white">{{ __('Appliquer') }}</button>
                 </form>
             </aside>
 
             <section class="mt-5 min-w-0 flex-1 lg:mt-0">
-                <p class="text-sm text-neutral-600">{{ $products->total() }} produit{{ $products->total() > 1 ? 's' : '' }}</p>
+                <p class="text-sm text-neutral-600">{{ $products->total() > 1 ? __(':n produits', ['n' => $products->total()]) : __(':n produit', ['n' => $products->total()]) }}</p>
                 @if ($products->isNotEmpty())
                     <div class="grille-longue mt-3 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4">
                         @foreach ($products as $produit)
@@ -51,18 +51,18 @@
                     @if ($products->hasPages())
                         <nav class="mt-8 flex items-center justify-between gap-4 text-sm" aria-label="Pages">
                             @if ($products->previousPageUrl())
-                                <a href="{{ $products->previousPageUrl() }}" rel="prev" class="bouton-secondaire">← Précédent</a>
+                                <a href="{{ $products->previousPageUrl() }}" rel="prev" class="bouton-secondaire">← {{ __('Précédent') }}</a>
                             @else <span></span> @endif
-                            <span>Page {{ $products->currentPage() }} sur {{ $products->lastPage() }}</span>
+                            <span>{{ __('Page :a sur :b', ['a' => $products->currentPage(), 'b' => $products->lastPage()]) }}</span>
                             @if ($products->nextPageUrl())
-                                <a href="{{ $products->nextPageUrl() }}" rel="next" class="bouton-secondaire">Suivant →</a>
+                                <a href="{{ $products->nextPageUrl() }}" rel="next" class="bouton-secondaire">{{ __('Suivant') }} →</a>
                             @else <span></span> @endif
                         </nav>
                     @endif
                 @else
                     <div class="mt-3 rounded-xl border border-dashed border-neutral-300 p-8 text-center">
-                        <p class="font-semibold">Aucun produit trouvé.</p>
-                        <a href="{{ route('search') }}" class="mt-2 inline-block text-vert underline">Voir tous les produits</a>
+                        <p class="font-semibold">{{ __('Aucun produit trouvé.') }}</p>
+                        <a href="{{ route('search') }}" class="mt-2 inline-block text-vert underline">{{ __('Voir tous les produits') }}</a>
                     </div>
                 @endif
             </section>

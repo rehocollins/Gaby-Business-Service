@@ -32,7 +32,7 @@ class PreviewShopController extends Controller
     public function search(Request $request): View
     {
         $query = $this->text($request, 'q');
-        $title = $query === '' ? 'Tous les produits' : "Résultats pour « $query »";
+        $title = $query === '' ? __('Tous les produits') : __('Résultats pour « :q »', ['q' => $query]);
 
         return $this->listing($request, $title, [], null, $query);
     }

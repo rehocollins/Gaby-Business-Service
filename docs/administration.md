@@ -10,8 +10,8 @@ Chaque personne a son propre compte (e-mail et mot de passe) et **un seul rôle*
 
 | Action | Propriétaire | Gérant | Préparateur-vendeur | Livreur |
 | --- | :---: | :---: | :---: | :---: |
-| Gérer le personnel et les rôles | ✅ | — | — | — |
-| Numéro WhatsApp et e-mail des commandes | ✅ | — | — | — |
+| Gérer le personnel et les rôles (inviter par e-mail, changer ou retirer) | ✅ | — | — | — |
+| Annonce de la boutique, numéro WhatsApp, moyens de paiement annoncés et e-mail des commandes | ✅ | — | — | — |
 | Autres paramètres, zones et points de retrait | ✅ | ✅ | — | — |
 | Catalogue, prix, catégories, codes, imports | ✅ | ✅ | — | — |
 | Ajuster le stock et les lots | ✅ | ✅ | — | — |
@@ -30,7 +30,8 @@ Chaque personne a son propre compte (e-mail et mot de passe) et **un seul rôle*
 - Le **livreur** voit uniquement les commandes qui lui sont attribuées et encore à traiter : nom, numéros, adresse, repère, note, articles et montant à encaisser.
 - Sur ses commandes, le livreur peut les passer à « en livraison » puis à « livrée ». Il ne confirme, n'attribue et n'annule rien (**interprétation retenue dans le code**, à valider).
 - Il reste toujours **au moins un propriétaire** actif.
-- Le premier propriétaire est créé par une commande Artisan sur le serveur.
+- Le premier propriétaire est créé par une commande Artisan sur le serveur. Les autres personnes sont **invitées par e-mail** depuis les Réglages, avec les droits de gérant au plus (**choix confirmé**) : lien à usage unique valable 7 jours, et adresse confirmée. Un propriétaire ne se modifie pas depuis la boutique.
+- Les exports des commandes sont un **relevé PDF**.
 - Un changement de rôle ou une désactivation prend effet immédiatement et ferme les sessions.
 - Les actions sensibles (rôles, prix, stock, paiements, annulations, retours, exports) sont **journalisées** : auteur, date, avant et après.
 - Une double authentification pour le personnel est souhaitable : vérifier ce que permet l'offre Firebase choisie.

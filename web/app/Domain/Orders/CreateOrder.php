@@ -2,6 +2,7 @@
 
 namespace App\Domain\Orders;
 
+use App\Domain\Pages\Pages;
 use App\Domain\Pricing\PriceCalculator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -101,6 +102,12 @@ final class CreateOrder
                 ]);
             }
 
+            // Le client accepte la version qu'il a vue. Rien publié : rien à accepter.
+            $terms = Pages::currentTermsForOrder();
+            if ($terms !== null && $terms !== (int) ($data['terms_version'] ?? 0)) {
+                throw new OrderRejected(OrderRejected::TERMS_CHANGED);
+            }
+
             // 6. Enregistrement.
             $now = now();
             $orderId = DB::table('orders')->insertGetId($reception + $owner + [
@@ -115,6 +122,7 @@ final class CreateOrder
                 'billing_same' => ! isset($data['billing_address']),
                 'billing_address' => isset($data['billing_address']) ? json_encode($data['billing_address'], JSON_UNESCAPED_UNICODE) : null,
                 'payment_choice' => $data['payment_choice'],
+                'terms_version_id' => $terms,
                 'subtotal' => $subtotal,
                 'total' => $total,
                 'status' => 'pending',
@@ -220,7 +228,7 @@ final class CreateOrder
             // La ville vient de la destination, sauf pour « Autre ville » où le client l'écrit.
             $city = $zone->any_city ? trim((string) ($data['destination_city'] ?? '')) : mb_substr($zone->name, 0, 60);
             if ($city === '') {
-                throw ValidationException::withMessages(['destination_city' => 'Écrivez le nom de votre ville.']);
+                throw ValidationException::withMessages(['destination_city' => __('Écrivez le nom de votre ville.')]);
             }
         }
 
@@ -272,6 +280,7 @@ final class CreateOrder
         $data = Validator::make($input, [
             'request_id' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/'],
             'expected_total' => ['required', 'integer', 'min:0'],
+            'terms_version' => ['nullable', 'integer'],
             'items' => ['required', 'array', 'list', 'min:1', 'max:'.config('shop.max_lines_per_order')],
             'items.*.variant_id' => ['required', 'integer', 'min:1', 'distinct'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:'.config('shop.max_quantity_per_line')],
@@ -304,7 +313,7 @@ final class CreateOrder
             // Téléphone ou e-mail, au format contrôlé.
             'contact' => ['required', 'string', 'max:191', function (string $attribute, mixed $value, \Closure $fail) {
                 if (! is_string($value) || (! filter_var($value, FILTER_VALIDATE_EMAIL) && ! preg_match(self::PHONE_PATTERN, $value))) {
-                    $fail('Indiquez un numéro de téléphone ou une adresse e-mail valide.');
+                    $fail(__('Indiquez un numéro de téléphone ou une adresse e-mail valide.'));
                 }
             }],
             'first_name' => ['required', 'string', 'max:100'],

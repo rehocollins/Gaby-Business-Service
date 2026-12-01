@@ -115,11 +115,11 @@ final class ManageProduct
                 $field = "variants.$variantId";
                 $this->checkPrices($row, "$variant->label : ", $field);
                 if ($row['low_stock_threshold'] < 0 || $row['low_stock_threshold'] > 1000000) {
-                    throw new CatalogRefused("$variant->label : seuil d’alerte invalide.", $field);
+                    throw new CatalogRefused(__(':nom : seuil d’alerte invalide.', ['nom' => $variant->label]), $field);
                 }
                 $sku = trim((string) $row['sku']) ?: null;
                 if ($sku !== null && mb_strlen($sku) > 64) {
-                    throw new CatalogRefused("$variant->label : référence trop longue.", $field);
+                    throw new CatalogRefused(__(':nom : référence trop longue.', ['nom' => $variant->label]), $field);
                 }
                 $new = [
                     'price' => $row['price'], 'wholesale_price' => $row['wholesale_price'], 'min_wholesale_qty' => $row['min_wholesale_qty'],
@@ -149,7 +149,7 @@ final class ManageProduct
                 try {
                     DB::table('product_variants')->where('id', $variantId)->update($new + ['updated_at' => now()]);
                 } catch (UniqueConstraintViolationException) {
-                    throw new CatalogRefused("$label : cette référence est déjà utilisée.", $field);
+                    throw new CatalogRefused(__(':nom : cette référence est déjà utilisée.', ['nom' => $label]), $field);
                 }
                 AuditLog::record($actorId, 'variant_updated', 'variant', $variantId, $old, $new);
             }
@@ -173,12 +173,12 @@ final class ManageProduct
                 }
                 $key = mb_strtolower($name);
                 if (isset($rows[$key])) {
-                    throw new CatalogRefused("La caractéristique « $name » est saisie deux fois.", 'attributes');
+                    throw new CatalogRefused(__('La caractéristique « :nom » est saisie deux fois.', ['nom' => $name]), 'attributes');
                 }
                 $rows[$key] = ['product_id' => $productId, 'name' => $name, 'value' => $value, 'highlighted' => $attribute['highlighted'], 'position' => count($rows) + 1];
             }
             if (count($rows) > self::MAX_ATTRIBUTES || count(array_filter($rows, fn (array $r) => $r['highlighted'])) > self::MAX_HIGHLIGHTS) {
-                throw new CatalogRefused(self::MAX_ATTRIBUTES.' caractéristiques au plus, dont '.self::MAX_HIGHLIGHTS.' caractéristiques clés.', 'attributes');
+                throw new CatalogRefused(__(':n caractéristiques au plus, dont :c caractéristiques clés.', ['n' => self::MAX_ATTRIBUTES, 'c' => self::MAX_HIGHLIGHTS]), 'attributes');
             }
 
             $before = DB::table('product_attributes')->where('product_id', $productId)->orderBy('position')->get(['name', 'value', 'highlighted'])->map(fn ($a) => (array) $a)->all();
@@ -272,7 +272,7 @@ final class ManageProduct
             // 36 caractères : trois valeurs et leurs séparateurs tiennent dans le libellé d'une variante.
             if ($name === '' || mb_strlen($name) > 60 || $values === [] || count($values) > self::MAX_VALUES
                 || max(array_map('mb_strlen', $values)) > 36) {
-                throw new CatalogRefused('Chaque choix demande un nom et 1 à '.self::MAX_VALUES.' valeurs de 36 caractères au plus.', 'options');
+                throw new CatalogRefused(__('Chaque choix demande un nom et 1 à :n valeurs de 36 caractères au plus.', ['n' => self::MAX_VALUES]), 'options');
             }
             if (isset($names[mb_strtolower($name)]) || count(array_unique(array_map('mb_strtolower', $values))) !== count($values)) {
                 throw new CatalogRefused('Un nom de choix ou une valeur est saisi deux fois.', 'options');
@@ -282,7 +282,7 @@ final class ManageProduct
             $clean[] = ['name' => $name, 'values' => $values];
         }
         if (count($clean) > self::MAX_OPTIONS || $combinations > self::MAX_VARIANTS) {
-            throw new CatalogRefused(self::MAX_OPTIONS.' choix au plus, et '.self::MAX_VARIANTS.' variantes au plus.', 'options');
+            throw new CatalogRefused(__(':c choix au plus, et :v variantes au plus.', ['c' => self::MAX_OPTIONS, 'v' => self::MAX_VARIANTS]), 'options');
         }
 
         return $clean;
@@ -295,13 +295,13 @@ final class ManageProduct
         $min = $row['min_wholesale_qty'];
 
         if ($price < 1 || $price > self::MAX_PRICE) {
-            throw new CatalogRefused($prefix.'le prix de détail est obligatoire, en francs CFA entiers.', $field);
+            throw new CatalogRefused($prefix.__('le prix de détail est obligatoire, en francs CFA entiers.'), $field);
         }
         if (($wholesale === null) !== ($min === null)) {
-            throw new CatalogRefused($prefix.'indiquez à la fois le prix de gros et la quantité, ou aucun des deux.', $field);
+            throw new CatalogRefused($prefix.__('indiquez à la fois le prix de gros et la quantité, ou aucun des deux.'), $field);
         }
         if ($wholesale !== null && ($wholesale < 1 || $wholesale > $price || $min < 2 || $min > 1000000)) {
-            throw new CatalogRefused($prefix.'le prix de gros ne dépasse pas le prix de détail, à partir de 2 unités au moins.', $field);
+            throw new CatalogRefused($prefix.__('le prix de gros ne dépasse pas le prix de détail, à partir de 2 unités au moins.'), $field);
         }
     }
 

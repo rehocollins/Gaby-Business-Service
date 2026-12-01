@@ -7,7 +7,7 @@
 
 <div {{ $attributes }}>
     <label for="{{ $id }}" class="block text-sm font-semibold">
-        {{ $libelle }} @if ($facultatif)<span class="font-normal text-neutral-600">(facultatif)</span>@endif
+        {{ $libelle }} @if ($facultatif)<span class="font-normal text-neutral-600">{{ __('(facultatif)') }}</span>@endif
     </label>
     {{-- $auto : valeur d'autocomplétion du navigateur (given-name, tel…). Un numéro ouvre le clavier numérique. --}}
     <input id="{{ $id }}" name="{{ $nom }}" type="{{ $type }}" maxlength="{{ $max }}" value="{{ $valeur }}" @readonly($fige)

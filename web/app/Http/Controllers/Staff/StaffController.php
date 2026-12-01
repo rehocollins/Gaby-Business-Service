@@ -18,10 +18,10 @@ abstract class StaffController extends Controller
         } catch (CatalogRefused $e) {
             abort_if($e->forbidden, 403);
 
-            return back()->withInput()->withErrors([$e->field => $e->getMessage()]);
+            return back()->withInput()->withErrors([$e->field => __($e->getMessage())]);
         }
 
-        return ($redirect ? $redirect($result) : back())->with('succes', $success);
+        return ($redirect ? $redirect($result) : back())->with('succes', __($success));
     }
 
     /** @param array<string, mixed> $data */

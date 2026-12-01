@@ -4,11 +4,13 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GuideController;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\PreviewShopController;
 use App\Http\Controllers\Staff\CategoryController;
 use App\Http\Controllers\Staff\DeliveryController;
 use App\Http\Controllers\Staff\DemandController;
 use App\Http\Controllers\Staff\OrderController;
+use App\Http\Controllers\Staff\PageController as StaffPageController;
 use App\Http\Controllers\Staff\ProductController;
 use App\Http\Controllers\Staff\ProductPhotoController;
 use App\Http\Controllers\Staff\SettingsController;
@@ -18,6 +20,7 @@ use App\Http\Middleware\PreviewOnly;
 use App\Http\Middleware\RequireAbility;
 use App\Http\Middleware\RequireGoogle;
 use App\Http\Middleware\RequireStaff;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
 // APERÇU avec catalogue fictif, réservé au développement (404 en production).
@@ -28,11 +31,21 @@ Route::middleware(PreviewOnly::class)->controller(PreviewShopController::class)-
     Route::get('/produit/{slug}', 'product')->name('product');
 });
 
+// Choix de la langue : gardé dans un cookie, puis retour à la page d'où l'on vient (jamais vers un autre site).
+Route::get('/langue/{locale}', function (string $locale) {
+    $previous = url()->previous('/');
+    $sameSite = parse_url($previous, PHP_URL_HOST) === request()->getHost();
+
+    return redirect($sameSite ? $previous : '/')->withCookie(cookie(SetLocale::COOKIE, $locale, 60 * 24 * 365));
+})->whereIn('locale', array_keys(SetLocale::LOCALES))->name('locale');
+
 // Guide d'achat (vidéo et PDF) : mêmes règles de visibilité que la boutique.
 Route::middleware(PreviewOnly::class)->controller(GuideController::class)->group(function () {
     Route::get('/comment-acheter', 'show')->name('guide');
     Route::get('/comment-acheter/video', 'video')->name('guide.video');
 });
+
+Route::get('/pages/{slug}', [PageController::class, 'show'])->middleware(PreviewOnly::class)->name('page');
 
 // Panier et commande. Les envois sont protégés contre le CSRF et limités en débit.
 // La connexion est facultative : chacun ne relit que ses commandes (compte, ou navigateur du visiteur).
@@ -49,6 +62,7 @@ Route::middleware(PreviewOnly::class)->controller(CheckoutController::class)->gr
 Route::middleware(PreviewOnly::class)->controller(AuthController::class)->group(function () {
     Route::get('/connexion', 'login')->name('login');
     Route::get('/equipe/connexion', 'staffLogin')->name('staff.login');
+    Route::get('/equipe/invitation/{token}', 'invitation')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:30,1,invitation')->name('staff.invitation');
     Route::post('/session', 'store')->middleware('throttle:20,1,session')->name('session.store');
     Route::post('/deconnexion', 'destroy')->name('logout');
     Route::get('/compte', 'account')->middleware('auth')->name('account');
@@ -68,7 +82,7 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
 });
 
 // Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
-Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup'])->group(function () {
+Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member'])->group(function () {
     // Commandes : tout le personnel y entre. Un livreur ne voit que les siennes ; chaque action revérifie le rôle.
     Route::controller(OrderController::class)->group(function () {
         Route::get('/commandes', 'index')->name('staff.orders');
@@ -82,6 +96,11 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
     Route::middleware(RequireAbility::class.':manage_settings')->controller(SettingsController::class)->group(function () {
         Route::get('/reglages', 'show')->name('staff.settings');
         Route::put('/reglages/whatsapp', 'whatsapp')->middleware('throttle:10,1,reglages')->name('staff.settings.whatsapp');
+        Route::post('/reglages/equipe', 'invite')->middleware('throttle:10,1,reglages')->name('staff.settings.invite');
+        Route::delete('/reglages/equipe/invitations/{invitation}', 'cancelInvitation')->middleware('throttle:10,1,reglages')->name('staff.settings.invitation.cancel');
+        Route::put('/reglages/equipe/{member}', 'member')->middleware('throttle:10,1,reglages')->name('staff.settings.member');
+        Route::put('/reglages/annonce', 'announcement')->middleware('throttle:10,1,reglages')->name('staff.settings.announcement');
+        Route::put('/reglages/paiement', 'payment')->middleware('throttle:10,1,reglages')->name('staff.settings.payment');
         Route::put('/reglages/email', 'email')->middleware('throttle:10,1,reglages')->name('staff.settings.email');
         Route::post('/reglages/email/essai', 'testEmail')->middleware('throttle:3,1,essai-email')->name('staff.settings.email.test');
     });
@@ -91,6 +110,13 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
         Route::put('/livraison/zones/{zone}', 'zone')->name('staff.delivery.zone.update');
         Route::post('/livraison/retraits', 'pickup')->name('staff.delivery.pickup.store');
         Route::put('/livraison/retraits/{pickup}', 'pickup')->name('staff.delivery.pickup.update');
+    });
+    Route::middleware(RequireAbility::class.':manage_pages')->controller(StaffPageController::class)->group(function () {
+        Route::get('/pages', 'index')->name('staff.pages');
+        Route::get('/pages/{slug}', 'edit')->name('staff.page');
+        Route::get('/pages/{slug}/apercu', 'preview')->name('staff.page.preview');
+        Route::put('/pages/{slug}', 'save')->middleware('throttle:30,1,pages')->name('staff.page.save');
+        Route::delete('/pages/{slug}', 'unpublish')->name('staff.page.unpublish');
     });
     Route::middleware(RequireAbility::class.':manage_catalog')->group(function () {
         Route::get('/demande', DemandController::class)->name('staff.demand');

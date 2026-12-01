@@ -9,6 +9,7 @@ use App\Domain\Auth\SignInRefused;
 use App\Domain\Favorites\ManageFavorites;
 use App\Domain\Orders\CustomerOrders;
 use App\Domain\Orders\StaffOrders;
+use App\Domain\Staff\ManageStaff;
 use App\Domain\Staff\Role;
 use App\Http\AccountSession;
 use Illuminate\Http\JsonResponse;
@@ -26,6 +27,9 @@ class AuthController extends Controller
         SignInRefused::PROVIDER_NOT_ALLOWED => [403, 'Ce mode de connexion n’est pas accepté.'],
         SignInRefused::NOT_STAFF => [403, 'Ce compte n’a pas accès à l’espace équipe. Les clients se connectent avec Google.'],
         SignInRefused::ACCOUNT_DISABLED => [403, 'Ce compte est désactivé. Contactez la boutique.'],
+        SignInRefused::INVITATION_INVALID => [403, 'Cette invitation n’est plus valable. Demandez un nouveau lien au propriétaire.'],
+        SignInRefused::INVITATION_EMAIL => [403, 'Cette invitation est pour une autre adresse e-mail. Utilisez l’adresse qui a été invitée.'],
+        SignInRefused::EMAIL_NOT_VERIFIED => [403, 'Confirmez d’abord votre adresse : ouvrez le lien reçu par e-mail, puis connectez-vous.'],
         SignInRefused::UNAVAILABLE => [503, 'La connexion est momentanément indisponible. Réessayez plus tard.'],
     ];
 
@@ -41,13 +45,24 @@ class AuthController extends Controller
         return $staffSession ? redirect()->route('staff.home') : $this->loginPage(staff: true);
     }
 
+    /** La page ouverte par le lien d'invitation : créer son mot de passe, puis se connecter. */
+    public function invitation(string $token, ManageStaff $staff): Response
+    {
+        // L'adresse de la page contient le repère : ni gardée en cache, ni transmise à un autre site.
+        return $this->loginPage(staff: true, invitation: $token, usable: $staff->pending($token))
+            ->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'no-referrer');
+    }
+
     public function store(Request $request, IdentityVerifier $verifier, SignIn $signIn): JsonResponse
     {
-        $token = $request->validate(['id_token' => ['required', 'string', 'max:8192']])['id_token'];
+        $input = $request->validate([
+            'id_token' => ['required', 'string', 'max:8192'],
+            'invitation' => ['nullable', 'string', 'alpha_num:ascii', 'size:40'],
+        ]);
 
         try {
-            $identity = $verifier->verify($token);
-            $user = $signIn->handle($identity);
+            $identity = $verifier->verify($input['id_token']);
+            $user = $signIn->handle($identity, $input['invitation'] ?? null);
         } catch (SignInRefused $e) {
             if ($e->reason === SignInRefused::UNAVAILABLE) {
                 // Ni jeton ni message de la bibliothèque : seulement la nature de la panne.
@@ -55,7 +70,7 @@ class AuthController extends Controller
             }
             [$status, $message] = self::REFUSALS[$e->reason];
 
-            return response()->json(['reason' => $e->reason, 'message' => $message], $status);
+            return response()->json(['reason' => $e->reason, 'message' => __($message)], $status);
         }
 
         $intended = (string) $request->session()->pull('url.intended', '');
@@ -111,7 +126,7 @@ class AuthController extends Controller
         return route($staff ? 'staff.home' : 'home');
     }
 
-    private function loginPage(bool $staff): Response
+    private function loginPage(bool $staff, ?string $invitation = null, bool $usable = true): Response
     {
         $web = (array) config('services.firebase.web');
         // Le navigateur et le serveur doivent viser le même projet.
@@ -122,6 +137,8 @@ class AuthController extends Controller
 
         return response()->view('auth.connexion', [
             'staff' => $staff,
+            'invitation' => $invitation,
+            'invitationUsable' => $usable,
             'firebase' => $ready ? ['app' => $web, 'emulator' => $emulator ? "http://$emulator" : null] : null,
         ]);
     }

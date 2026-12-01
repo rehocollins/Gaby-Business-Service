@@ -22,14 +22,14 @@ class FavoriteController extends Controller
     {
         abort_unless($this->favorites->add($request->user()->id, $product), 404);
 
-        return back()->with('favori', 'Ajouté à vos favoris.');
+        return back()->with('favori', __('Ajouté à vos favoris.'));
     }
 
     public function destroy(Request $request, int $product): RedirectResponse
     {
         $this->favorites->remove($request->user()->id, $product);
 
-        return back()->with('favori', 'Retiré de vos favoris.');
+        return back()->with('favori', __('Retiré de vos favoris.'));
     }
 
     /** Un visiteur touche le cœur : il se connecte, puis revient sur la fiche. */

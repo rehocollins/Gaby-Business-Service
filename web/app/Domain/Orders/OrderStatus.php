@@ -14,12 +14,12 @@ enum OrderStatus: string
     public function label(string $fulfillment = 'delivery'): string
     {
         return match ($this) {
-            self::Pending => 'En attente de confirmation',
-            self::Confirmed => 'Confirmée',
-            self::Delivering => $fulfillment === 'shipping' ? 'Expédiée' : 'En livraison',
-            self::Ready => 'Prête à retirer',
-            self::Delivered => 'Livrée',
-            self::Cancelled => 'Annulée',
+            self::Pending => __('En attente de confirmation'),
+            self::Confirmed => __('Confirmée'),
+            self::Delivering => $fulfillment === 'shipping' ? __('Expédiée') : __('En livraison'),
+            self::Ready => __('Prête à retirer'),
+            self::Delivered => __('Livrée'),
+            self::Cancelled => __('Annulée'),
         };
     }
 

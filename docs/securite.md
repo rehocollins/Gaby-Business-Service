@@ -49,8 +49,9 @@ Dans ce tableau, « Administrateur » désigne le personnel **dont le [rôle](ad
 
 - La vérification demande **explicitement le contrôle de révocation** : sans lui, un jeton révoqué est encore accepté. Un compte désactivé chez Firebase est aussi refusé.
 - Les droits du personnel exigent à la fois un rôle dans MySQL **et** une session ouverte par e-mail et mot de passe.
-- Une connexion par e-mail et mot de passe n'est acceptée que pour un membre du personnel **déjà enregistré** ; elle ne crée aucun compte.
-- Un compte du personnel est désigné par son identifiant Firebase, jamais par son adresse e-mail.
+- Une connexion par e-mail et mot de passe n'est acceptée que pour un membre du personnel **déjà enregistré**, ou pour une personne **invitée** ; sans invitation, elle ne crée aucun compte.
+- Un compte du personnel est désigné par son identifiant Firebase. Une adresse e-mail seule ne donne **aucun droit**.
+- **Invitation :** les droits ne sont donnés que si la personne a le **lien** remis par le propriétaire **et** que Firebase atteste qu'elle reçoit les e-mails de l'adresse invitée. Les deux sont nécessaires : sans la preuve, un inconnu pourrait créer un compte avec cette adresse ; sans le lien, celui qui l'aurait créé d'avance profiterait du clic de confirmation de la vraie personne. Seule l'empreinte du lien est enregistrée ; il sert une fois, expire après 7 jours, et meurt si on l'annule, si on le remplace ou si celui qui a invité perd ses droits. Il ne change jamais les droits d'une personne déjà dans l'équipe, et ne peut pas créer de propriétaire.
 
 **Choix retenus dans le code, à valider :**
 - le jeton doit venir d'une connexion de **moins de 5 minutes** ;
@@ -101,7 +102,7 @@ Les textes saisis par les clients sont affichés échappés (`{{ }}` dans Blade)
 - Firebase App Check peut compléter la protection des services Firebase appelés par le navigateur.
 - Le **numéro WhatsApp** de la boutique décide où les clients envoient leur commande : **propriétaire seul**, avec confirmation, et ancien et nouveau numéro inscrits au journal.
 - L'**adresse e-mail des commandes** reçoit des coordonnées de clients : mêmes protections que le numéro. L'e-mail est en texte simple ; son lien vient d'`APP_URL`, jamais de la requête.
-- Le **fichier des commandes** (propriétaire et gérant) emporte les données des clients : chaque téléchargement est inscrit au journal, et les textes qu'un tableur exécuterait comme des formules sont neutralisés. **Ne pas le déposer sur GitHub ni le partager.**
+- Le **relevé PDF des commandes** (propriétaire et gérant) emporte les données des clients : chaque téléchargement est inscrit au journal. Ce que les clients ont tapé y reste du simple texte, et la bibliothèque PDF ne peut ni charger une adresse extérieure ni exécuter de code. **Ne pas le déposer sur GitHub ni le partager.**
 - Chaque action limitée en débit a **son propre compteur** : sans cela, les recalculs du panier pouvaient bloquer la validation d'une commande.
 - Numéros d'encaissement communiqués uniquement par l'entreprise ; informer les clients du risque de faux messages demandant un paiement.
 

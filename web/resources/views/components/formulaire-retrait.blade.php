@@ -10,18 +10,18 @@
     @csrf
     @if ($point) @method('PUT') @endif
     <input type="hidden" name="formulaire" value="{{ $cle }}">
-    <label class="block text-sm font-semibold">Nom du point
+    <label class="block text-sm font-semibold">{{ __('Nom du point') }}
         <input name="name" maxlength="120" value="{{ $v('name') }}" class="saisie">
     </label>
-    <label class="block text-sm font-semibold">Adresse et repère
+    <label class="block text-sm font-semibold">{{ __('Adresse et repère') }}
         <input name="address" maxlength="255" value="{{ $v('address') }}" class="saisie">
     </label>
-    <label class="block text-sm font-semibold">Délai de préparation (facultatif)
+    <label class="block text-sm font-semibold">{{ __('Délai de préparation (facultatif)') }}
         <input name="preparation_delay" maxlength="120" value="{{ $v('preparation_delay') }}" class="saisie">
     </label>
-    <label class="block text-sm font-semibold">Ordre d’affichage (le plus petit d’abord)
+    <label class="block text-sm font-semibold">{{ __('Ordre d’affichage (le plus petit d’abord)') }}
         <input name="position" inputmode="numeric" value="{{ $v('position', 0) }}" class="saisie">
     </label>
-    <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="active" value="1" @checked($active) class="mt-1 size-4 accent-vert"> Proposé aux clients</label>
-    <button class="bouton-principal w-full">{{ $point ? 'Enregistrer le point' : 'Ajouter le point' }}</button>
+    <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="active" value="1" @checked($active) class="mt-1 size-4 accent-vert"> {{ __('Proposé aux clients') }}</label>
+    <button class="bouton-principal w-full">{{ $point ? __('Enregistrer le point') : __('Ajouter le point') }}</button>
 </form>

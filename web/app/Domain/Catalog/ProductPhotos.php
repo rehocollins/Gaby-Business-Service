@@ -37,7 +37,7 @@ final class ProductPhotos
             throw new CatalogRefused('Choisissez au moins une photo.', 'photos');
         }
         if (count($files) > $max) {
-            throw new CatalogRefused("$max photos au plus par produit.", 'photos');
+            throw new CatalogRefused(__(':max photos au plus par produit.', ['max' => $max]), 'photos');
         }
         // Préparées avant la transaction : le travail sur les images ne bloque personne.
         $prepared = array_map(fn (UploadedFile $file) => $this->rewriter->rewrite(
@@ -52,7 +52,7 @@ final class ProductPhotos
                 $images = DB::table('product_images')->where('product_id', $productId);
                 $left = $max - (clone $images)->count();
                 if (count($prepared) > $left) {
-                    throw new CatalogRefused("$max photos au plus par produit : il reste $left place(s).", 'photos');
+                    throw new CatalogRefused(__(':max photos au plus par produit : il reste :n place(s).', ['max' => $max, 'n' => $left]), 'photos');
                 }
                 $position = (int) $images->max('position');
 

@@ -16,6 +16,12 @@ final class OrderMessage
      */
     public static function fromCustomer(object $order, iterable $items): string
     {
+        return self::inFrench(fn () => self::customerSummary($order, $items));
+    }
+
+    /** @param  iterable<object>  $items */
+    private static function customerSummary(object $order, iterable $items): string
+    {
         $lines = ['Bonjour, je souhaite commander chez Gaby Business & Services :'];
         foreach ($items as $item) {
             $label = $item->variant_label === 'Standard' ? '' : " $item->variant_label";
@@ -40,6 +46,24 @@ final class OrderMessage
      * @param  iterable<object>  $items  lignes de order_items
      */
     public static function toShop(object $order, iterable $items, string $link): string
+    {
+        return self::inFrench(fn () => self::shopAlert($order, $items, $link));
+    }
+
+    /** Ce que lit la boutique reste en français, quelle que soit la langue choisie par le client. */
+    public static function inFrench(callable $text): string
+    {
+        $locale = app()->getLocale();
+        app()->setLocale('fr');
+        try {
+            return $text();
+        } finally {
+            app()->setLocale($locale);
+        }
+    }
+
+    /** @param  iterable<object>  $items */
+    private static function shopAlert(object $order, iterable $items, string $link): string
     {
         $lines = [
             "Nouvelle commande n° $order->number".($order->user_id === null ? ' (sans compte : vérifiez avec le client avant de confirmer)' : ''),
@@ -97,25 +121,25 @@ final class OrderMessage
     /** Message préparé pour un client de Yaoundé dont le quartier manque : il le complète lui-même. */
     public static function unlistedNeighborhood(): string
     {
-        return 'Bonjour, mon quartier à Yaoundé n’apparaît pas dans les zones de livraison. Mon quartier est : ';
+        return __('Bonjour, mon quartier à Yaoundé n’apparaît pas dans les zones de livraison. Mon quartier est : ');
     }
 
     /** La réception en quelques mots, pour les listes et les récapitulatifs. */
     public static function reception(object $order): string
     {
         return match ($order->fulfillment_method) {
-            'delivery' => "Livraison ($order->neighborhood)",
-            'shipping' => "Expédition ($order->city, $order->neighborhood)",
-            default => "Retrait : $order->pickup_name",
+            'delivery' => __('Livraison (:lieu)', ['lieu' => $order->neighborhood]),
+            'shipping' => __('Expédition (:lieu)', ['lieu' => "$order->city, $order->neighborhood"]),
+            default => __('Retrait : :lieu', ['lieu' => $order->pickup_name]),
         };
     }
 
     public static function paymentChoice(object $order): string
     {
         return match (true) {
-            $order->payment_choice === 'advance' => 'd’avance, après confirmation',
-            $order->fulfillment_method === 'delivery' => 'à la livraison',
-            default => 'au retrait',
+            $order->payment_choice === 'advance' => __('d’avance, après confirmation'),
+            $order->fulfillment_method === 'delivery' => __('à la livraison'),
+            default => __('au retrait'),
         };
     }
 

@@ -12,7 +12,7 @@
     <div class="relative overflow-hidden rounded-xl">
         <x-visuel :tint="$produit['tint']" :image="$produit['images'][0]['thumb'] ?? null" :alt="$produit['name']" :decoratif="true" class="transition group-hover:scale-105 motion-reduce:transform-none"/>
         @if ($rupture)
-            <span class="absolute left-2 top-2 rounded-full bg-epice px-3 py-1 text-xs font-semibold text-white">Rupture de stock</span>
+            <span class="absolute left-2 top-2 rounded-full bg-epice px-3 py-1 text-xs font-semibold text-white">{{ __('Rupture de stock') }}</span>
         @endif
     </div>
     <p class="mt-2 line-clamp-2 text-sm leading-snug group-hover:underline">{{ $produit['name'] }}</p>
@@ -26,9 +26,9 @@
     @if ($gros->isNotEmpty())
         <p class="text-xs text-vert">
             @if ($gros->unique(fn ($v) => $v['wholesale'].'-'.$v['min'])->count() === 1)
-                Gros : dès {{ $gros->first()['min'] }} à {{ Money::fcfa($gros->first()['wholesale']) }}
+                {{ __('Gros : dès :n à :prix', ['n' => $gros->first()['min'], 'prix' => Money::fcfa($gros->first()['wholesale'])]) }}
             @else
-                Gros : à partir de {{ Money::fcfa($gros->min('wholesale')) }}
+                {{ __('Gros : à partir de :prix', ['prix' => Money::fcfa($gros->min('wholesale'))]) }}
             @endif
         </p>
     @endif
