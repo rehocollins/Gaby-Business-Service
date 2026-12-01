@@ -114,6 +114,13 @@
 
     <main id="contenu" tabindex="-1" class="outline-none">{{ $slot }}</main>
 
+    <div data-barre-comparaison hidden class="sticky bottom-0 z-20 border-t-2 border-or bg-white p-3 shadow-lg print:hidden">
+        <div class="conteneur flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span class="font-semibold">{{ __('Comparaison :') }} <span data-nombre-comparaison>0</span> / 4</span>
+            <span class="flex gap-3"><button type="button" data-vider-comparaison class="underline">{{ __('Vider') }}</button> <a data-lien-comparer href="{{ route('compare') }}" class="bouton-principal" hidden>{{ __('Comparer') }}</a></span>
+        </div>
+    </div>
+
     <footer class="mt-16 bg-vert-fonce pb-24 pt-10 text-sm text-white lg:pb-10 print:hidden">
         <div class="conteneur grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div>

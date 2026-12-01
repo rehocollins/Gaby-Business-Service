@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Catalog\CatalogReader;
+use App\Domain\Reviews\Reviews;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -49,12 +50,29 @@ class PreviewShopController extends Controller
 
         return view('shop.product', [
             'product' => $product,
+            'reviews' => app(Reviews::class)->published($product['id']),
             'selected' => $selected,
             'path' => $this->pathToId($product['primary_category_id'], $this->catalog->categoryTree()),
             'sameCategory' => $this->catalog->inCategory($product['primary_category_id'], $product['id']),
             // « Notre sélection » : pas de « populaires » tant qu'il n'y a pas de ventes.
             'selection' => $this->catalog->featured(5, $product['id']),
         ]);
+    }
+
+    /** Jusqu'à 4 produits publiés, côte à côte. Un produit retiré de la vente disparaît sans rien révéler. */
+    public function compare(Request $request): View
+    {
+        $slugs = array_slice(array_unique(array_filter(explode(',', $this->text($request, 'produits', 800)))), 0, 4);
+        $products = array_values(array_filter(array_map($this->catalog->find(...), $slugs)));
+        $notes = [];
+        foreach ($products as $product) {
+            $reviews = app(Reviews::class)->published($product['id']);
+            if ($reviews['count'] > 0) {
+                $notes[$product['id']] = __(':note sur 5 (:n avis)', ['note' => number_format($reviews['average'], 1, ',', ''), 'n' => $reviews['count']]);
+            }
+        }
+
+        return view('shop.comparer', ['produits' => $products, 'notes' => $notes]);
     }
 
     private function listing(Request $request, string $title, array $path, ?array $node, string $query = ''): View
@@ -70,11 +88,11 @@ class PreviewShopController extends Controller
     }
 
     /** Texte simple de l'adresse ; un tableau envoyé à la place est ignoré. */
-    private function text(Request $request, string $name): string
+    private function text(Request $request, string $name, int $max = 80): string
     {
         $value = $request->query($name);
 
-        return is_string($value) ? mb_substr(trim($value), 0, 80) : '';
+        return is_string($value) ? mb_substr(trim($value), 0, $max) : '';
     }
 
     private function pathToId(int $id, array $tree, array $trail = []): array

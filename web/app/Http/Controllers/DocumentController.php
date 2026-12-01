@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Auth\Identity;
 use App\Domain\Orders\CustomerOrders;
 use App\Domain\Orders\OrderMessage;
+use App\Domain\Reviews\Reviews;
 use App\Domain\Settings\ShopWhatsapp;
 use App\Http\AccountSession;
 use App\Http\OrderAccess;
@@ -21,7 +22,11 @@ class DocumentController extends Controller
         abort_unless($order !== null && OrderAccess::belongsToVisitor($request, $order), 404);
         $shop = ShopWhatsapp::current();
 
+        // Donner un avis : compte Google, commande livrée.
+        $reviewer = $order->status === 'delivered' && $order->user_id !== null;
+
         return $this->private('shop.commande-detail', $orders->detail($order) + [
+            'reviews' => $reviewer ? app(Reviews::class)->mine($order->user_id) : null,
             'order' => $order,
             'whatsapp' => $shop === null ? null : OrderMessage::whatsappLink($shop, __('Bonjour, j’ai une question sur ma commande n° :numero.', ['numero' => $order->number])),
         ]);

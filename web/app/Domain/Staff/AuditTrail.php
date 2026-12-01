@@ -14,6 +14,7 @@ final class AuditTrail
         'announcement_changed' => 'Annonce modifiée',
         'category_created' => 'Catégorie créée', 'category_updated' => 'Catégorie modifiée', 'category_deleted' => 'Catégorie supprimée',
         'category_image_set' => 'Image de catégorie changée', 'category_image_removed' => 'Image de catégorie retirée',
+        'review_moderated' => 'Avis modéré',
         'discount_created' => 'Code de réduction créé', 'discount_enabled' => 'Code réactivé', 'discount_disabled' => 'Code désactivé',
         'delivery_zone_saved' => 'Zone de livraison enregistrée', 'pickup_location_saved' => 'Point de retrait enregistré',
         'order_alert_email_changed' => 'E-mail des commandes changé', 'orders_exported' => 'Commandes téléchargées',

@@ -10,7 +10,7 @@ Commandes en ligne et suivi par l’équipe (en développement), paiements enreg
 | --- | --- |
 | Tables : comptes, catégories, produits, options, caractéristiques, variantes, zones, points de retrait, commandes, historique, paiements, mouvements de stock | Paniers enregistrés, codes de réduction, lots, retours, avis et autres tables |
 | Calcul du prix de détail, de gros et des frais de livraison | Connexion en production et chez l'hébergeur |
-| `CreateOrder` : validation, verrous, doublons, limite, stock | Codes de réduction à la commande |
+| `CreateOrder` : validation, verrous, doublons, limite, stock, codes de réduction | Lots et péremption |
 | `UpdateOrderStatus` et droits par rôle ; `AssignCourier` ; `UpdateOrder` : modification d’une commande en attente ou confirmée | Date prévue, tentatives de livraison, encaissements des livreurs |
 | `CancelOrder` : annulation et remise en stock une seule fois | Frais retenus à l'annulation (conditions de vente non publiées) |
 | `orders:expire` : expiration après 48 h, et `orders:remind` : rappel par e-mail à moins de 12 h, planifiés toutes les 15 minutes ; signal à l’écran d’une nouvelle commande ; « Marquer comme prévenu » | Notification sur le téléphone (écran fermé), modèles de messages modifiables |
@@ -135,6 +135,12 @@ Après la connexion de l'équipe, introuvable hors développement pour le moment
 
 **Pas encore possible :** ajouter ou retirer une valeur de choix (une taille, par exemple) après la création, et supprimer un produit. On peut désactiver une variante ou dépublier un produit.
 
+## Codes de réduction, avis et comparateur
+
+- **Codes** (`/equipe/codes`, propriétaire et gérant) : montant fixe ou pourcentage (90 % au plus), dates, minimum d'articles, nombre total et par client. Sur les articles seulement ; la livraison gratuite se calcule avant la réduction. Le serveur revérifie à la commande ; l'utilisation est libérée une fois si la commande est annulée ou expire. Une modification recalcule avec les conditions figées, et retire le code si son minimum n'est plus atteint. Sans compte, « par client » se compte par numéro WhatsApp, donc contournable avec un autre numéro.
+- **Avis** : un par client Google et par produit **reçu**, note de 1 à 5. Visible après modération (`/equipe/avis`), avec prénom et initiale et « Achat vérifié ». La boutique ne modifie jamais le texte.
+- **Comparateur** : jusqu'à 4 produits, gardés sur l'appareil ; le bouton « Comparer » est sur la fiche produit (pas sur les cartes des listes).
+
 ## Produits les plus demandés
 
 `/equipe/demande`, pour le propriétaire et le gérant : par produit, les **unités livrées**, les **unités commandées** (commandes non annulées) et les **favoris**, sur 30 jours, 90 jours ou depuis le début. Uniquement des totaux, sans nom de client.
@@ -172,7 +178,7 @@ Tant qu'aucune commande n'est enregistrée, seuls les favoris donnent un indice.
 
 **Équipe** (`/equipe/commandes`), selon les [rôles](../docs/administration.md#rôles-du-personnel) : les attentes en premier ; confirmation et étapes ; livreur ; encaissements et remboursements, et annulation avec motif (propriétaire et gérant) ; message WhatsApp préparé pour le client. Un livreur ne voit que ses livraisons à faire.
 
-**Avant d'ouvrir à de vrais clients :** remplacer les zones de livraison d'exemple ; compléter, relire et publier les pages (conditions de vente en premier) ; confirmer les moyens de paiement ; installer la tâche cron d'expiration. **Pas encore fait :** codes de réduction, notification sur le téléphone quand la page est fermée et échecs de livraison, retours, panier enregistré avec le compte.
+**Avant d'ouvrir à de vrais clients :** remplacer les zones de livraison d'exemple ; compléter, relire et publier les pages (conditions de vente en premier) ; confirmer les moyens de paiement ; installer la tâche cron d'expiration. **Pas encore fait :** notification sur le téléphone quand la page est fermée et échecs de livraison, retours, panier enregistré avec le compte.
 
 ## Annonce de la boutique
 

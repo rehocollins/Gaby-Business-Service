@@ -3,8 +3,11 @@
 
 import { t } from './traduction.js';
 import { ajouter, initialiser } from './panier';
+import { initialiserComparateur } from './comparateur';
 
 initialiser();
+// Défini plus bas : la déclaration de fonction est disponible dès ici.
+initialiserComparateur((texte) => annoncer(texte));
 
 // Reçus et détails de commande : le navigateur propose d'imprimer ou d'enregistrer en PDF.
 document.querySelectorAll('[data-imprimer]').forEach((bouton) => bouton.addEventListener('click', () => window.print()));

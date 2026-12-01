@@ -7,6 +7,7 @@ use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PreviewShopController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\Staff\AuditController;
 use App\Http\Controllers\Staff\CategoryController;
 use App\Http\Controllers\Staff\CourierCashController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Staff\PageController as StaffPageController;
 use App\Http\Controllers\Staff\ProductController;
 use App\Http\Controllers\Staff\ProductPhotoController;
 use App\Http\Controllers\Staff\ReturnController;
+use App\Http\Controllers\Staff\ReviewModerationController;
 use App\Http\Controllers\Staff\SettingsController;
 use App\Http\Controllers\Staff\ShareController;
 use App\Http\Controllers\Staff\StockController;
@@ -35,6 +37,7 @@ Route::middleware(PreviewOnly::class)->controller(PreviewShopController::class)-
     Route::get('/categorie/{slug}', 'category')->name('category');
     Route::get('/recherche', 'search')->name('search');
     Route::get('/produit/{slug}', 'product')->name('product');
+    Route::get('/comparer', 'compare')->name('compare');
 });
 
 // Choix de la langue : gardé dans un cookie, puis retour à la page d'où l'on vient (jamais vers un autre site).
@@ -63,6 +66,9 @@ Route::middleware(PreviewOnly::class)->controller(CheckoutController::class)->gr
     Route::post('/commande', 'store')->middleware('throttle:20,1,commande')->name('checkout.store');
     Route::get('/commande/{number}/confirmation', 'confirmation')->where('number', 'GBS-[0-9]{6,}')->name('order.confirmation');
 });
+
+// Avis : clients connectés avec Google, pour un produit reçu.
+Route::middleware([PreviewOnly::class, 'auth', RequireGoogle::class, 'throttle:20,1,avis'])->post('/avis/{product}', [ReviewController::class, 'store'])->whereNumber('product')->name('review.store');
 
 // Détail d'une commande et reçus : chaque page revérifie que la personne y a droit.
 Route::middleware(PreviewOnly::class)->controller(DocumentController::class)->group(function () {
@@ -94,7 +100,7 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
 });
 
 // Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
-Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection', 'return', 'import', 'discount'])->group(function () {
+Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection', 'return', 'import', 'discount', 'review'])->group(function () {
     // Commandes : tout le personnel y entre. Un livreur ne voit que les siennes ; chaque action revérifie le rôle.
     Route::controller(OrderController::class)->group(function () {
         Route::get('/commandes', 'index')->name('staff.orders');
@@ -122,6 +128,10 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
         Route::get('/codes', 'index')->name('staff.discounts');
         Route::post('/codes', 'store')->middleware('throttle:20,1,codes')->name('staff.discounts.store');
         Route::put('/codes/{discount}', 'toggle')->name('staff.discount.toggle');
+    });
+    Route::middleware(RequireAbility::class.':manage_catalog')->controller(ReviewModerationController::class)->group(function () {
+        Route::get('/avis', 'index')->name('staff.reviews');
+        Route::post('/avis/{review}', 'moderate')->name('staff.review.moderate');
     });
     Route::get('/journal', [AuditController::class, 'index'])->middleware(RequireAbility::class.':view_audit')->name('staff.audit');
     Route::middleware(RequireAbility::class.':manage_catalog')->controller(ImportController::class)->group(function () {

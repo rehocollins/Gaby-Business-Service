@@ -28,7 +28,7 @@ Le schéma est créé par les **migrations Laravel**, avec le moteur InnoDB et l
 | `settings` | `key` (unique), `value` : `whatsapp_number`, `order_alert_email`, `payment_methods_shown`, `announcement_fr`, `announcement_en` (créés) ; `currency` (prévu) |
 | `delivery_zones` | Zones de Yaoundé et destinations d’expédition : `kind` (`local` ou `shipping`), `any_city` (le client écrit sa ville), `name` (unique), `neighborhoods`, `fee`, `free_above` (facultatif), `delay_text`, `position`, `active` |
 | `pickup_locations` | Points de retrait à Yaoundé : `name`, `address`, `preparation_delay`, `position`, `active` |
-| `discount_codes` | `code` (unique), `type`, `value`, `min_subtotal`, `starts_at`, `ends_at`, `max_uses`, `max_uses_per_user`, `used_count` (**serveur**), `active` |
+| `discount_codes` | `code` (unique), `type`, `value`, `min_subtotal`, `starts_on`, `ends_on`, `max_uses`, `max_uses_per_customer`, `used_count` (**serveur**), `active` |
 | `device_tokens` | Jeton FCM (unique), navigateur, `user_id` éventuel |
 
 Aucun mot de passe n'est enregistré dans MySQL. Le premier propriétaire est désigné par une commande Artisan exécutée sur le serveur, jamais par un formulaire public.

@@ -145,6 +145,7 @@
                         <button type="button" data-ajouter data-produit="{{ $product['slug'] }}" data-variante="{{ $selected['id'] }}" data-stock="{{ $selected['stock'] }}" @disabled($selected['stock'] === 0) class="bouton-principal">{{ __('Ajouter au panier') }}</button>
                         @if ($question)<a href="{{ $question }}" target="_blank" rel="noopener noreferrer" class="bouton-secondaire">{{ __('Discuter sur WhatsApp') }}</a>@endif
                     </div>
+                    <button type="button" data-comparer="{{ $product['slug'] }}" aria-pressed="false" class="bouton-secondaire w-full">{{ __('Comparer') }}</button>
                 </div>
             </aside>
         </div>
@@ -187,7 +188,23 @@
                     </dl>
                 </div>
             @endif
-            <div data-panneau="avis" role="tabpanel" id="panneau-avis" aria-labelledby="onglet-avis" class="pt-4 text-sm"><p>{{ __('Aucun avis pour l’instant. Seuls les clients ayant reçu le produit pourront en donner, après modération.') }}</p></div>
+            <div data-panneau="avis" role="tabpanel" id="panneau-avis" aria-labelledby="onglet-avis" class="pt-4 text-sm">
+                @if ($reviews['count'] === 0)
+                    <p>{{ __('Aucun avis pour l’instant. Seuls les clients ayant reçu le produit pourront en donner, après modération.') }}</p>
+                @else
+                    <p class="font-bold">{{ __('Note moyenne : :note sur 5 (:n avis)', ['note' => number_format($reviews['average'], 1, ',', ''), 'n' => $reviews['count']]) }}</p>
+                    <ul class="mt-3 space-y-3">
+                        @foreach ($reviews['list'] as $avis)
+                            <li class="rounded-xl border border-neutral-200 p-3">
+                                <p><span aria-label="{{ __('Note :n sur 5', ['n' => $avis->rating]) }}" class="text-or">{{ str_repeat('★', $avis->rating).str_repeat('☆', 5 - $avis->rating) }}</span> <strong>{{ $avis->author }}</strong> · {{ \Illuminate\Support\Carbon::parse($avis->updated_at, 'UTC')->timezone('Africa/Douala')->format('d/m/Y') }}</p>
+                                <p class="text-xs font-semibold text-vert">{{ __('Achat vérifié') }}</p>
+                                @if ($avis->comment)<p class="mt-1 whitespace-pre-line break-words">{{ $avis->comment }}</p>@endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+                <p class="mt-3 text-xs text-neutral-600">{{ __('Vous avez reçu ce produit ? Donnez votre avis depuis le détail de votre commande, dans « Mon compte ».') }}</p>
+            </div>
             <div data-panneau="vendeur" role="tabpanel" id="panneau-vendeur" aria-labelledby="onglet-vendeur" class="pt-4 text-sm"><p>{{ __('Gaby Business & Services, à Yaoundé. Livraison dans la ville et retrait en boutique.') }}</p></div>
             @if (isset($onglets['description']))
                 <div data-panneau="description" role="tabpanel" id="panneau-description" aria-labelledby="onglet-description" class="pt-4 text-sm"><p>{{ $product['description'] }}</p></div>

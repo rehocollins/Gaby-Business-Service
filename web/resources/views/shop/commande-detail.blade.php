@@ -61,6 +61,30 @@
             </section>
         @endif
 
+        @if ($reviews !== null)
+            <section class="mt-6 text-sm print:hidden" aria-labelledby="titre-avis">
+                <h2 id="titre-avis" class="font-bold">{{ __('Mes avis') }}</h2>
+                @if (session('succes'))<p role="status" class="mt-1 font-semibold text-vert">{{ session('succes') }}</p>@endif
+                @error('review')<p role="alert" class="mt-1 font-semibold text-epice">{{ $message }}</p>@enderror
+                <p class="mt-1 text-xs text-neutral-600">{{ __('Votre avis montre votre prénom et l’initiale de votre nom. Il est relu par la boutique avant d’être visible.') }}</p>
+                @foreach ($items->unique('product_id') as $item)
+                    @php $avis = $reviews[$item->product_id] ?? null; @endphp
+                    <details class="mt-2 rounded-xl border border-neutral-200 p-3">
+                        <summary class="cursor-pointer font-semibold text-vert">{{ $item->product_name }}@if ($avis) · {{ __(\App\Domain\Reviews\Reviews::STATUSES[$avis->status]) }}@endif</summary>
+                        @if ($avis?->moderation_reason)<p class="mt-1 text-xs">{{ __('Motif :') }} {{ $avis->moderation_reason }}</p>@endif
+                        <form method="post" action="{{ route('review.store', $item->product_id) }}" class="mt-2 space-y-2">
+                            @csrf
+                            <label class="block">{{ __('Note') }}
+                                <select name="note" class="saisie">@for ($n = 5; $n >= 1; $n--)<option value="{{ $n }}" @selected($avis?->rating === $n)>{{ str_repeat('★', $n) }} ({{ $n }})</option>@endfor</select>
+                            </label>
+                            <label class="block">{{ __('Commentaire (facultatif)') }}<textarea name="commentaire" rows="3" maxlength="1000" class="saisie">{{ $avis?->comment }}</textarea></label>
+                            <button class="bouton-secondaire">{{ $avis ? __('Modifier mon avis') : __('Envoyer mon avis') }}</button>
+                        </form>
+                    </details>
+                @endforeach
+            </section>
+        @endif
+
         <p class="mt-4 text-xs text-neutral-600">{{ __('Ce document n’est pas une facture.') }}</p>
         <div class="mt-3 flex flex-wrap gap-2 print:hidden">
             @if ($whatsapp)<a href="{{ $whatsapp }}" target="_blank" rel="noopener noreferrer" class="bouton-principal">{{ __('Écrivez-nous sur WhatsApp') }}</a>@endif
