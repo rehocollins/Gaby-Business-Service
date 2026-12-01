@@ -18,6 +18,7 @@ use App\Domain\Payments\RecordPayment;
 use App\Domain\Returns\ProcessReturn;
 use App\Domain\Returns\TransferCredit;
 use App\Domain\Staff\Role;
+use App\Domain\Stock\Lots;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,7 @@ class OrderController extends StaffController
         OrderActionRefused::REFUND_EXCEEDS_PAID => 'Le remboursement dépasse la somme encaissée.',
         OrderActionRefused::REQUEST_CONFLICT => 'Cette saisie a déjà été enregistrée avec un autre contenu. Rechargez la page.',
         OrderActionRefused::CHANGED => 'La commande a changé entre-temps. Rechargez la page et vérifiez avant de recommencer.',
+        OrderActionRefused::LOT_HELD => 'Un article vient d’un lot bloqué ou périmé : modifiez ou annulez la commande.',
         OrderActionRefused::INVALID_DATE => 'Choisissez une date prévue valable, à partir d’aujourd’hui.',
         OrderActionRefused::ATTEMPT_REASON_REQUIRED => 'Choisissez le résultat, et écrivez le motif sauf pour une absence (500 caractères au plus).',
         OrderActionRefused::COLLECTION_REQUIRED => 'Indiquez la somme reçue (0 si rien) et, au-dessus de 0, le moyen de paiement.',
@@ -117,6 +119,8 @@ class OrderController extends StaffController
             'manager' => $manager,
             'items' => $this->orders->items($order),
             'attempts' => $this->orders->attempts($order),
+            'itemLots' => Lots::ofOrder($order),
+            'held' => in_array($found->status, ['pending', 'confirmed', 'delivering', 'ready'], true) && Lots::orderIsHeld($order),
             'returns' => $courier ? collect() : $this->orders->returns($order),
             'taken' => $courier ? collect() : app(ProcessReturn::class)->taken($order),
             'targets' => $manager && Balance::of($found) < 0 ? app(TransferCredit::class)->targets($found) : collect(),

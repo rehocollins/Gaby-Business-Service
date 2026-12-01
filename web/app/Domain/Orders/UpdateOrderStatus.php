@@ -4,6 +4,7 @@ namespace App\Domain\Orders;
 
 use App\Domain\Payments\Balance;
 use App\Domain\Staff\Role;
+use App\Domain\Stock\Lots;
 use Illuminate\Support\Facades\DB;
 
 /** Passages de statut, hors annulation (voir CancelOrder). */
@@ -34,6 +35,10 @@ final class UpdateOrderStatus
             }
             if (! $from->canBecome($to, $order->fulfillment_method)) {
                 throw new OrderActionRefused(OrderActionRefused::TRANSITION_NOT_ALLOWED);
+            }
+            // Un lot bloqué ou périmé ne part pas : la commande est d'abord modifiée ou annulée.
+            if (in_array($to, [OrderStatus::Delivering, OrderStatus::Ready, OrderStatus::Delivered], true) && Lots::orderIsHeld($orderId)) {
+                throw new OrderActionRefused(OrderActionRefused::LOT_HELD);
             }
             // Une expédition part par un transporteur, sans livreur, mais seulement une fois entièrement payée.
             // La commande est verrouillée : un remboursement simultané ne peut pas se glisser entre les deux.

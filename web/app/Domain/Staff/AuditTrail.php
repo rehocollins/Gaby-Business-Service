@@ -16,6 +16,8 @@ final class AuditTrail
         'category_image_set' => 'Image de catégorie changée', 'category_image_removed' => 'Image de catégorie retirée',
         'banner_created' => 'Bannière ajoutée', 'banner_shown' => 'Bannière affichée', 'banner_hidden' => 'Bannière masquée', 'banner_deleted' => 'Bannière supprimée',
         'product_video_set' => 'Vidéo ajoutée', 'product_video_removed' => 'Vidéo retirée',
+        'lots_enabled' => 'Suivi par lot activé', 'lots_disabled' => 'Suivi par lot arrêté', 'lots_settings' => 'Durée minimale des lots changée',
+        'lot_received' => 'Entrée dans un lot', 'lot_counted' => 'Lot corrigé', 'lot_blocked' => 'Lot bloqué', 'lot_released' => 'Lot débloqué',
         'review_moderated' => 'Avis modéré',
         'discount_created' => 'Code de réduction créé', 'discount_enabled' => 'Code réactivé', 'discount_disabled' => 'Code désactivé',
         'delivery_zone_saved' => 'Zone de livraison enregistrée', 'pickup_location_saved' => 'Point de retrait enregistré',

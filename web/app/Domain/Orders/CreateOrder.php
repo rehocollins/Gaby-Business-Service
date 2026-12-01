@@ -5,6 +5,7 @@ namespace App\Domain\Orders;
 use App\Domain\Discounts\Discounts;
 use App\Domain\Pages\Pages;
 use App\Domain\Pricing\PriceCalculator;
+use App\Domain\Stock\Lots;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -18,7 +19,7 @@ use InvalidArgumentException;
  * L'appelant doit déjà avoir vérifié la session : $userId (client connecté avec
  * Google) et $guestToken (visiteur) ne viennent jamais des données envoyées par le navigateur.
  *
- * Pas encore pris en charge : lots et péremption.
+ * Les produits suivis par lot prennent d'abord le lot qui périme le plus tôt (Lots).
  */
 final class CreateOrder
 {
@@ -156,7 +157,10 @@ final class CreateOrder
             }
 
             foreach ($lines as $line) {
-                DB::table('order_items')->insert($line + ['order_id' => $orderId, 'created_at' => $now, 'updated_at' => $now]);
+                $itemId = DB::table('order_items')->insertGetId($line + ['order_id' => $orderId, 'created_at' => $now, 'updated_at' => $now]);
+                if (Lots::tracked((int) $line['variant_id'])) {
+                    Lots::take($itemId, (int) $line['variant_id'], (int) $line['quantity']);
+                }
                 DB::table('product_variants')->where('id', $line['variant_id'])->decrement('stock', $line['quantity']);
                 DB::table('stock_movements')->insert([
                     'variant_id' => $line['variant_id'], 'delta' => -$line['quantity'], 'reason' => 'order',
@@ -199,8 +203,10 @@ final class CreateOrder
 
                 continue;
             }
-            if ($variant->stock < $quantity) {
-                $problems[] = ['variant_id' => $variantId, 'problem' => 'insufficient_stock', 'available' => (int) $variant->stock];
+            // La date des lots est vérifiée ici, même si la tâche quotidienne a du retard.
+            $stock = (int) $variant->stock - Lots::retireDue((int) $variantId);
+            if ($stock < $quantity) {
+                $problems[] = ['variant_id' => $variantId, 'problem' => 'insufficient_stock', 'available' => $stock];
 
                 continue;
             }

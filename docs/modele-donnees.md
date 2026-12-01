@@ -115,8 +115,8 @@ Les noms, prix et conditions de livraison sont **figés dans la commande** : un 
 | `courier_collections` | `order_id` (une déclaration par commande), livreur, reste à encaisser à la livraison, montant et moyen déclarés, validation, montant reçu, explication d'un écart, `payment_id` (un seul) |
 | `customer_notices` | `order_id`, événement, auteur et date du marquage « prévenu » |
 | `message_templates` | Textes des messages WhatsApp |
-| `stock_lots` | `variant_id`, `lot_number` (unique par variante), `expires_on`, `quantity_available` (non signée), `blocked_at` |
-| `order_item_lots` | `order_item_id`, `lot_id`, `quantity` |
+| `stock_lots` | `variant_id`, `lot_number` (unique par variante), `expires_on`, `quantity` (non signée), `blocked_at` et motif, `expired_at` (créée) |
+| `order_item_lots` | `order_item_id`, `lot_id`, `quantity`, `returned_quantity` (créée) |
 | `products` (ajouts) | `tracks_lots`, `min_days_before_expiry` |
 | `product_variants` (ajout) | `sku` (unique, facultatif hors import) |
 | `products` (import) | `reference` (unique, facultative hors import), pour regrouper les variantes |

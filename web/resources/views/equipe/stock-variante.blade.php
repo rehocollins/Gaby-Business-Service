@@ -3,7 +3,7 @@
 
     $motifs = [
         'restock' => __('Entrée de stock'), 'removal' => __('Retrait'), 'correction' => __('Correction après comptage'),
-        'order' => __('Commande'), 'cancellation' => __('Annulation de commande'), 'order_update' => __('Modification de commande'), 'return' => __('Retour'), 'demo_initial' => __('Stock d’essai'),
+        'order' => __('Commande'), 'cancellation' => __('Annulation de commande'), 'order_update' => __('Modification de commande'), 'return' => __('Retour'), 'expiry' => __('Péremption'), 'lot_blocked' => __('Lot bloqué'), 'lot_released' => __('Lot débloqué'), 'demo_initial' => __('Stock d’essai'),
     ];
 @endphp
 
@@ -11,7 +11,8 @@
     <p class="mt-1 text-sm text-neutral-600">{{ $variant->label }}{{ $variant->sku ? ' · '.$variant->sku : '' }}</p>
     <p class="bloc mt-4 max-w-xl bg-white text-sm">{{ __('Quantité disponible en ligne :') }} <strong class="text-2xl text-vert">{{ $variant->stock }}</strong></p>
 
-    @if ($canAdjust)
+    <p class="mt-3"><a href="{{ route('staff.lots', $variant->product_id) }}" class="text-sm font-semibold text-vert underline">{{ __('Lots et dates de péremption') }}</a></p>
+    @if ($canAdjust && ! \App\Domain\Stock\Lots::tracked($variant->id))
         <form method="post" action="{{ route('staff.stock.adjust', $variant->id) }}" class="bloc mt-4 max-w-xl space-y-3 bg-white">
             @csrf
             <input type="hidden" name="request_id" value="{{ $requestId }}">

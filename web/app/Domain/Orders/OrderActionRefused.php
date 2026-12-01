@@ -44,6 +44,8 @@ final class OrderActionRefused extends RuntimeException
 
     public const DIFFERENCE_NOTE_REQUIRED = 'difference_note_required';
 
+    public const LOT_HELD = 'lot_held';
+
     public function __construct(public readonly string $reason)
     {
         parent::__construct("Action refusée : $reason");

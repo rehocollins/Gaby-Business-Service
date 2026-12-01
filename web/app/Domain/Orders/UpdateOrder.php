@@ -5,6 +5,7 @@ namespace App\Domain\Orders;
 use App\Domain\Discounts\Discounts;
 use App\Domain\Pricing\PriceCalculator;
 use App\Domain\Staff\Role;
+use App\Domain\Stock\Lots;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -109,6 +110,15 @@ final class UpdateOrder
             'updated_at' => $now,
         ]);
 
+        // Suivi par lot : les lignes qui changent rendent leurs unités, puis reprennent les lots les plus proches de leur date.
+        $relot = [];
+        foreach ($wanted + $old->map(fn () => 0)->all() as $variantId => $quantity) {
+            if ((int) ($old[$variantId]->quantity ?? 0) !== $quantity && Lots::tracked((int) $variantId)) {
+                $back = isset($old[$variantId]) ? Lots::putBack((int) $old[$variantId]->id) : null;
+                $relot[$variantId] = $back ?? (int) ($old[$variantId]->quantity ?? 0);
+            }
+        }
+
         foreach ($old as $variantId => $item) {
             if (! isset($lines[$variantId])) {
                 DB::table('order_items')->where('id', $item->id)->delete();
@@ -123,6 +133,16 @@ final class UpdateOrder
         }
         foreach ($wanted + $old->map(fn () => 0)->all() as $variantId => $quantity) {
             $delta = ($old[$variantId]->quantity ?? 0) - $quantity; // positif : retour en réserve
+            if (isset($relot[$variantId])) {
+                // Seul ce qui revient d'un lot encore en vente rentre dans le stock avant d'être repris.
+                $delta = $relot[$variantId] - $quantity;
+                if ((int) DB::table('product_variants')->where('id', $variantId)->value('stock') + $delta < 0) {
+                    throw ValidationException::withMessages(['lines' => __('Les lots en vente ne couvrent pas cette quantité.')]);
+                }
+                if ($quantity > 0) {
+                    Lots::take((int) DB::table('order_items')->where('order_id', $orderId)->where('variant_id', $variantId)->value('id'), (int) $variantId, $quantity);
+                }
+            }
             if ($delta !== 0) {
                 DB::table('product_variants')->where('id', $variantId)->increment('stock', $delta);
                 DB::table('stock_movements')->insert([
@@ -196,6 +216,8 @@ final class UpdateOrder
         $productIds = DB::table('product_variants')->whereIn('id', $ids)->pluck('product_id')->unique()->sort()->values();
         $products = DB::table('products')->whereIn('id', $productIds)->orderBy('id')->sharedLock()->get()->keyBy('id');
         $variants = DB::table('product_variants')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        // Les lots arrivés à leur date sortent de la vente avant de compter ce qui reste.
+        $variants->each(fn (object $v) => $v->stock -= Lots::retireDue((int) $v->id));
 
         $lines = [];
         $subtotal = 0;

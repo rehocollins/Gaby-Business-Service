@@ -10,7 +10,7 @@ Commandes en ligne et suivi par l’équipe (en développement), paiements enreg
 | --- | --- |
 | Tables : comptes, catégories, produits, options, caractéristiques, variantes, zones, points de retrait, commandes, historique, paiements, mouvements de stock | Paniers enregistrés, codes de réduction, lots, retours, avis et autres tables |
 | Calcul du prix de détail, de gros et des frais de livraison | Connexion en production et chez l'hébergeur |
-| `CreateOrder` : validation, verrous, doublons, limite, stock, codes de réduction | Lots et péremption |
+| `CreateOrder` : validation, verrous, doublons, limite, stock, codes de réduction, lots ; `Lots` : péremption et rappel | Suivi de qui a été joint lors d'un rappel |
 | `UpdateOrderStatus` et droits par rôle ; `AssignCourier` ; `UpdateOrder` : modification d’une commande en attente ou confirmée | Date prévue, tentatives de livraison, encaissements des livreurs |
 | `CancelOrder` : annulation et remise en stock une seule fois | Frais retenus à l'annulation (conditions de vente non publiées) |
 | `orders:expire` : expiration après 48 h, et `orders:remind` : rappel par e-mail à moins de 12 h, planifiés toutes les 15 minutes ; signal à l’écran d’une nouvelle commande ; « Marquer comme prévenu » | Notification sur le téléphone (écran fermé), modèles de messages modifiables |
@@ -20,7 +20,7 @@ Commandes en ligne et suivi par l’équipe (en développement), paiements enreg
 | Connexion Google et équipe, sessions ; premier propriétaire par `staff:role`, autres personnes invitées par e-mail depuis les Réglages ; relevé des commandes en PDF | Modification du mot de passe de l'équipe à l'écran |
 | Favoris ; sur « Mon compte » : commandes, détail avec suivi, reçus, retours, suggestions, panier retrouvé, coordonnées, accords, suppression | Envoi d'offres (non prévu en V1) |
 | Commande du client depuis la boutique ; écran des commandes de l'équipe ; date de livraison prévue, échecs de livraison, argent déclaré puis vérifié | Récapitulatif exportable de l'argent des livreurs |
-| Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, lots ; changer les choix d'un produit existant ; le supprimer |
+| Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur ; changer les choix d'un produit existant ; le supprimer ; alerte de lots sur l'accueil de l'équipe |
 
 - `CreateOrder` suppose que l'appelant a **déjà vérifié la session** : compte Google, ou repère d'un visiteur sans compte.
 - Les autres services reçoivent l'identifiant de l'auteur **depuis la session**, et relisent eux-mêmes son rôle.
@@ -152,6 +152,16 @@ Après la connexion de l'équipe, introuvable hors développement pour le moment
 - **Panier** : gardé par la boutique pour un client connecté, fusionné à la connexion (la plus grande quantité, dans la limite du stock), et effacé de l'appareil à la déconnexion.
 - **Coordonnées** et **accords** pour les offres : seulement si le client coche la case (toujours décochée) ; modifiables et effaçables dans « Mon compte ». Aucune offre n'est envoyée.
 - **Suppression** : refusée tant qu'une commande ou un retour est en cours, ou qu'une somme reste due ; demande une connexion de moins de 15 minutes et le mot « SUPPRIMER ». Les commandes et paiements restent, sans données personnelles. Le compte Firebase est ensuite supprimé ; en cas de panne, `accounts:purge` (toutes les heures) reprend. Sur le vrai service, il faut des identifiants serveur qui en ont le droit : **pas encore essayé**.
+
+## Lots et péremption
+
+**Stock > une variante > Lots et dates de péremption.** Suivi activé produit par produit, en répartissant tout le stock, sans commande en cours. Règle tenue par le code : **stock en vente = somme des lots en vente**.
+
+- Le lot qui périme le plus tôt part d'abord ; la fiche de commande indique les lots à prendre.
+- Un lot qui n'a plus la durée minimale réglée sort de la vente : tâche `lots:expire` chaque jour (cron requis), et vérification au moment de commander.
+- **Bloquer** un lot le retire tout de suite ; les commandes en cours qui en contiennent ne partent pas. La page du lot liste les commandes concernées, avec un message de rappel préparé.
+- **Retour revendable :** la boutique ne sait pas de quel lot vient l'article ; par prudence il est attribué d'abord à un lot bloqué ou périmé, et ne revient alors pas en vente.
+- Le stock d'un produit suivi ne se change que par ses lots. L'import ne crée pas de lots.
 
 ## Produits les plus demandés
 

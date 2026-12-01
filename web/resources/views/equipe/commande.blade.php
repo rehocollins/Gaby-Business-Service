@@ -50,6 +50,10 @@
         </section>
     @endif
 
+    @if ($held)
+        <p role="alert" class="mt-3 max-w-3xl rounded-xl border-2 border-epice bg-white p-3 text-sm font-semibold text-epice">{{ __('Un article vient d’un lot bloqué ou périmé : modifiez ou annulez la commande.') }}</p>
+    @endif
+
     @if ($manager && in_array($statut, [OrderStatus::Pending, OrderStatus::Confirmed], true))
         <p class="mt-3 max-w-3xl"><a href="{{ route('staff.order.edit', $order->id) }}" class="bouton-secondaire">{{ __('Modifier la commande') }}</a></p>
     @endif
@@ -97,7 +101,10 @@
             @foreach ($items as $item)
                 <li class="flex justify-between gap-3 py-2">
                     <span>{{ $item->quantity }} × {{ $item->product_name }}@if ($item->variant_label !== 'Standard') ({{ $item->variant_label }})@endif
-                        <span class="block text-xs text-neutral-600">{{ __(':prix l’unité', ['prix' => Money::fcfa((int) $item->unit_price)]) }}</span></span>
+                        <span class="block text-xs text-neutral-600">{{ __(':prix l’unité', ['prix' => Money::fcfa((int) $item->unit_price)]) }}</span>
+                        @foreach ($itemLots->get($item->id, collect()) as $lot)
+                            <span class="block text-xs font-semibold">{{ __('Lot :n', ['n' => $lot->lot_number]) }} × {{ $lot->quantity }} · {{ __('Péremption :') }} {{ date('d/m/Y', strtotime($lot->expires_on)) }}@if ($lot->blocked_at) · <span class="text-epice">{{ __('Bloqué') }}</span>@endif</span>
+                        @endforeach</span>
                     <span class="shrink-0">{{ Money::fcfa((int) $item->total) }}</span>
                 </li>
             @endforeach

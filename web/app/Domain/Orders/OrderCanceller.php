@@ -3,6 +3,7 @@
 namespace App\Domain\Orders;
 
 use App\Domain\Discounts\Discounts;
+use App\Domain\Stock\Lots;
 use Illuminate\Support\Facades\DB;
 
 /** Logique d'annulation partagée par CancelOrder et l'expiration. */
@@ -35,9 +36,11 @@ final class OrderCanceller
         // Variantes verrouillées par identifiant croissant, comme à la création.
         $items = DB::table('order_items')->where('order_id', $order->id)->orderBy('variant_id')->get();
         foreach ($items as $item) {
-            DB::table('product_variants')->where('id', $item->variant_id)->increment('stock', $item->quantity);
+            // Les unités d'un lot bloqué ou périmé retournent dans leur lot, pas dans la vente.
+            $back = Lots::putBack((int) $item->id) ?? (int) $item->quantity;
+            DB::table('product_variants')->where('id', $item->variant_id)->increment('stock', $back);
             DB::table('stock_movements')->insert([
-                'variant_id' => $item->variant_id, 'delta' => $item->quantity, 'reason' => 'cancellation',
+                'variant_id' => $item->variant_id, 'delta' => $back, 'reason' => 'cancellation',
                 'order_id' => $order->id, 'user_id' => $actorId,
                 // Clé unique : la base elle-même refuse une seconde remise en stock.
                 'request_id' => "cancel-{$order->id}-{$item->variant_id}",

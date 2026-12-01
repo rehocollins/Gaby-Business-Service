@@ -6,6 +6,7 @@ use App\Domain\Catalog\CatalogRefused;
 use App\Domain\Orders\OrderGuard;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Staff\Role;
+use App\Domain\Stock\Lots;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -132,10 +133,12 @@ final class ProcessReturn
             foreach ($lines as $line) {
                 $condition = ($conditions[$line->id] ?? '') === 'resellable' ? 'resellable' : 'damaged';
                 DB::table('return_items')->where('id', $line->id)->update(['condition' => $condition, 'amount' => $amounts[$line->id]]);
-                if ($condition === 'resellable') {
-                    DB::table('product_variants')->where('id', $line->variant_id)->increment('stock', $line->quantity);
+                // Suivi par lot : retour dans le lot d'origine, seulement s'il est encore en vente.
+                $back = $condition !== 'resellable' ? 0 : (Lots::restore((int) $line->order_item_id, (int) $line->quantity) ?? (int) $line->quantity);
+                if ($back > 0) {
+                    DB::table('product_variants')->where('id', $line->variant_id)->increment('stock', $back);
                     DB::table('stock_movements')->insert([
-                        'variant_id' => $line->variant_id, 'delta' => $line->quantity, 'reason' => 'return', 'order_id' => $order->id,
+                        'variant_id' => $line->variant_id, 'delta' => $back, 'reason' => 'return', 'order_id' => $order->id,
                         'user_id' => $actorId, 'request_id' => "return-$returnId-{$line->id}", 'created_at' => $now, 'updated_at' => $now,
                     ]);
                 }

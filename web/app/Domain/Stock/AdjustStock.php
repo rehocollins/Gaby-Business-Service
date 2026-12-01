@@ -60,6 +60,10 @@ final class AdjustStock
                     return $same ? false : throw new CatalogRefused(self::REUSED, 'quantity');
                 }
 
+                if (Lots::tracked($variantId)) {
+                    throw new CatalogRefused('Ce produit est suivi par lot : changez le stock depuis ses lots.', 'quantity');
+                }
+
                 $stock = (int) $variant->stock;
                 if ($type === self::SET && $expected !== $stock) {
                     throw new CatalogRefused(__('Le stock a changé pendant votre comptage : il est maintenant de :n. Vérifiez, puis recommencez.', ['n' => $stock]), 'quantity');

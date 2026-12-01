@@ -17,6 +17,7 @@ use App\Http\Controllers\Staff\DeliveryController;
 use App\Http\Controllers\Staff\DemandController;
 use App\Http\Controllers\Staff\DiscountController;
 use App\Http\Controllers\Staff\ImportController;
+use App\Http\Controllers\Staff\LotController;
 use App\Http\Controllers\Staff\OrderController;
 use App\Http\Controllers\Staff\PageController as StaffPageController;
 use App\Http\Controllers\Staff\ProductController;
@@ -113,7 +114,7 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
 });
 
 // Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
-Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection', 'return', 'import', 'discount', 'review', 'banner'])->group(function () {
+Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection', 'return', 'import', 'discount', 'review', 'banner', 'lot'])->group(function () {
     // Commandes : tout le personnel y entre. Un livreur ne voit que les siennes ; chaque action revérifie le rôle.
     Route::controller(OrderController::class)->group(function () {
         Route::get('/commandes', 'index')->name('staff.orders');
@@ -151,6 +152,16 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
         Route::post('/bannieres', 'store')->middleware('throttle:20,1,bannieres')->name('staff.banners.store');
         Route::put('/bannieres/{banner}', 'update')->name('staff.banner.update');
         Route::delete('/bannieres/{banner}', 'destroy')->name('staff.banner.destroy');
+    });
+    Route::controller(LotController::class)->group(function () {
+        Route::get('/produits/{product}/lots', 'show')->middleware(RequireAbility::class.':view_stock')->name('staff.lots');
+        Route::middleware(RequireAbility::class.':adjust_stock')->group(function () {
+            Route::get('/lots/{lot}', 'recall')->name('staff.lot.recall');
+            Route::post('/produits/{product}/lots', 'enable')->name('staff.lots.enable');
+            Route::put('/produits/{product}/lots', 'settings')->name('staff.lots.settings');
+            Route::post('/variantes/{variant}/lots', 'receive')->name('staff.lots.receive');
+            Route::put('/lots/{lot}', 'update')->name('staff.lot.update');
+        });
     });
     Route::get('/journal', [AuditController::class, 'index'])->middleware(RequireAbility::class.':view_audit')->name('staff.audit');
     Route::middleware(RequireAbility::class.':manage_catalog')->controller(ImportController::class)->group(function () {
