@@ -5,6 +5,7 @@ namespace App\Domain\Catalog;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Lecture du catalogue pour la boutique. Ne renvoie que ce qu'un client a le
@@ -244,6 +245,7 @@ final class CatalogReader
                 'name' => $p->name,
                 'description' => (string) $p->description,
                 'primary_category_id' => (int) $p->primary_category_id,
+                'video' => ($p->video_path ?? null) === null ? null : ['path' => $p->video_path, 'size' => (int) $p->video_size, 'poster' => Storage::disk((string) config('shop.photos.disk'))->url($p->video_poster_path)],
                 'tint' => self::TINTS[$p->id % count(self::TINTS)],
                 // La première est la photo principale ; sans photo, une image neutre est dessinée.
                 'images' => $images->get($p->id, collect())->map(fn ($i) => ProductPhotos::urls($i->path))->values()->all(),

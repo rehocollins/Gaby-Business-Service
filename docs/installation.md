@@ -187,7 +187,7 @@ Le serveur relit chaque image et la réécrit en WebP, en deux tailles : le fich
 
 Le rangement des vidéos reste à décider.
 
-Pour accepter les vidéos produit (jusqu’à 30 Mo), réglez les limites d'envoi de PHP (`upload_max_filesize`, `post_max_size`), celles du serveur web et, le cas échéant, de Livewire. Vérifiez que l'hébergeur les autorise. La lecture des vidéos consomme du trafic : suivez ce coût là où elles seront rangées.
+Pour accepter les vidéos produit (jusqu’à 30 Mo), réglez les limites d'envoi de PHP (`upload_max_filesize = 32M`, `post_max_size = 90M`) et celles du serveur web. Vérifiez que l'hébergeur les autorise. La lecture des vidéos consomme du trafic : suivez ce coût là où elles seront rangées.
 
 ## PWA
 

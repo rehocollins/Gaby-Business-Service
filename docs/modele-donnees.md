@@ -120,7 +120,7 @@ Les noms, prix et conditions de livraison sont **figés dans la commande** : un 
 | `products` (ajouts) | `tracks_lots`, `min_days_before_expiry` |
 | `product_variants` (ajout) | `sku` (unique, facultatif hors import) |
 | `products` (import) | `reference` (unique, facultative hors import), pour regrouper les variantes |
-| `banners` | Image, texte alternatif, titre, lien, position, dates, active |
+| `banners` | Image, texte alternatif, titre, lien interne, position, jours de début et de fin, active (créée) |
 | `pages` et `page_versions` | Identifiant de page, brouillon, versions publiées |
 | `home_features` | Catégories et produits mis en avant, avec leur ordre |
 | `imports` | Nom et contenu du fichier, auteur, résultat et date d'application (un import ne s'applique qu'une fois) |

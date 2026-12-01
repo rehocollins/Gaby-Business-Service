@@ -9,6 +9,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PreviewShopController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\Staff\AuditController;
+use App\Http\Controllers\Staff\BannerController;
 use App\Http\Controllers\Staff\CategoryController;
 use App\Http\Controllers\Staff\CourierCashController;
 use App\Http\Controllers\Staff\DeliveryController;
@@ -38,6 +39,7 @@ Route::middleware(PreviewOnly::class)->controller(PreviewShopController::class)-
     Route::get('/recherche', 'search')->name('search');
     Route::get('/produit/{slug}', 'product')->name('product');
     Route::get('/comparer', 'compare')->name('compare');
+    Route::get('/produit/{slug}/video', 'video')->name('product.video');
 });
 
 // Choix de la langue : gardé dans un cookie, puis retour à la page d'où l'on vient (jamais vers un autre site).
@@ -100,7 +102,7 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
 });
 
 // Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
-Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection', 'return', 'import', 'discount', 'review'])->group(function () {
+Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection', 'return', 'import', 'discount', 'review', 'banner'])->group(function () {
     // Commandes : tout le personnel y entre. Un livreur ne voit que les siennes ; chaque action revérifie le rôle.
     Route::controller(OrderController::class)->group(function () {
         Route::get('/commandes', 'index')->name('staff.orders');
@@ -132,6 +134,12 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
     Route::middleware(RequireAbility::class.':manage_catalog')->controller(ReviewModerationController::class)->group(function () {
         Route::get('/avis', 'index')->name('staff.reviews');
         Route::post('/avis/{review}', 'moderate')->name('staff.review.moderate');
+    });
+    Route::middleware(RequireAbility::class.':manage_pages')->controller(BannerController::class)->group(function () {
+        Route::get('/bannieres', 'index')->name('staff.banners');
+        Route::post('/bannieres', 'store')->middleware('throttle:20,1,bannieres')->name('staff.banners.store');
+        Route::put('/bannieres/{banner}', 'update')->name('staff.banner.update');
+        Route::delete('/bannieres/{banner}', 'destroy')->name('staff.banner.destroy');
     });
     Route::get('/journal', [AuditController::class, 'index'])->middleware(RequireAbility::class.':view_audit')->name('staff.audit');
     Route::middleware(RequireAbility::class.':manage_catalog')->controller(ImportController::class)->group(function () {
@@ -200,6 +208,8 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
         });
         Route::controller(ProductPhotoController::class)->group(function () {
             Route::post('/produits/{product}/photos', 'store')->name('staff.product.photos');
+            Route::post('/produits/{product}/video', 'video')->middleware('throttle:10,1,video')->name('staff.product.video');
+            Route::delete('/produits/{product}/video', 'destroyVideo')->name('staff.product.video.destroy');
             Route::put('/produits/{product}/photos/{photo}/principale', 'main')->name('staff.product.photo.main');
             Route::delete('/produits/{product}/photos/{photo}', 'destroy')->name('staff.product.photo.destroy');
         });

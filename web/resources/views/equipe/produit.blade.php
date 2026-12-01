@@ -28,6 +28,7 @@
     </section>
 
     @include('equipe._photos')
+    <x-equipe-video :product="$product"/>
 
     <form method="post" action="{{ route('staff.product.variants', $product->id) }}" class="bloc mt-5 bg-white">
         @csrf

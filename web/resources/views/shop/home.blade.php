@@ -7,6 +7,23 @@
             <a href="{{ route('search') }}" class="bouton-principal mt-6">{{ __('Voir les produits') }}</a>
         </section>
 
+        @if ($banners->isNotEmpty())
+            <section class="mt-4" aria-label="{{ __('À la une') }}">
+                <ul class="defile">
+                    @foreach ($banners as $b)
+                        <li class="w-full shrink-0 snap-start {{ $banners->count() > 1 ? 'md:w-2/3' : '' }}">
+                            @if ($b->link)<a href="{{ $b->link }}" class="block">@endif
+                                <figure class="relative overflow-hidden rounded-2xl">
+                                    <img src="{{ $b->url }}" alt="{{ $b->alt }}" class="aspect-[2/1] w-full object-cover md:aspect-[5/2]" @unless ($loop->first) loading="lazy" @endunless>
+                                    @if ($b->title)<figcaption class="absolute inset-x-0 bottom-0 bg-black/55 px-4 py-2 font-bold text-white">{{ $b->title }}</figcaption>@endif
+                                </figure>
+                            @if ($b->link)</a>@endif
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
         <section class="mt-10" aria-labelledby="rayons">
             <h2 id="rayons" class="text-xl font-bold">{{ __('Nos catégories') }}</h2>
             @php

@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Catalog\CatalogReader;
+use App\Domain\Content\Banners;
 use App\Domain\Reviews\Reviews;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** Boutique en APERÇU : le catalogue vient de la base, aucune commande n'est possible. */
 class PreviewShopController extends Controller
@@ -15,6 +18,7 @@ class PreviewShopController extends Controller
     public function home(): View
     {
         return view('shop.home', [
+            'banners' => app(Banners::class)->visible(),
             'categories' => $this->catalog->categoryTree(),
             'selection' => $this->catalog->featured(8),
             'products' => $this->catalog->latest(20),
@@ -57,6 +61,16 @@ class PreviewShopController extends Controller
             // « Notre sélection » : pas de « populaires » tant qu'il n'y a pas de ventes.
             'selection' => $this->catalog->featured(5, $product['id']),
         ]);
+    }
+
+    /** La vidéo d'un produit en vente. Servie par la boutique : le lecteur peut ainsi avancer et reculer. */
+    public function video(string $slug): BinaryFileResponse
+    {
+        $product = $this->catalog->find($slug);
+        $disk = Storage::disk((string) config('shop.photos.disk'));
+        abort_if($product === null || $product['video'] === null || ! $disk->exists($product['video']['path']), 404);
+
+        return response()->file($disk->path($product['video']['path']), ['Content-Type' => 'video/mp4', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     /** Jusqu'à 4 produits publiés, côte à côte. Un produit retiré de la vente disparaît sans rien révéler. */

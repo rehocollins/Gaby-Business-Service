@@ -20,7 +20,7 @@ Commandes en ligne et suivi par l’équipe (en développement), paiements enreg
 | Connexion Google et équipe, sessions ; premier propriétaire par `staff:role`, autres personnes invitées par e-mail depuis les Réglages ; relevé des commandes en PDF | Suppression de compte |
 | Favoris ; sur « Mon compte » : commandes, détail avec suivi, reçus, retours, suggestions | Coordonnées enregistrées, accords |
 | Commande du client depuis la boutique ; écran des commandes de l'équipe ; date de livraison prévue, échecs de livraison, argent déclaré puis vérifié | Récapitulatif exportable de l'argent des livreurs |
-| Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, vidéo, lots ; changer les choix d'un produit existant ; le supprimer |
+| Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, lots ; changer les choix d'un produit existant ; le supprimer |
 
 - `CreateOrder` suppose que l'appelant a **déjà vérifié la session** : compte Google, ou repère d'un visiteur sans compte.
 - Les autres services reçoivent l'identifiant de l'auteur **depuis la session**, et relisent eux-mêmes son rôle.
@@ -140,6 +140,12 @@ Après la connexion de l'équipe, introuvable hors développement pour le moment
 - **Codes** (`/equipe/codes`, propriétaire et gérant) : montant fixe ou pourcentage (90 % au plus), dates, minimum d'articles, nombre total et par client. Sur les articles seulement ; la livraison gratuite se calcule avant la réduction. Le serveur revérifie à la commande ; l'utilisation est libérée une fois si la commande est annulée ou expire. Une modification recalcule avec les conditions figées, et retire le code si son minimum n'est plus atteint. Sans compte, « par client » se compte par numéro WhatsApp, donc contournable avec un autre numéro.
 - **Avis** : un par client Google et par produit **reçu**, note de 1 à 5. Visible après modération (`/equipe/avis`), avec prénom et initiale et « Achat vérifié ». La boutique ne modifie jamais le texte.
 - **Comparateur** : jusqu'à 4 produits, gardés sur l'appareil ; le bouton « Comparer » est sur la fiche produit (pas sur les cartes des listes).
+
+## Vidéos et bannières
+
+- **Vidéo** (fiche produit de l'équipe) : une par produit, MP4 H.264, 60 s et 30 Mo au plus, avec une image d'aperçu ; rangée sur le serveur (**choix confirmé**) ; chargée seulement à la lecture. La boutique lit la durée et le format dans le fichier, sans le convertir.
+- **Limite du serveur :** PHP doit accepter les envois. Pour 30 Mo, mettre dans `php.ini` : `upload_max_filesize = 32M` et `post_max_size = 90M`, puis redémarrer. L'écran affiche la limite réelle.
+- **Bannières** (`/equipe/bannieres`, propriétaire et gérant) : 10 au plus, image, description, titre et lien **vers la boutique seulement**, ordre et dates. Aucune à montrer : section masquée. La mise en avant des produits reste la case « Mis en avant » de leur fiche.
 
 ## Produits les plus demandés
 

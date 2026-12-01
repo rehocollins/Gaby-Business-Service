@@ -21,6 +21,15 @@
         <div class="grid gap-6 lg:grid-cols-12">
             {{-- Colonne gauche : galerie et vendeur --}}
             <div class="lg:col-span-5">
+                @if ($product['video'])
+                    <figure class="mb-4">
+                        {{-- Rien n’est chargé avant que le client appuie sur lecture. --}}
+                        <video controls preload="none" playsinline poster="{{ $product['video']['poster'] }}" class="aspect-video w-full rounded-xl bg-black" aria-label="{{ __('Vidéo de :nom', ['nom' => $product['name']]) }}">
+                            <source src="{{ route('product.video', $product['slug'], false) }}" type="video/mp4">
+                        </video>
+                        <figcaption class="mt-1 text-xs text-neutral-600">{{ __('Vidéo (:n Mo) : elle ne se charge que si vous appuyez sur lecture.', ['n' => number_format($product['video']['size'] / 1048576, 1, ',', ' ')]) }}</figcaption>
+                    </figure>
+                @endif
                 <div class="flex flex-col-reverse gap-3 sm:flex-row" data-galerie>
                     @if ($product['images'])
                         @if (count($product['images']) > 1)

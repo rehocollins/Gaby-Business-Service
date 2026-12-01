@@ -17,6 +17,7 @@
         ['staff.discounts', __('Codes'), Ability::ManageCatalog->allows($role), ['staff.discounts']],
         ['staff.reviews', __('Avis'), Ability::ManageCatalog->allows($role), ['staff.reviews']],
         ['staff.delivery', __('Livraison'), Ability::ManageDelivery->allows($role), ['staff.delivery']],
+        ['staff.banners', __('Bannières'), Ability::ManagePages->allows($role), ['staff.banners']],
         ['staff.pages', __('Pages'), Ability::ManagePages->allows($role), ['staff.pages', 'staff.page']],
         ['staff.demand', __('Demande'), Ability::ManageCatalog->allows($role), ['staff.demand']],
         ['staff.settings', __('Réglages'), Ability::ManageSettings->allows($role), ['staff.settings']],
