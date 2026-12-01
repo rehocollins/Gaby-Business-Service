@@ -2,6 +2,7 @@
 
 namespace App\Domain\Auth;
 
+use App\Domain\Account\AccountRemover;
 use DateTimeInterface;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Kreait\Firebase\Auth\UserRecord;
@@ -20,7 +21,7 @@ use Throwable;
  * (FIREBASE_CREDENTIALS). Avec l'émulateur, réservé au développement
  * (voir EmulatorGuard), elle n'en a pas besoin.
  */
-final class FirebaseIdentityVerifier implements IdentityVerifier
+final class FirebaseIdentityVerifier implements AccountRemover, IdentityVerifier
 {
     private ?FirebaseAuth $auth = null;
 
@@ -84,6 +85,16 @@ final class FirebaseIdentityVerifier implements IdentityVerifier
         }
 
         return null;
+    }
+
+    /** Appelé seulement après qu'un client a demandé la suppression de SON compte (DeleteAccount). */
+    public function remove(string $uid): void
+    {
+        try {
+            $this->auth()->deleteUser($uid);
+        } catch (UserNotFound) {
+            // Déjà supprimé : rien à refaire.
+        }
     }
 
     private function auth(): FirebaseAuth

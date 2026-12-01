@@ -4,8 +4,10 @@
 import { t } from './traduction.js';
 import { ajouter, initialiser } from './panier';
 import { initialiserComparateur } from './comparateur';
+import { initialiserPanierDuCompte } from './panier-compte';
 
 initialiser();
+initialiserPanierDuCompte();
 // Défini plus bas : la déclaration de fonction est disponible dès ici.
 initialiserComparateur((texte) => annoncer(texte));
 

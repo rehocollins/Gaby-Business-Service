@@ -11,7 +11,7 @@ final class AuditTrail
     public const PER_PAGE = 50;
 
     public const LABELS = [
-        'announcement_changed' => 'Annonce modifiée',
+        'announcement_changed' => 'Annonce modifiée', 'account_deleted' => 'Compte client supprimé',
         'category_created' => 'Catégorie créée', 'category_updated' => 'Catégorie modifiée', 'category_deleted' => 'Catégorie supprimée',
         'category_image_set' => 'Image de catégorie changée', 'category_image_removed' => 'Image de catégorie retirée',
         'banner_created' => 'Bannière ajoutée', 'banner_shown' => 'Bannière affichée', 'banner_hidden' => 'Bannière masquée', 'banner_deleted' => 'Bannière supprimée',

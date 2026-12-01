@@ -75,6 +75,10 @@
         </div>
 
         @if ($google)
+            <x-mon-compte :user="$user" :profile="$profile"/>
+        @endif
+
+        @if ($google)
             <section aria-labelledby="titre-suggestions" class="mt-12">
                 <h2 id="titre-suggestions" class="text-lg font-bold text-vert">{{ __('Proposés d’après vos favoris') }}</h2>
                 @if ($suggestions)

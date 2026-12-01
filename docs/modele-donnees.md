@@ -71,8 +71,8 @@ La note moyenne est calculée à partir des avis publiés. Le comparateur est ga
 
 | Table | Colonnes principales |
 | --- | --- |
-| `carts` | `user_id` (unique) |
-| `cart_items` | `cart_id`, `variant_id`, `quantity` (une ligne par variante) |
+| `delivery_profiles` (créée) | Coordonnées gardées à la demande du client |
+| `cart_items` | `user_id`, `variant_id`, `quantity` (une ligne par variante) |
 | `orders` | Voir ci-dessous |
 | `order_items` | `order_id`, `product_id`, `variant_id`, `product_name`, `variant_label`, `quantity`, `retail_price`, `wholesale_price`, `min_wholesale_qty`, `unit_price`, `total` |
 | `order_events` | Changements de statut et modifications : `order_id`, auteur, date, motif, avant, après |

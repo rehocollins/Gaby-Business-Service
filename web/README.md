@@ -17,8 +17,8 @@ Commandes en ligne et suivi par l’équipe (en développement), paiements enreg
 | `RecordPayment` et `Balance` : encaissements, remboursements et soldes ; `ValidateCollection` : vérification de l'argent des livreurs ; `ProcessReturn`, `TransferCredit` : retours et reports | Frais d'annulation (aucun n'est prévu par les conditions) |
 | Refus de démarrer en production avec une variable d'émulateur ; interrupteur d'ouverture (fermé par défaut) et contrôle `php artisan shop:pret` | Boutique ouverte au public : voir [mise en ligne](../docs/mise-en-ligne.md) |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
-| Connexion Google et équipe, sessions ; premier propriétaire par `staff:role`, autres personnes invitées par e-mail depuis les Réglages ; relevé des commandes en PDF | Suppression de compte |
-| Favoris ; sur « Mon compte » : commandes, détail avec suivi, reçus, retours, suggestions | Coordonnées enregistrées, accords |
+| Connexion Google et équipe, sessions ; premier propriétaire par `staff:role`, autres personnes invitées par e-mail depuis les Réglages ; relevé des commandes en PDF | Modification du mot de passe de l'équipe à l'écran |
+| Favoris ; sur « Mon compte » : commandes, détail avec suivi, reçus, retours, suggestions, panier retrouvé, coordonnées, accords, suppression | Envoi d'offres (non prévu en V1) |
 | Commande du client depuis la boutique ; écran des commandes de l'équipe ; date de livraison prévue, échecs de livraison, argent déclaré puis vérifié | Récapitulatif exportable de l'argent des livreurs |
 | Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, lots ; changer les choix d'un produit existant ; le supprimer |
 
@@ -146,6 +146,12 @@ Après la connexion de l'équipe, introuvable hors développement pour le moment
 - **Vidéo** (fiche produit de l'équipe) : une par produit, MP4 H.264, 60 s et 30 Mo au plus, avec une image d'aperçu ; rangée sur le serveur (**choix confirmé**) ; chargée seulement à la lecture. La boutique lit la durée et le format dans le fichier, sans le convertir.
 - **Limite du serveur :** PHP doit accepter les envois. Pour 30 Mo, mettre dans `php.ini` : `upload_max_filesize = 32M` et `post_max_size = 90M`, puis redémarrer. L'écran affiche la limite réelle.
 - **Bannières** (`/equipe/bannieres`, propriétaire et gérant) : 10 au plus, image, description, titre et lien **vers la boutique seulement**, ordre et dates. Aucune à montrer : section masquée. La mise en avant des produits reste la case « Mis en avant » de leur fiche.
+
+## Compte du client
+
+- **Panier** : gardé par la boutique pour un client connecté, fusionné à la connexion (la plus grande quantité, dans la limite du stock), et effacé de l'appareil à la déconnexion.
+- **Coordonnées** et **accords** pour les offres : seulement si le client coche la case (toujours décochée) ; modifiables et effaçables dans « Mon compte ». Aucune offre n'est envoyée.
+- **Suppression** : refusée tant qu'une commande ou un retour est en cours, ou qu'une somme reste due ; demande une connexion de moins de 15 minutes et le mot « SUPPRIMER ». Les commandes et paiements restent, sans données personnelles. Le compte Firebase est ensuite supprimé ; en cas de panne, `accounts:purge` (toutes les heures) reprend. Sur le vrai service, il faut des identifiants serveur qui en ont le droit : **pas encore essayé**.
 
 ## Produits les plus demandés
 

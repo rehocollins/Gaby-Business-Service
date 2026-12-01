@@ -168,7 +168,7 @@ class PagesTest extends TestCase
     public function test_the_product_page_offers_whatsapp_only_with_a_number_and_no_dead_button(): void
     {
         config(['shop.whatsapp_number' => null]);
-        $this->get('/produit/poivre-de-penja')->assertOk()->assertDontSee('wa.me', false)->assertDontSee('bientôt')->assertDontSee('Comparer')->assertSee('Contactez la boutique avant tout retour');
+        $this->get('/produit/poivre-de-penja')->assertOk()->assertDontSee('wa.me', false)->assertDontSee('bientôt')->assertSee('data-comparer="poivre-de-penja"', false)->assertSee('Contactez la boutique avant tout retour');
 
         config(['shop.whatsapp_number' => '600000005']);
         $this->get('/produit/poivre-de-penja')->assertSee('https://wa.me/237600000005?text=', false)->assertSee('Discuter sur WhatsApp');

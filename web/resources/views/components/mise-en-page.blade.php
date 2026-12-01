@@ -14,6 +14,9 @@
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <x-dictionnaire/>
+    @if (auth()->check() && session(\App\Http\AccountSession::PROVIDER) === \App\Domain\Auth\Identity::GOOGLE)
+        <meta name="panier-compte" content="{{ route('account.cart', [], false) }}" data-fusion="{{ session(\App\Http\Controllers\CustomerAccountController::CART_MERGED) ? '0' : '1' }}">
+    @endif
     @stack('scripts')
 </head>
 <body>

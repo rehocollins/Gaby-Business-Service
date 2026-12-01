@@ -18,7 +18,11 @@ export function lire() {
     }
 }
 
-function ecrire(articles) {
+let apresEcriture = null; // client connecté : le panier est aussi envoyé à la boutique
+export const suivre = (fonction) => (apresEcriture = fonction);
+
+/** @param silencieux vrai quand le contenu vient de la boutique ou qu'il ne faut pas l'y renvoyer */
+export function ecrire(articles, silencieux = false) {
     memoire = articles;
     try {
         localStorage.setItem(CLE, JSON.stringify(articles));
@@ -26,6 +30,7 @@ function ecrire(articles) {
         /* navigation privée : le panier dure le temps de la page */
     }
     majCompteur();
+    if (!silencieux) apresEcriture?.(articles);
 }
 
 export function ajouter(p, v, q, stock) {
@@ -336,7 +341,8 @@ function pageCommande(page) {
 
     function corps() {
         // Un code refusé à l'estimation n'est pas envoyé : le total affiché est celui sans réduction.
-        const donnees = { items: lire(), ...choix(), expected_total: devis?.total_amount ?? 0, terms_version: valeur('terms_version') || null, discount_code: devis?.discount ? code : null };
+        const facultatifs = { save_profile: valeur('save_profile') === '1', offers: new FormData(formulaire).getAll('offers') };
+        const donnees = { ...facultatifs, items: lire(), ...choix(), expected_total: devis?.total_amount ?? 0, terms_version: valeur('terms_version') || null, discount_code: devis?.discount ? code : null };
         for (const nom of ['contact', 'first_name', 'last_name', 'whatsapp_phone', 'secondary_phone', 'note', 'payment_choice']) {
             donnees[nom] = valeur(nom) || null;
         }
@@ -405,6 +411,7 @@ function pageCommande(page) {
     resume.open = grand.matches;
     grand.addEventListener('change', () => (resume.open = grand.matches));
 
+    window.addEventListener('storage', actualiser); // autre onglet, ou panier du compte reçu
     appliquerMode();
     actualiser();
 }

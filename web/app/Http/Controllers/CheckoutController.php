@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Account\Preferences;
+use App\Domain\Account\SavedCart;
 use App\Domain\Auth\Identity;
 use App\Domain\Cart\CartQuote;
 use App\Domain\Orders\CreateOrder;
@@ -40,6 +42,7 @@ class CheckoutController extends Controller
         $provider = $request->user() ? $request->session()->get(AccountSession::PROVIDER) : null;
         $customer = $provider === Identity::GOOGLE ? $request->user() : null;
         [$first, $last] = array_pad(explode(' ', trim((string) $customer?->name), 2), 2, '');
+        $profile = $customer === null ? null : app(Preferences::class)->profile($customer->id);
         if (! $request->user()) {
             $this->guestToken($request); // créé avant l'envoi : deux envois simultanés portent le même
         }
@@ -57,7 +60,9 @@ class CheckoutController extends Controller
             'pickups' => $active('pickup_locations'),
             'customer' => $customer,
             'staffSession' => $provider === Identity::PASSWORD,
-            'prefill' => ['contact' => (string) $customer?->email, 'first_name' => $first, 'last_name' => $last],
+            // Les coordonnées gardées par le client passent avant celles du compte Google.
+            'prefill' => $profile === null ? ['contact' => (string) $customer?->email, 'first_name' => $first, 'last_name' => $last] : (array) $profile,
+            'savedProfile' => $profile !== null,
         ]);
     }
 
@@ -146,6 +151,10 @@ class CheckoutController extends Controller
             }
         }
 
+        if ($userId !== null && $result['created']) {
+            $this->remember($request, $userId);
+        }
+
         if ($result['created']) {
             // Après la réponse : le client n'attend pas l'envoi, et une panne d'e-mail ne le concerne pas.
             defer(fn () => NewOrderAlert::send($result['order_id']));
@@ -157,6 +166,17 @@ class CheckoutController extends Controller
         }
 
         return response()->json(['redirect' => route('order.confirmation', $number, false)]);
+    }
+
+    /** Après une commande : coordonnées et accords seulement si les cases sont cochées ; le panier du compte est vidé. */
+    private function remember(Request $request, int $userId): void
+    {
+        $preferences = app(Preferences::class);
+        if ($request->boolean('save_profile')) {
+            $preferences->saveProfile($userId, $request->all());
+        }
+        $preferences->give($userId, array_values(array_filter((array) $request->input('offers', []), 'is_string')));
+        app(SavedCart::class)->clear($userId);
     }
 
     /** Récapitulatif d'une commande, visible de son seul client : son compte, ou le navigateur qui a commandé. */

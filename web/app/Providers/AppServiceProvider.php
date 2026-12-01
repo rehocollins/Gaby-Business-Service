@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\Account\AccountRemover;
 use App\Domain\Auth\FirebaseIdentityVerifier;
 use App\Domain\Auth\IdentityVerifier;
 use App\Support\EmulatorGuard;
@@ -16,6 +17,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(IdentityVerifier::class, FirebaseIdentityVerifier::class);
+        $this->app->bind(AccountRemover::class, FirebaseIdentityVerifier::class);
     }
 
     /**

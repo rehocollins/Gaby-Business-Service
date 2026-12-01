@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GuideController;
@@ -67,6 +68,16 @@ Route::middleware(PreviewOnly::class)->controller(CheckoutController::class)->gr
     Route::post('/panier/devis', 'quote')->middleware('throttle:120,1,devis')->name('cart.quote');
     Route::post('/commande', 'store')->middleware('throttle:20,1,commande')->name('checkout.store');
     Route::get('/commande/{number}/confirmation', 'confirmation')->where('number', 'GBS-[0-9]{6,}')->name('order.confirmation');
+});
+
+// Compte du client : panier retrouvé, coordonnées, accords, suppression.
+Route::middleware([PreviewOnly::class, 'auth', RequireGoogle::class])->prefix('compte')->controller(CustomerAccountController::class)->group(function () {
+    Route::get('/panier', 'cart')->middleware('throttle:120,1,panier-compte')->name('account.cart');
+    Route::post('/panier', 'saveCart')->middleware('throttle:120,1,panier-compte')->name('account.cart.save');
+    Route::put('/coordonnees', 'profile')->middleware('throttle:20,1,compte')->name('account.profile');
+    Route::delete('/coordonnees', 'deleteProfile')->middleware('throttle:20,1,compte')->name('account.profile.delete');
+    Route::put('/accords', 'consents')->middleware('throttle:20,1,compte')->name('account.consents');
+    Route::delete('/', 'destroy')->middleware('throttle:5,1,suppression')->name('account.destroy');
 });
 
 // Avis : clients connectés avec Google, pour un produit reçu.

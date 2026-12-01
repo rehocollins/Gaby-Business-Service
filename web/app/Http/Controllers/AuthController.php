@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Account\Preferences;
 use App\Domain\Auth\Identity;
 use App\Domain\Auth\IdentityVerifier;
 use App\Domain\Auth\SignIn;
@@ -97,6 +98,7 @@ class AuthController extends Controller
             // Commandes et suggestions : seulement pour une session client.
             'orders' => $google ? $orders->paginate($id) : null,
             'returns' => $google ? $orders->returns($id) : collect(),
+            'profile' => $google ? app(Preferences::class)->profile($id) : null,
             'suggestions' => $google ? $favorites->suggestions($id) : [],
             'hasFavorites' => $google && $favorites->any($id),
         ]);

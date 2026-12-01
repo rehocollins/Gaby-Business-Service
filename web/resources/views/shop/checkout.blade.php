@@ -67,12 +67,20 @@
                         <x-champ nom="first_name" auto="given-name" :libelle="__('Prénom')" max="100" :valeur="$prefill['first_name']"/>
                         <x-champ nom="last_name" auto="family-name" :libelle="__('Nom')" max="100" :valeur="$prefill['last_name']"/>
                         <x-champ nom="city" auto="address-level2" :libelle="__('Ville')" valeur="Yaoundé" :fige="true" data-mode="delivery"/>
-                        <x-champ nom="neighborhood" auto="address-level3" :libelle="__('Quartier')" max="120" data-mode="delivery"/>
-                        <x-champ nom="landmark" :libelle="__('Point de repère')" max="255" data-mode="delivery" class="sm:col-span-2"/>
-                        <x-champ nom="whatsapp_phone" auto="tel" :libelle="__('Contact WhatsApp')" type="tel" max="32" :aide="__('Au cas où nous aurions besoin de vous contacter à propos de votre commande.')" class="sm:col-span-2"/>
-                        <x-champ nom="secondary_phone" :libelle="__('2ᵉ numéro ou celui d’un proche')" type="tel" max="32" :facultatif="true" class="sm:col-span-2"/>
+                        <x-champ nom="neighborhood" auto="address-level3" :libelle="__('Quartier')" max="120" data-mode="delivery" :valeur="$prefill['neighborhood'] ?? ''"/>
+                        <x-champ nom="landmark" :libelle="__('Point de repère')" max="255" data-mode="delivery" class="sm:col-span-2" :valeur="$prefill['landmark'] ?? ''"/>
+                        <x-champ nom="whatsapp_phone" :valeur="$prefill['whatsapp_phone'] ?? ''" auto="tel" :libelle="__('Contact WhatsApp')" type="tel" max="32" :aide="__('Au cas où nous aurions besoin de vous contacter à propos de votre commande.')" class="sm:col-span-2"/>
+                        <x-champ nom="secondary_phone" :valeur="$prefill['secondary_phone'] ?? ''" :libelle="__('2ᵉ numéro ou celui d’un proche')" type="tel" max="32" :facultatif="true" class="sm:col-span-2"/>
                         <x-champ nom="note" :libelle="__('Note pour la commande')" max="1000" :facultatif="true" class="sm:col-span-2"/>
                     </div>
+                    @if ($customer)
+                        {{-- Toujours décochées : rien n’est gardé ni accepté sans un geste du client. --}}
+                        <div class="mt-3 space-y-2 text-sm">
+                            <label class="flex gap-2"><input type="checkbox" name="save_profile" value="1" class="mt-1 size-4 accent-vert"> {{ $savedProfile ? __('Remplacer mes coordonnées gardées par celles-ci') : __('Sauvegarder mes coordonnées pour la prochaine fois') }}</label>
+                            <label class="flex gap-2"><input type="checkbox" name="offers" value="email" class="mt-1 size-4 accent-vert"> {{ __('Recevoir des offres par e-mail (facultatif)') }}</label>
+                            <label class="flex gap-2"><input type="checkbox" name="offers" value="whatsapp" class="mt-1 size-4 accent-vert"> {{ __('Recevoir des offres par WhatsApp (facultatif)') }}</label>
+                        </div>
+                    @endif
                 </section>
 
                 <section data-mode="delivery">
