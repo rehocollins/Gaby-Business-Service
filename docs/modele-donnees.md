@@ -107,7 +107,7 @@ Les noms, prix et conditions de livraison sont **figés dans la commande** : un 
 | Table ou colonne | Contenu |
 | --- | --- |
 | `audit_logs` | Actions sensibles : auteur, action, objet, avant, après, date |
-| `returns` | `number`, `order_id`, `status`, `reason`, `decision_note`, `merchandise_amount`, `delivery_refund`, `received_at` (traité une seule fois), auteurs |
+| `returns` | `number`, `order_id`, `request_id` (unique), `status`, `reason`, `decision_note`, `merchandise_amount`, `delivery_refund` et son motif, `received_at` (traité une seule fois), auteurs |
 | `return_items` | `return_id`, `order_item_id`, `quantity`, `reason_type` (boutique ou client), `condition`, `amount` |
 | `orders` (ajouts) | `returned_amount`, `cancellation_fee` (**serveur**), `courier_id`, `delivery_date`, `delay_text`, `terms_version_id` |
 | `payments` (précision) | `method` inclut « report » ; `reference` commune aux deux écritures d'un report |
@@ -169,7 +169,7 @@ La logique métier est placée dans des services testables, appelés par les con
 | `ModerateReview` | Publier, refuser ou masquer un avis (administrateur) |
 | `ManageFavorites` | Ajouter et retirer les favoris du client connecté |
 | `ManageStaff` | Inviter par e-mail, accepter l'invitation, changer ou retirer les droits (propriétaire) ; désactiver un compte reste à faire |
-| `ProcessReturn` | Créer, décider et recevoir un retour ; calculer le montant et le stock |
+| `ProcessReturn` | Créer, décider et recevoir un retour ; calculer le montant et le stock (créé) |
 | `TransferCredit` | Reporter une somme à rembourser sur une autre commande du même client |
 | `NotifyStaffNewOrder` | Alerter le personnel, et rappeler avant l'expiration (file et tâche planifiée) |
 | `ManageDelivery` | Attribuer un livreur, enregistrer les tentatives |

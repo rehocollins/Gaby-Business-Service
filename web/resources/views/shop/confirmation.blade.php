@@ -41,6 +41,11 @@
             <p role="status" class="mt-1 text-center text-sm text-vert" data-copie></p>
         @endif
 
+        @if (count($payments) > 0)
+            <h2 class="mt-6 font-bold">{{ __('Paiements et reçus') }}</h2>
+            <x-recus :payments="$payments"/>
+        @endif
+
         @if ($order->user_id === null)
             <p class="mt-6 rounded-xl border border-neutral-200 p-3 text-sm">{{ __('Vous avez commandé sans compte :') }} <strong>{{ __('notez le numéro :numero', ['numero' => $order->number]) }}</strong>. {{ __('Cette page reste consultable pendant 48 heures, dans ce navigateur seulement.') }}</p>
         @endif

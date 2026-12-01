@@ -21,18 +21,18 @@
     @php $annonce = \App\Domain\Settings\Announcement::current(); @endphp
     @if ($annonce)
         {{-- La bande rouge porte l'annonce du propriétaire : texte simple, toujours échappé. --}}
-        <aside aria-label="{{ __('Annonce de la boutique') }}" class="bg-epice px-4 py-2 text-center text-sm font-bold text-white">
+        <aside aria-label="{{ __('Annonce de la boutique') }}" class="bg-epice px-4 py-2 text-center text-sm font-bold text-white print:hidden">
             <p lang="{{ $annonce['lang'] }}" class="break-words">{{ $annonce['text'] }}</p>
         </aside>
     @endif
     @if (config('shop.online') !== true)
     {{-- Avec une annonce, l'avertissement d'aperçu passe sur une bande discrète, sans disparaître. --}}
-    <p class="{{ $annonce ? 'bg-neutral-100 text-neutral-700' : 'bg-epice text-white' }} px-4 py-2 text-center text-xs font-semibold">
+    <p class="{{ $annonce ? 'bg-neutral-100 text-neutral-700' : 'bg-epice text-white' }} px-4 py-2 text-center text-xs font-semibold print:hidden">
         {{ __('APERÇU : boutique en préparation. Les commandes passées ici sont des essais. La connexion, les favoris et les commandes sont enregistrés sur cet ordinateur ; la connexion passe aussi par Firebase.') }}
     </p>
     @endif
 
-    <header class="z-20 md:sticky md:top-0 border-b border-neutral-200 bg-white">
+    <header class="z-20 md:sticky md:top-0 border-b border-neutral-200 bg-white print:hidden">
         <div class="conteneur flex flex-wrap items-center gap-x-3 gap-y-3 py-3 md:gap-x-6">
             <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2 leading-tight">
                 <img src="/images/marque/icone-96.png" alt="" width="40" height="40" class="size-10">
@@ -114,7 +114,7 @@
 
     <main id="contenu" tabindex="-1" class="outline-none">{{ $slot }}</main>
 
-    <footer class="mt-16 bg-vert-fonce pb-24 pt-10 text-sm text-white lg:pb-10">
+    <footer class="mt-16 bg-vert-fonce pb-24 pt-10 text-sm text-white lg:pb-10 print:hidden">
         <div class="conteneur grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div>
                 <img src="/images/marque/icone-192.png" alt="" width="56" height="56" loading="lazy" class="mb-3 size-14">

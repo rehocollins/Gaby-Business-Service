@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\PageController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Staff\OrderController;
 use App\Http\Controllers\Staff\PageController as StaffPageController;
 use App\Http\Controllers\Staff\ProductController;
 use App\Http\Controllers\Staff\ProductPhotoController;
+use App\Http\Controllers\Staff\ReturnController;
 use App\Http\Controllers\Staff\SettingsController;
 use App\Http\Controllers\Staff\ShareController;
 use App\Http\Controllers\Staff\StockController;
@@ -59,6 +61,12 @@ Route::middleware(PreviewOnly::class)->controller(CheckoutController::class)->gr
     Route::get('/commande/{number}/confirmation', 'confirmation')->where('number', 'GBS-[0-9]{6,}')->name('order.confirmation');
 });
 
+// Détail d'une commande et reçus : chaque page revérifie que la personne y a droit.
+Route::middleware(PreviewOnly::class)->controller(DocumentController::class)->group(function () {
+    Route::get('/compte/commandes/{number}', 'order')->where('number', 'GBS-[0-9]{6,}')->name('account.order');
+    Route::get('/recu/{payment}', 'receipt')->whereNumber('payment')->name('receipt');
+});
+
 // Connexion. Les écrans reprennent l'habillage de l'aperçu : introuvables hors développement pour le moment.
 Route::middleware(PreviewOnly::class)->controller(AuthController::class)->group(function () {
     Route::get('/connexion', 'login')->name('login');
@@ -83,7 +91,7 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
 });
 
 // Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
-Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection'])->group(function () {
+Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order', 'zone', 'pickup', 'invitation', 'member', 'collection', 'return'])->group(function () {
     // Commandes : tout le personnel y entre. Un livreur ne voit que les siennes ; chaque action revérifie le rôle.
     Route::controller(OrderController::class)->group(function () {
         Route::get('/commandes', 'index')->name('staff.orders');
@@ -98,6 +106,14 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
         Route::post('/commandes/{order}/annuler', 'cancel')->name('staff.order.cancel');
         Route::post('/commandes/{order}/livreur', 'courier')->name('staff.order.courier');
         Route::post('/commandes/{order}/paiement', 'payment')->name('staff.order.payment');
+    });
+    // Retours et reports : le droit est vérifié par chaque service.
+    Route::controller(ReturnController::class)->group(function () {
+        Route::get('/retours', 'index')->name('staff.returns');
+        Route::post('/commandes/{order}/retours', 'open')->name('staff.return.open');
+        Route::post('/retours/{return}/decision', 'decide')->name('staff.return.decide');
+        Route::post('/retours/{return}/reception', 'receive')->name('staff.return.receive');
+        Route::post('/commandes/{order}/report', 'transfer')->name('staff.order.transfer');
     });
     Route::middleware(RequireAbility::class.':validate_cash')->controller(CourierCashController::class)->group(function () {
         Route::get('/argent-livreurs', 'index')->name('staff.cash');

@@ -53,7 +53,7 @@ final class OrderGuard
         ]);
 
         // Ces changements sont à annoncer au client. Une commande remise en main propre ne l'est plus.
-        if (in_array($type, ['status', 'update', 'attempt', 'schedule'], true)) {
+        if (in_array($type, ['status', 'update', 'attempt', 'schedule', 'return'], true)) {
             DB::table('orders')->where('id', $orderId)->update(['to_inform_event_id' => $to === OrderStatus::Delivered->value ? null : $id]);
         }
     }

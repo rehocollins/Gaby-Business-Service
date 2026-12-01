@@ -3,7 +3,7 @@
 
     $motifs = [
         'restock' => __('Entrée de stock'), 'removal' => __('Retrait'), 'correction' => __('Correction après comptage'),
-        'order' => __('Commande'), 'cancellation' => __('Annulation de commande'), 'order_update' => __('Modification de commande'), 'demo_initial' => __('Stock d’essai'),
+        'order' => __('Commande'), 'cancellation' => __('Annulation de commande'), 'order_update' => __('Modification de commande'), 'return' => __('Retour'), 'demo_initial' => __('Stock d’essai'),
     ];
 @endphp
 

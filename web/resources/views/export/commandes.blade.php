@@ -124,6 +124,7 @@
 
                     <div class="montants">
                         Sous-total : {{ Money::fcfa((int) $o->subtotal) }} · {{ $o->fulfillment_method === 'shipping' ? 'Expédition' : 'Livraison' }} : {{ Money::fcfa((int) $o->delivery_fee) }} · <strong>Total : {{ Money::fcfa((int) $o->total) }}</strong><br>
+                        @if ((int) $o->returned_amount > 0)Rendu (retours) : {{ Money::fcfa((int) $o->returned_amount) }} · @endif
                         Payé : {{ Money::fcfa((int) $o->amount_paid) }} ·
                         @if ($solde < 0)
                             <strong style="color: #7a2416">À rembourser : {{ Money::fcfa(-$solde) }}</strong>

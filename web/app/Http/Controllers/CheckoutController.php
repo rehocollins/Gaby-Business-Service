@@ -12,6 +12,7 @@ use App\Domain\Pages\Pages;
 use App\Domain\Settings\PaymentMethods;
 use App\Domain\Settings\ShopWhatsapp;
 use App\Http\AccountSession;
+use App\Http\OrderAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,8 +26,6 @@ class CheckoutController extends Controller
 {
     /** Session d'un visiteur : son repère secret, et les commandes qu'il peut relire. */
     private const GUEST_TOKEN = 'invite_repere';
-
-    private const GUEST_ORDERS = 'invite_commandes';
 
     public function __construct(private CartQuote $quotes) {}
 
@@ -144,7 +143,7 @@ class CheckoutController extends Controller
         $number = DB::table('orders')->where('id', $result['order_id'])->value('number');
         $request->session()->flash('commande_enregistree', $number);
         if ($userId === null) {
-            $request->session()->put(self::GUEST_ORDERS, $this->guestOrders($request) + [$number => now()->timestamp]);
+            $request->session()->put(OrderAccess::GUEST_ORDERS, OrderAccess::guestOrders($request) + [$number => now()->timestamp]);
         }
 
         return response()->json(['redirect' => route('order.confirmation', $number, false)]);
@@ -153,12 +152,8 @@ class CheckoutController extends Controller
     /** Récapitulatif d'une commande, visible de son seul client : son compte, ou le navigateur qui a commandé. */
     public function confirmation(Request $request, string $number): Response
     {
-        $google = $request->user() && $request->session()->get(AccountSession::PROVIDER) === Identity::GOOGLE;
         $order = DB::table('orders')->where('number', $number)->first();
-        $mine = $order !== null && ($order->user_id === null
-            ? isset($this->guestOrders($request)[$number])
-            : $google && (int) $order->user_id === $request->user()->id);
-        abort_unless($mine, 404);
+        abort_unless($order !== null && OrderAccess::belongsToVisitor($request, $order), 404);
 
         $items = DB::table('order_items')->where('order_id', $order->id)->orderBy('id')->get();
         $message = OrderMessage::fromCustomer($order, $items);
@@ -169,6 +164,7 @@ class CheckoutController extends Controller
             'items' => $items,
             'message' => $message,
             'whatsapp' => $shop === null ? null : OrderMessage::whatsappLink($shop, $message),
+            'payments' => DB::table('payments')->where('order_id', $order->id)->orderBy('id')->get(),
             'justPlaced' => $request->session()->get('commande_enregistree') === $order->number,
         ]);
     }
@@ -176,18 +172,6 @@ class CheckoutController extends Controller
     private function guestToken(Request $request): string
     {
         return $request->session()->remember(self::GUEST_TOKEN, fn () => bin2hex(random_bytes(32)));
-    }
-
-    /**
-     * Commandes sans compte encore relisibles par ce navigateur (téléphone parfois partagé : durée courte).
-     *
-     * @return array<string, int> numéro => heure de la commande
-     */
-    private function guestOrders(Request $request): array
-    {
-        $oldest = now()->subHours((int) config('shop.pending_expiry_hours'))->timestamp;
-
-        return array_filter((array) $request->session()->get(self::GUEST_ORDERS, []), fn ($time) => $time > $oldest);
     }
 
     private function refused(string $field, string $message): JsonResponse

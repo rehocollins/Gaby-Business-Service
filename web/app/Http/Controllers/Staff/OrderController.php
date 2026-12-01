@@ -13,7 +13,10 @@ use App\Domain\Orders\OrderStatus;
 use App\Domain\Orders\StaffOrders;
 use App\Domain\Orders\UpdateOrder;
 use App\Domain\Orders\UpdateOrderStatus;
+use App\Domain\Payments\Balance;
 use App\Domain\Payments\RecordPayment;
+use App\Domain\Returns\ProcessReturn;
+use App\Domain\Returns\TransferCredit;
 use App\Domain\Staff\Role;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -114,6 +117,9 @@ class OrderController extends StaffController
             'manager' => $manager,
             'items' => $this->orders->items($order),
             'attempts' => $this->orders->attempts($order),
+            'returns' => $courier ? collect() : $this->orders->returns($order),
+            'taken' => $courier ? collect() : app(ProcessReturn::class)->taken($order),
+            'targets' => $manager && Balance::of($found) < 0 ? app(TransferCredit::class)->targets($found) : collect(),
             // Le changement pas encore annoncé au client, pour préparer le bon message.
             'change' => $courier || $found->to_inform_event_id === null ? null : DB::table('order_events')->find($found->to_inform_event_id),
             // Un livreur ne reçoit ni l'historique, ni les paiements, ni la liste des livreurs.

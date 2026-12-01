@@ -96,6 +96,7 @@ class AuthController extends Controller
             'google' => $google,
             // Commandes et suggestions : seulement pour une session client.
             'orders' => $google ? $orders->paginate($id) : null,
+            'returns' => $google ? $orders->returns($id) : collect(),
             'suggestions' => $google ? $favorites->suggestions($id) : [],
             'hasFavorites' => $google && $favorites->any($id),
         ]);

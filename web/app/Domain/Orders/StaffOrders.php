@@ -54,6 +54,17 @@ final class StaffOrders
             ->pluck('total', 'status')->map(fn ($n) => (int) $n)->all();
     }
 
+    /** @return Collection<int, object> les retours de la commande, avec leurs lignes */
+    public function returns(int $orderId): Collection
+    {
+        $returns = DB::table('returns')->where('order_id', $orderId)->orderBy('id')->get();
+        $lines = DB::table('return_items')->join('order_items', 'order_items.id', '=', 'return_items.order_item_id')
+            ->whereIn('return_id', $returns->pluck('id'))->orderBy('return_items.id')
+            ->get(['return_items.*', 'order_items.product_name', 'order_items.variant_label'])->groupBy('return_id');
+
+        return $returns->each(fn (object $r) => $r->lines = $lines->get($r->id, collect()));
+    }
+
     public function attempts(int $orderId): Collection
     {
         return DB::table('delivery_attempts')->leftJoin('users', 'users.id', '=', 'delivery_attempts.user_id')

@@ -11,6 +11,7 @@
     $solde = Balance::of($order);
     $facturation = $order->billing_address ? json_decode($order->billing_address, true) : null;
     $moyens = ['cash' => __('Espèces'), 'orange_money' => __('Orange Money'), 'mtn_momo' => __('MTN MoMo')];
+    $nomMoyen = $moyens + ['transfer' => __('Report')];
 
     // Boutons d'étape : l'annulation a son propre formulaire. Un livreur ne fait que partir et livrer.
     $etapes = array_filter(OrderStatus::cases(), fn (OrderStatus $vers) => $vers !== OrderStatus::Cancelled
@@ -200,7 +201,7 @@
             @if ($payments->isNotEmpty())
                 <ul class="mt-2 space-y-1 text-sm">
                     @foreach ($payments as $p)
-                        <li>{{ $heure($p->created_at) }} · <strong>{{ $p->amount < 0 ? __('Remboursement') : __('Encaissement') }} {{ Money::fcfa(abs((int) $p->amount)) }}</strong> · {{ $moyens[$p->method] ?? $p->method }}@if ($p->reference) · {{ __('réf.') }} {{ $p->reference }}@endif · {{ $p->author }}</li>
+                        <li>{{ $heure($p->created_at) }} · <strong>{{ $p->amount < 0 ? __('Remboursement') : __('Encaissement') }} {{ Money::fcfa(abs((int) $p->amount)) }}</strong> · {{ $nomMoyen[$p->method] ?? $p->method }}@if ($p->reference) · {{ __('réf.') }} {{ $p->reference }}@endif · {{ $p->author }} · <a href="{{ route('receipt', $p->id) }}" class="underline">{{ __('Reçu') }}</a></li>
                     @endforeach
                 </ul>
             @endif
@@ -241,13 +242,17 @@
         @endif
     @endif
 
+    @unless ($courier)
+        <x-equipe-retours :order="$order" :items="$items" :returns="$returns" :taken="$taken" :manager="$manager" :targets="$targets"/>
+    @endunless
+
     @if ($events->isNotEmpty())
         <section class="mt-6 max-w-3xl" aria-labelledby="titre-historique">
             <h2 id="titre-historique" class="font-bold">{{ __('Historique') }}</h2>
             <ul class="mt-2 space-y-1 text-sm text-neutral-700">
                 @foreach ($events as $e)
                     <li>{{ $heure($e->created_at) }} ·
-                        @if ($e->type === 'status') {{ OrderStatus::from($e->to_status)->label($order->fulfillment_method) }}@elseif ($e->type === 'courier') {{ __('Livreur attribué') }} @elseif ($e->type === 'informed') {{ __('Client prévenu') }} @elseif ($e->type === 'attempt') {{ __('Échec de livraison') }} @elseif ($e->type === 'schedule') {{ __('Date de livraison changée') }} @elseif ($e->type === 'update') @php $details = json_decode((string) $e->details, true); @endphp {{ __('Commande modifiée') }} ({{ Money::fcfa((int) ($details['before']['total'] ?? 0)) }} → {{ Money::fcfa((int) ($details['after']['total'] ?? 0)) }}) @else {{ $e->type }} @endif
+                        @if ($e->type === 'status') {{ OrderStatus::from($e->to_status)->label($order->fulfillment_method) }}@elseif ($e->type === 'courier') {{ __('Livreur attribué') }} @elseif ($e->type === 'informed') {{ __('Client prévenu') }} @elseif ($e->type === 'attempt') {{ __('Échec de livraison') }} @elseif ($e->type === 'schedule') {{ __('Date de livraison changée') }} @elseif ($e->type === 'return_opened') {{ __('Retour demandé') }} @elseif ($e->type === 'return') {{ __('Retour') }} · {{ __(\App\Domain\Returns\ProcessReturn::STATUSES[json_decode((string) $e->details, true)['status'] ?? 'requested']) }} @elseif ($e->type === 'update') @php $details = json_decode((string) $e->details, true); @endphp {{ __('Commande modifiée') }} ({{ Money::fcfa((int) ($details['before']['total'] ?? 0)) }} → {{ Money::fcfa((int) ($details['after']['total'] ?? 0)) }}) @else {{ $e->type }} @endif
                         · {{ $e->author ?? __('automatique') }}@if ($e->reason) · « {{ $e->reason }} »@endif</li>
                 @endforeach
             </ul>

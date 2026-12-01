@@ -6,6 +6,9 @@ import { ajouter, initialiser } from './panier';
 
 initialiser();
 
+// Reçus et détails de commande : le navigateur propose d'imprimer ou d'enregistrer en PDF.
+document.querySelectorAll('[data-imprimer]').forEach((bouton) => bouton.addEventListener('click', () => window.print()));
+
 // Messages brefs après un ajout au panier.
 function annoncer(texte) {
     const zone = document.querySelector('[data-annonce]');

@@ -4,6 +4,7 @@ namespace App\Domain\Orders;
 
 use App\Domain\Payments\Balance;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -13,6 +14,32 @@ use Illuminate\Support\Facades\DB;
 final class CustomerOrders
 {
     public const PER_PAGE = 10;
+
+    /**
+     * Le détail d'une commande. Du suivi, le client ne reçoit que les étapes et les modifications :
+     * ni noms du personnel, ni motifs internes.
+     *
+     * @return array{items: Collection, steps: Collection, payments: Collection, returns: Collection}
+     */
+    public function detail(object $order): array
+    {
+        return [
+            'items' => DB::table('order_items')->where('order_id', $order->id)->orderBy('id')->get(),
+            'steps' => DB::table('order_events')->where('order_id', $order->id)
+                ->where(fn ($q) => $q->where('type', 'update')->orWhere(fn ($s) => $s->where('type', 'status')->whereNotNull('to_status')))
+                ->orderBy('id')->get(['type', 'to_status', 'created_at']),
+            'payments' => DB::table('payments')->where('order_id', $order->id)->orderBy('id')->get(['id', 'amount', 'method', 'created_at']),
+            'returns' => DB::table('returns')->where('order_id', $order->id)->orderBy('id')->get(['number', 'status', 'merchandise_amount', 'delivery_refund']),
+        ];
+    }
+
+    /** Les retours du client, pour son espace. */
+    public function returns(int $userId): Collection
+    {
+        return DB::table('returns')->join('orders', 'orders.id', '=', 'returns.order_id')->where('orders.user_id', $userId)
+            ->orderByDesc('returns.id')->limit(20)
+            ->get(['returns.number', 'returns.status', 'returns.merchandise_amount', 'returns.delivery_refund', 'orders.number as order_number']);
+    }
 
     public function paginate(int $userId): LengthAwarePaginator
     {

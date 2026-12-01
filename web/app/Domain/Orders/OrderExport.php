@@ -82,7 +82,7 @@ final class OrderExport
             $balance = Balance::of($o);
             $totals['count']++;
             $totals['cancelled'] += (int) $cancelled;
-            $totals['amount'] += $cancelled ? 0 : (int) $o->total;
+            $totals['amount'] += $cancelled ? 0 : Balance::due($o); // les articles rendus sont retirés
             $totals['paid'] += (int) $o->amount_paid;
             $totals['due'] += max(0, $balance);
             $totals['refund'] += max(0, -$balance);

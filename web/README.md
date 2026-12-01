@@ -14,11 +14,11 @@ Commandes en ligne et suivi par l’équipe (en développement), paiements enreg
 | `UpdateOrderStatus` et droits par rôle ; `AssignCourier` ; `UpdateOrder` : modification d’une commande en attente ou confirmée | Date prévue, tentatives de livraison, encaissements des livreurs |
 | `CancelOrder` : annulation et remise en stock une seule fois | Frais retenus à l'annulation (conditions de vente non publiées) |
 | `orders:expire` : expiration après 48 h, et `orders:remind` : rappel par e-mail à moins de 12 h, planifiés toutes les 15 minutes ; signal à l’écran d’une nouvelle commande ; « Marquer comme prévenu » | Notification sur le téléphone (écran fermé), modèles de messages modifiables |
-| `RecordPayment` et `Balance` : encaissements, remboursements et soldes ; `ValidateCollection` : vérification de l'argent des livreurs | Report entre commandes, reçus, modèle de retour |
+| `RecordPayment` et `Balance` : encaissements, remboursements et soldes ; `ValidateCollection` : vérification de l'argent des livreurs ; `ProcessReturn`, `TransferCredit` : retours et reports | Frais d'annulation (aucun n'est prévu par les conditions) |
 | Refus de démarrer en production avec une variable d'émulateur ; interrupteur d'ouverture (fermé par défaut) et contrôle `php artisan shop:pret` | Boutique ouverte au public : voir [mise en ligne](../docs/mise-en-ligne.md) |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
 | Connexion Google et équipe, sessions ; premier propriétaire par `staff:role`, autres personnes invitées par e-mail depuis les Réglages ; relevé des commandes en PDF | Désactivation d'un compte à l'écran, suppression de compte |
-| Favoris ; liste des commandes, récapitulatif et suggestions sur « Mon compte » | Reçus, coordonnées enregistrées, accords |
+| Favoris ; sur « Mon compte » : commandes, détail avec suivi, reçus, retours, suggestions | Coordonnées enregistrées, accords |
 | Commande du client depuis la boutique ; écran des commandes de l'équipe ; date de livraison prévue, échecs de livraison, argent déclaré puis vérifié | Récapitulatif exportable de l'argent des livreurs |
 | Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, vidéo, import, lots, écran du journal ; changer les choix d'un produit existant ; le supprimer |
 
@@ -160,6 +160,12 @@ Tant qu'aucune commande n'est enregistrée, seuls les favoris donnent un indice.
 - **Échec** : « La livraison a échoué » (absent, refus avec motif, autre avec motif). La commande reste « en livraison », le stock ne bouge pas. Après **deux absences**, un message rappelle que le gérant ou le propriétaire décide ; rien n'est annulé tout seul.
 - **Livreur** : sa liste est triée par date prévue, avec quartier, repère, bouton d'appel et, sur la fiche, WhatsApp.
 - **Argent** : en livrant, le livreur déclare la somme reçue (0 possible) et le moyen. Ce n'est **pas** un paiement. Le propriétaire ou le gérant vérifie dans **Argent livreurs** : seul le montant réellement reçu est enregistré, une fois ; un écart demande une explication. Récapitulatif par livreur et par jour sur 31 jours ([règles](../docs/livraisons.md#argent-encaissé-par-le-livreur)).
+
+### Retours et reçus
+
+- **Retour** (sur une commande livrée ou retirée) : le préparateur, le gérant ou le propriétaire l'enregistre ; le gérant ou le propriétaire l'accepte ou le refuse avec un motif, puis note la réception : chaque article **revendable** (il revient en stock) ou **non revendable** (par défaut). Le montant, au prix payé, est affiché avant pour être annoncé au client. Frais de livraison au cas par cas, une fois, avec motif. Rien n'est remboursé automatiquement ([règles](../docs/retours.md)).
+- **Report** : une somme à rembourser peut passer sur une autre commande du même client (compte, ou même numéro WhatsApp sans compte, à vérifier). **Échange** : retour, puis nouvelle commande.
+- **Reçus** : un par encaissement, remboursement ou report, avec la mention « Ce document n'est pas une facture », imprimable ou enregistrable en PDF par le navigateur. Visibles du client concerné (compte, ou navigateur du visiteur pendant 48 h), du propriétaire et du gérant ; aucun lien public.
 
 **Équipe** (`/equipe/commandes`), selon les [rôles](../docs/administration.md#rôles-du-personnel) : les attentes en premier ; confirmation et étapes ; livreur ; encaissements et remboursements, et annulation avec motif (propriétaire et gérant) ; message WhatsApp préparé pour le client. Un livreur ne voit que ses livraisons à faire.
 

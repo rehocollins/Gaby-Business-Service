@@ -52,7 +52,7 @@
                                     {{ __('Rien à payer') }}
                                 @endif
                             </p>
-                            <p class="mt-1"><a href="{{ route('order.confirmation', $order['number']) }}" class="text-vert underline">{{ __('Voir le récapitulatif') }}</a></p>
+                            <p class="mt-1 flex flex-wrap gap-4"><a href="{{ route('account.order', $order['number']) }}" class="font-semibold text-vert underline">{{ __('Détail, suivi et reçus') }}</a> <a href="{{ route('order.confirmation', $order['number']) }}" class="text-vert underline">{{ __('Voir le récapitulatif') }}</a></p>
                         </article>
                     @empty
                         <p class="mt-3 rounded-xl border border-dashed border-neutral-300 p-4 text-sm text-neutral-600">
@@ -61,6 +61,15 @@
                     @endforelse
 
                     <div class="mt-4">{{ $orders->links() }}</div>
+
+                    @if ($returns->isNotEmpty())
+                        <h2 class="mt-6 text-lg font-bold text-vert">{{ __('Mes retours') }}</h2>
+                        <ul class="mt-2 space-y-1 text-sm">
+                            @foreach ($returns as $r)
+                                <li>{{ $r->number }} · {{ $r->order_number }} · {{ __(\App\Domain\Returns\ProcessReturn::STATUSES[$r->status]) }}@if ($r->status === 'received') · {{ Money::fcfa((int) $r->merchandise_amount + (int) $r->delivery_refund) }}@endif</li>
+                            @endforeach
+                        </ul>
+                    @endif
                 </section>
             @endif
         </div>

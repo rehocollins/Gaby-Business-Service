@@ -134,6 +134,17 @@ final class OrderMessage
 
             return "Bonjour $order->first_name, la livraison de votre commande n° $order->number est prévue le $day.$due — Gaby Business & Services";
         }
+        if ($change?->type === 'return') {
+            $details = (array) json_decode((string) $change->details, true);
+            $amount = Money::fcfa((int) ($details['amount'] ?? 0));
+            $text = match ($details['status'] ?? '') {
+                'approved' => "votre retour pour la commande n° $order->number est accepté. Montant des articles : $amount. Convenons de la façon de nous les rendre.",
+                'rejected' => "votre demande de retour pour la commande n° $order->number n’est pas acceptée. Motif : $change->reason.",
+                default => "nous avons bien reçu les articles rendus de la commande n° $order->number. Montant retenu : $amount.".($balance < 0 ? ' Somme à vous rembourser : '.Money::fcfa(-$balance).'. Préférez-vous un remboursement ou un échange ?' : ''),
+            };
+
+            return "Bonjour $order->first_name, $text — Gaby Business & Services";
+        }
         $reason = match (true) {
             $order->cancel_reason === OrderCanceller::EXPIRED => ' Elle n’a pas été confirmée à temps.',
             $change?->to_status === OrderStatus::Cancelled->value && (string) $change->reason !== '' => " Motif : $change->reason.",
