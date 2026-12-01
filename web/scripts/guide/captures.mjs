@@ -13,6 +13,7 @@ await c.envoyer('Emulation.setDeviceMetricsOverride', { width: 390, height: 780,
 // Le bandeau « APERÇU » n'existe qu'en développement : il n'a pas sa place dans le guide.
 const preparer = () => c.evaluer(`(() => {
     [...document.querySelectorAll('body > *')].filter((e) => e.textContent.trim().startsWith('APERÇU')).forEach((e) => (e.style.display = 'none'));
+    document.querySelectorAll('[data-installation]').forEach((e) => (e.style.display = 'none'));
 })()`);
 
 /** Entoure l'élément à toucher, le place à l'écran, prend la photo, puis retire le cadre. */

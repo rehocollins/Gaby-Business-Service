@@ -55,13 +55,20 @@
                 </form>
             </div>
         </div>
-        <nav aria-label="{{ __('Administration') }}" class="conteneur flex flex-wrap gap-2 pb-3 text-sm font-semibold">
+        {{-- Sur téléphone, une seule ligne qu'on fait défiler : les nombreux liens ne repoussent pas la page. --}}
+        <nav aria-label="{{ __('Administration') }}" data-menu-equipe class="conteneur flex gap-2 overflow-x-auto pb-3 text-sm font-semibold md:flex-wrap md:overflow-visible">
             @foreach ($liens as [$route, $libelle, , $pages])
                 @php $actif = request()->routeIs(...$pages); @endphp
                 <a href="{{ route($route) }}" @if ($actif) aria-current="page" @endif
                    class="whitespace-nowrap rounded-full px-4 py-2 {{ $actif ? 'bg-vert text-white' : 'bg-creme text-vert' }}">{{ $libelle }}</a>
             @endforeach
         </nav>
+        {{-- La page en cours reste visible dans le menu qui défile. --}}
+        <script>
+            const menu = document.querySelector('[data-menu-equipe]');
+            const actif = menu.querySelector('[aria-current="page"]');
+            if (actif) menu.scrollLeft = actif.offsetLeft - menu.offsetLeft - 16;
+        </script>
     </header>
 
     <main class="conteneur py-6">

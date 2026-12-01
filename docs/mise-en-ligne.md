@@ -25,7 +25,8 @@ Ne communiquez ni mot de passe ni clé à qui n'en a pas besoin, et jamais dans 
 
 ## 3. Automatiser (technique)
 
-- [ ] **Annulation après 48 h :** la tâche cron de la page [Tâches de fond](installation.md#tâches-de-fond). Vérifier avec une commande d'essai dont on avance l'échéance.
+- [ ] **Tâches automatiques :** la tâche cron de la page [Tâches de fond](installation.md#tâches-de-fond) (`schedule:run`). Elle lance l'annulation après 48 h, le rappel par e-mail, la sortie des lots à leur date et la reprise des suppressions de comptes. Vérifier avec une commande d'essai dont on avance l'échéance.
+- [ ] **Vidéos :** PHP et le serveur web doivent accepter 30 Mo (`upload_max_filesize = 32M`, `post_max_size = 90M`).
 - [ ] **Sauvegardes** de la base **et** des photos, chaque jour, chiffrées, gardées hors du serveur. **Faire un essai de restauration** : une sauvegarde jamais restaurée n'est pas fiable.
 
 ## 4. Remplir (vous)

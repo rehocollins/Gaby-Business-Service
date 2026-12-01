@@ -6,7 +6,7 @@
     { "image": "5-coordonnees", "titre": "Remplissez vos coordonnées", "texte": "Prénom, nom et numéro WhatsApp. En livraison à Yaoundé, ajoutez le quartier et un point de repère." },
     { "image": "6-zone", "titre": "Zone ou destination", "texte": "À Yaoundé, touchez votre zone ; quartier absent : écrivez-nous sur WhatsApp. En expédition, indiquez votre ville et où recevoir le colis." },
     { "image": "7-paiement", "titre": "Choisissez le paiement", "texte": "À la réception ou d’avance. En expédition : d’avance seulement, après confirmation. Aucun paiement sur le site." },
-    { "image": "8-valider", "titre": "Validez la commande", "texte": "Vérifiez le total, puis touchez « VALIDER LA COMMANDE »." },
+    { "image": "8-valider", "titre": "Validez la commande", "texte": "Vous avez un code de réduction ? Saisissez-le dans le résumé. Vérifiez le total, puis touchez « VALIDER LA COMMANDE »." },
     { "image": "9-confirmation", "titre": "Notez votre numéro", "texte": "La boutique doit confirmer. Sans confirmation ni paiement dans les 48 heures, la commande est annulée." },
     { "image": "10-whatsapp", "titre": "Prévenez la boutique", "texte": "Touchez « Envoyer sur WhatsApp » ou « Copier le récapitulatif ». Sans compte, cette page reste visible 48 heures dans le même navigateur." }
 ]
