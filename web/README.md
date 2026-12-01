@@ -4,7 +4,7 @@
 
 ## État
 
-Cœur des commandes et des paiements, **aperçu** de la boutique lisant la base, connexion, favoris, espace client de base, et administration du catalogue, des photos et du stock.
+Commandes en ligne et suivi par l’équipe (en développement), paiements enregistrés, boutique lisant la base, connexion, favoris, espace client de base, et administration du catalogue, des photos et du stock.
 
 | Fait et testé | Pas encore fait |
 | --- | --- |
@@ -15,10 +15,11 @@ Cœur des commandes et des paiements, **aperçu** de la boutique lisant la base,
 | `CancelOrder` : annulation et remise en stock une seule fois | Frais retenus à l'annulation (conditions de vente non publiées) |
 | `orders:expire` : expiration après 48 h, planifiée toutes les 15 minutes | Alertes, rappel avant expiration, messages au client |
 | `RecordPayment` et `Balance` : encaissements, remboursements et soldes | Report entre commandes, reçus, déclarations des livreurs, modèle de retour |
-| Refus de démarrer en production avec une variable d'émulateur | Commande réelle depuis la boutique, et écrans d'administration |
+| Refus de démarrer en production avec une variable d'émulateur | Boutique ouverte au public (les pages restent introuvables hors développement) |
 | Règles Firebase (à la racine du dépôt) | Leurs tests automatisés |
 | Connexion Google et équipe, sessions, rôles par `staff:role` | Gestion du personnel à l'écran, suppression de compte |
-| Favoris ; liste des commandes et suggestions sur « Mon compte » | Détail d'une commande, reçus, coordonnées, accords |
+| Favoris ; liste des commandes, récapitulatif et suggestions sur « Mon compte » | Reçus, coordonnées enregistrées, accords |
+| Commande du client depuis la boutique ; écran des commandes de l'équipe | Modification d'une commande, alerte de nouvelle commande, « marquer comme prévenu » |
 | Administration : catégories, produits, variantes, prix, publication, stock ; journal `audit_logs` | Photo propre à une couleur, vidéo, import, lots, écran du journal ; changer les choix d'un produit existant ; le supprimer |
 
 - `CreateOrder` suppose que l'appelant a **déjà vérifié la session et la connexion Google**.
@@ -40,8 +41,8 @@ Le chargement est refusé hors développement, ou si le catalogue, les zones ou 
 
 - [CatalogReader](app/Domain/Catalog/CatalogReader.php) ne montre que les produits publiés, non supprimés, ayant une variante active ; une branche de catégories sans produit visible est masquée. Recherche, filtres, tri et pagination sont faits par MySQL, sans cache pour le moment.
 - Le panier ne garde sur l'appareil que les articles et les quantités ; [CartQuote](app/Domain/Cart/CartQuote.php) calcule avec les prix et le stock actuels, sans rien réserver.
-- La page de livraison contrôle la saisie avec les mêmes règles que `CreateOrder`, puis montre le message WhatsApp. **Aucune commande n'est créée ni envoyée.**
-- Comparateur, codes de réduction et WhatsApp sont désactivés. Les cases « sauvegarder » et « offres » sont sans effet.
+- La page de livraison **enregistre la commande** (voir [Commandes](#commandes)).
+- Comparateur et codes de réduction sont désactivés. Les cases « sauvegarder » et « offres » sont désactivées.
 - Le catalogue et les photos se saisissent dans l'[administration](#administration-du-catalogue-et-du-stock). Un produit sans photo montre une image neutre.
 
 ```powershell
@@ -49,7 +50,7 @@ npm install
 npm run build
 ```
 
-Dans l'application Claude, la configuration `gaby-web` de `.claude/launch.json` lance l'aperçu sur http://127.0.0.1:8000. Autrement : `php artisan serve`, avec `SESSION_DRIVER=file` et `CACHE_STORE=array` tant qu'aucune base n'est configurée.
+Dans l'application Claude, la configuration `gaby-web` de `.claude/launch.json` lance l'aperçu sur http://127.0.0.1:8001. Autrement : `php artisan serve --port=8001`, avec `SESSION_DRIVER=file` et `CACHE_STORE=array` tant qu'aucune base n'est configurée.
 
 ## Préparer
 
@@ -82,7 +83,7 @@ Ils sont réservés à un poste de **développement**. Le mot de passe de `gaby_
 
 Après la connexion, un client revient à **l'accueil** (ou à la page qui l'avait demandée) ; l'icône ronde en haut ouvre son compte. Il reste connecté tant qu'il revient ([durées](../docs/securite.md#connexion)).
 
-La commande en ligne n'étant pas ouverte, la liste des commandes reste vide dans l'aperçu. Les suggestions proposent des articles disponibles des mêmes catégories que les favoris.
+Les suggestions proposent des articles disponibles des mêmes catégories que les favoris.
 
 Comme la boutique, ces pages sont **introuvables hors développement** pour le moment. Les règles sont dans [Sécurité](../docs/securite.md#connexion).
 
@@ -129,14 +130,26 @@ Après la connexion de l'équipe, introuvable hors développement pour le moment
 
 `/equipe/demande`, pour le propriétaire et le gérant : par produit, les **unités livrées**, les **unités commandées** (commandes non annulées) et les **favoris**, sur 30 jours, 90 jours ou depuis le début. Uniquement des totaux, sans nom de client.
 
-Tant que la commande en ligne n'est pas ouverte, seuls les favoris donnent un indice. Les ventes en boutique ou par WhatsApp ne sont pas comptées, les retours pas encore déduits, et les consultations de pages ne sont pas mesurées.
+Tant qu'aucune commande n'est enregistrée, seuls les favoris donnent un indice. Les ventes en boutique ou par WhatsApp ne sont pas comptées, les retours pas encore déduits, et les consultations de pages ne sont pas mesurées.
+
+## Commandes
+
+**Client.** Il faut une session **Google**. La page `/commande` enregistre la commande avec [CreateOrder](app/Domain/Orders/CreateOrder.php) : prix et stock recalculés par le serveur, une seule commande même en cas de double envoi, 3 commandes en attente au plus. Il arrive ensuite sur un récapitulatif, visible de lui seul, avec le message WhatsApp à envoyer ou à copier. Le panier de l'appareil est vidé à ce moment-là.
+
+- **Numéro de la boutique :** ligne `SHOP_WHATSAPP_NUMBER` du fichier `.env` (jamais dans le code ni dans Git). Vide : le client peut seulement copier le message.
+- L'application n'envoie **aucun message elle-même** et ne sait pas si le client l'a envoyé : surveillez les commandes en attente.
+
+**Équipe** (`/equipe/commandes`), selon les [rôles](../docs/administration.md#rôles-du-personnel) : les attentes en premier ; confirmation et étapes ; livreur ; encaissements et remboursements, et annulation avec motif (propriétaire et gérant) ; message WhatsApp préparé pour le client. Un livreur ne voit que ses livraisons à faire.
+
+**Avant d'ouvrir à de vrais clients :** remplacer les zones de livraison d'exemple ; rédiger les conditions de vente (la page les annonce « à rédiger ») ; confirmer les moyens de paiement ; installer la tâche cron d'expiration. **Pas encore fait :** modification d'une commande, codes de réduction, alerte de nouvelle commande, suivi « client prévenu », date prévue et échecs de livraison, retours, panier enregistré avec le compte.
 
 ## Partager un produit sur les réseaux sociaux
 
 Bouton **Partager** de la liste des produits ou de la fiche, pour le propriétaire et le gérant. Réseaux proposés : WhatsApp, Facebook, Instagram et TikTok.
 
 - Le texte reprend le nom, la description, les caractéristiques, le prix à l'unité, le prix de gros avec sa quantité minimale et la **quantité en stock**, pour chaque variante proposée à la vente. Chaque partie peut être retirée et le texte retouché ; les retouches ne sont pas enregistrées. La quantité est celle du moment : une publication en ligne ne se met pas à jour.
-- Les photos sont fournies en **JPEG** (certains réseaux refusent le WebP).
+- **L'affiche prête** réunit en une seule image la photo choisie, le nom, les caractéristiques, les prix, la quantité et « Livraison à Yaoundé ». Deux formats : **publication** (1080 × 1350) et **statut et story** (1080 × 1920). Elle suit les mêmes cases que le texte, sauf la description (trop longue pour une image), et non les retouches du texte. S'il y a trop de variantes pour la place, l'affiche et la page le disent. Elle est dessinée dans le navigateur (`resources/js/affiche.js`) et n'est pas enregistrée.
+- Les photos sont fournies en **JPEG** (certains réseaux refusent le WebP), sur fond blanc si l'image d'origine est transparente. Les photos seules sont facultatives : seule l'affiche est jointe au départ.
 - **Rien n'est publié automatiquement** et aucun identifiant de réseau social n'est demandé : la personne publie elle-même dans l'application choisie.
 - **Sur un appareil qui sait transmettre des fichiers** (surtout les téléphones, en `https`), un bouton ouvre la liste des applications avec les photos et le texte. Certaines applications ignorent le texte : il est aussi copié, il suffit de le coller.
 - **Sinon**, on télécharge les photos, on copie le texte et on ouvre le site du réseau. WhatsApp accepte en plus le texte seul par un lien.
@@ -146,7 +159,7 @@ Bouton **Partager** de la liste des produits ou de la fiche, pour le propriétai
 
 ## Essayer sur un téléphone
 
-Un tunnel de développement (par exemple le panneau **Ports** de VS Code, port 8000) rend l'aperçu accessible au téléphone.
+Un tunnel de développement (par exemple le panneau **Ports** de VS Code, port 8001) rend l'aperçu accessible au téléphone.
 
 - **Gardez le tunnel privé** (*Port Visibility → Private*) et fermez-le après l'essai. **Public, il donne l'aperçu à toute personne qui connaît son adresse.**
 - Avec un tunnel, gardez `APP_DEBUG=false` dans `.env` : les pages d'erreur de débogage montrent des détails internes.

@@ -32,6 +32,7 @@ class ShareController extends StaffController
         return $this->page('equipe.partager', $data + [
             'parts' => $parts,
             'text' => ShareText::build($data, $parts),
+            'poster' => ShareText::poster($data, $parts),
             'noWholesale' => ! array_filter($active, fn (object $v) => $v->wholesale_price !== null),
         ]);
     }
@@ -48,8 +49,13 @@ class ShareController extends StaffController
         $source = $bytes === null ? false : @imagecreatefromstring($bytes);
         abort_if($source === false, 404);
 
+        // Le JPEG n'a pas de transparence : sans fond blanc, les zones transparentes sortent en noir.
+        $flat = imagecreatetruecolor(imagesx($source), imagesy($source));
+        imagefill($flat, 0, 0, imagecolorallocate($flat, 255, 255, 255));
+        imagecopy($flat, $source, 0, 0, 0, 0, imagesx($source), imagesy($source));
+
         ob_start();
-        imagejpeg($source, null, 90);
+        imagejpeg($flat, null, 90);
         $jpeg = (string) ob_get_clean();
 
         return response($jpeg, 200, [

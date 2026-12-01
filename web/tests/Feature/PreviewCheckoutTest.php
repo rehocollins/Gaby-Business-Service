@@ -9,7 +9,7 @@ use Tests\Support\UsesDemoCatalog;
 use Tests\TestCase;
 
 /**
- * Aperçu du panier et de la livraison. Poivre 100 g : 2 500 FCFA, 2 000 dès
+ * Le panier et son devis : rien n'y est écrit (la commande est dans CheckoutOrderTest). Poivre 100 g : 2 500 FCFA, 2 000 dès
  * 12 unités, 60 en stock. Zone A : 1 000 FCFA, gratuite dès 50 000.
  */
 class PreviewCheckoutTest extends TestCase
@@ -98,61 +98,6 @@ class PreviewCheckoutTest extends TestCase
         }
     }
 
-    public function test_a_valid_delivery_shows_the_whatsapp_message_without_creating_anything(): void
-    {
-        $response = $this->postJson('/commande/apercu', $this->order());
-
-        $response->assertOk();
-        $message = $response->json('message');
-        $this->assertStringContainsString('12 × Poivre de Penja (exemple) 100 g', $message);
-        $this->assertStringContainsString('Livraison à domicile (Yaoundé — Zone A (exemple), Quartier inventé)', $message);
-        $this->assertStringContainsString('Paiement : à la livraison', $message);
-        $this->assertStringContainsString('APERÇU', $message);
-        // Ni adresse de facturation ni second numéro dans le message.
-        $this->assertStringNotContainsString('000 000 001', $message);
-    }
-
-    public function test_pickup_needs_no_address(): void
-    {
-        $input = array_merge($this->order(), [
-            'fulfillment_method' => 'pickup', 'pickup_location_id' => $this->pickupId(), 'expected_total' => 24000,
-            'city' => null, 'neighborhood' => null, 'landmark' => null, 'delivery_zone_id' => null,
-        ]);
-
-        $this->postJson('/commande/apercu', $input)->assertOk()->assertSee('Retrait en boutique', false);
-    }
-
-    public function test_missing_and_invalid_fields_are_reported_in_french(): void
-    {
-        $response = $this->postJson('/commande/apercu', ['items' => [$this->item()], 'fulfillment_method' => 'delivery', 'expected_total' => 0]);
-
-        $response->assertStatus(422)->assertJsonValidationErrors([
-            'contact', 'first_name', 'last_name', 'whatsapp_phone', 'city', 'neighborhood', 'landmark', 'delivery_zone_id', 'payment_choice',
-        ]);
-        $this->assertSame('Ce champ est obligatoire.', $response->json('errors.first_name.0'));
-
-        $this->postJson('/commande/apercu', array_merge($this->order(), ['city' => 'Douala']))
-            ->assertJsonValidationErrors(['city' => 'La livraison est assurée à Yaoundé uniquement.']);
-        $this->postJson('/commande/apercu', array_merge($this->order(), ['contact' => 'abc']))
-            ->assertJsonValidationErrors(['contact' => 'Indiquez un numéro de téléphone ou une adresse e-mail valide.']);
-        $this->postJson('/commande/apercu', array_merge($this->order(), ['whatsapp_phone' => '12']))
-            ->assertJsonValidationErrors(['whatsapp_phone']);
-    }
-
-    public function test_a_different_billing_address_must_be_complete(): void
-    {
-        $this->postJson('/commande/apercu', array_merge($this->order(), ['billing_address' => ['country' => 'France']]))
-            ->assertJsonValidationErrors(['billing_address.first_name', 'billing_address.address', 'billing_address.city']);
-    }
-
-    public function test_a_changed_total_or_unavailable_choice_is_refused(): void
-    {
-        $this->postJson('/commande/apercu', array_merge($this->order(), ['expected_total' => 1]))
-            ->assertStatus(422)->assertJsonValidationErrors(['items']);
-        $this->postJson('/commande/apercu', array_merge($this->order(), ['delivery_zone_id' => 99]))
-            ->assertStatus(422)->assertJsonValidationErrors(['delivery_zone_id']);
-    }
-
     public function test_everything_is_hidden_in_production(): void
     {
         $this->app['env'] = 'production';
@@ -162,10 +107,9 @@ class PreviewCheckoutTest extends TestCase
         // Sans jeton CSRF, l'envoi est refusé d'emblée.
         $this->postJson('/panier/devis', ['items' => [$this->item()]])->assertStatus(419);
 
-        // Même avec un jeton valide, l'aperçu reste introuvable.
+        // Même avec un jeton valide, la page reste introuvable.
         $this->withSession(['_token' => 'jeton-essai'])->withHeader('X-CSRF-TOKEN', 'jeton-essai');
         $this->postJson('/panier/devis', ['items' => [$this->item()]])->assertNotFound();
-        $this->postJson('/commande/apercu', $this->order())->assertNotFound();
     }
 
     public function test_the_quote_follows_the_current_database_values(): void
@@ -187,19 +131,20 @@ class PreviewCheckoutTest extends TestCase
 
     public function test_withdrawn_products_zones_and_pickups_are_refused(): void
     {
-        $order = $this->order();
+        $items = [$this->item(q: 12)];
+        $zone = $this->zoneId('A');
         $this->watching = false;
         DB::table('delivery_zones')->update(['active' => false]);
         DB::table('pickup_locations')->update(['active' => false]);
         $this->watching = true;
 
-        $this->postJson('/commande/apercu', $order)->assertStatus(422)->assertJsonValidationErrors(['delivery_zone_id']);
+        $this->quote($items, ['fulfillment_method' => 'delivery', 'delivery_zone_id' => $zone])->assertJson(['delivery_chosen' => false]);
         $this->get('/commande')->assertSee('Aucune zone de livraison')->assertDontSee('Retrait en boutique');
 
         $this->watching = false;
         DB::table('products')->where('slug', 'poivre-de-penja')->update(['published' => false]);
         $this->watching = true;
-        $this->quote($order['items'])->assertJson(['valid' => false, 'total_amount' => 0])
+        $this->quote($items)->assertJson(['valid' => false, 'total_amount' => 0])
             ->assertJsonPath('lines.0.name', 'Article indisponible');
     }
 
@@ -222,16 +167,5 @@ class PreviewCheckoutTest extends TestCase
     private function quote(array $items, array $extra = []): TestResponse
     {
         return $this->postJson('/panier/devis', ['items' => $items] + $extra);
-    }
-
-    /** @return array<string, mixed> données entièrement inventées */
-    private function order(): array
-    {
-        return [
-            'items' => [$this->item(q: 12)], 'fulfillment_method' => 'delivery', 'delivery_zone_id' => $this->zoneId('A'), 'expected_total' => 25000,
-            'contact' => 'essai@example.test', 'first_name' => 'Prénom', 'last_name' => 'Inventé',
-            'whatsapp_phone' => '+000 000 000 000', 'secondary_phone' => '+000 000 001', 'city' => 'Yaoundé',
-            'neighborhood' => 'Quartier inventé', 'landmark' => 'Repère inventé', 'payment_choice' => 'on_delivery',
-        ];
     }
 }

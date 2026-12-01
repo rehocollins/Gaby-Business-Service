@@ -6,6 +6,7 @@
 
 <x-mise-en-page :titre="$staff ? 'Connexion de l’équipe' : 'Connexion'">
     <div class="conteneur max-w-md py-10">
+        <img src="/images/marque/logo-horizontal.webp" alt="Gaby Business &amp; Services — Yaoundé · Vos achats, notre expertise" width="800" height="236" class="mx-auto mb-8 h-auto w-full max-w-xs">
         <h1 class="text-2xl font-bold text-vert">{{ $staff ? 'Espace équipe' : 'Se connecter' }}</h1>
 
         @if (! $firebase)

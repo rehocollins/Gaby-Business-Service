@@ -11,6 +11,18 @@ enum OrderStatus: string
     case Delivered = 'delivered';
     case Cancelled = 'cancelled';
 
+    public function label(): string
+    {
+        return match ($this) {
+            self::Pending => 'En attente de confirmation',
+            self::Confirmed => 'Confirmée',
+            self::Delivering => 'En livraison',
+            self::Ready => 'Prête à retirer',
+            self::Delivered => 'Livrée',
+            self::Cancelled => 'Annulée',
+        };
+    }
+
     /** Passages autorisés. « fulfillment » vaut delivery ou pickup. */
     public function canBecome(self $to, string $fulfillment): bool
     {

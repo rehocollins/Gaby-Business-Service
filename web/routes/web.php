@@ -1,11 +1,12 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\FavoriteController;
-use App\Http\Controllers\PreviewCheckoutController;
 use App\Http\Controllers\PreviewShopController;
 use App\Http\Controllers\Staff\CategoryController;
 use App\Http\Controllers\Staff\DemandController;
+use App\Http\Controllers\Staff\OrderController;
 use App\Http\Controllers\Staff\ProductController;
 use App\Http\Controllers\Staff\ProductPhotoController;
 use App\Http\Controllers\Staff\ShareController;
@@ -24,13 +25,16 @@ Route::middleware(PreviewOnly::class)->controller(PreviewShopController::class)-
     Route::get('/produit/{slug}', 'product')->name('product');
 });
 
-// Panier et livraison : aperçu aussi. Les envois sont protégés contre le CSRF et limités en débit.
-Route::middleware(PreviewOnly::class)->controller(PreviewCheckoutController::class)->group(function () {
+// Panier et commande. Les envois sont protégés contre le CSRF et limités en débit.
+// Enregistrer ou relire une commande : clients connectés avec Google, chacun les siennes.
+Route::middleware(PreviewOnly::class)->controller(CheckoutController::class)->group(function () {
     Route::get('/panier', 'cart')->name('cart');
     Route::get('/commande', 'checkout')->name('checkout');
-    Route::middleware('throttle:120,1')->group(function () {
-        Route::post('/panier/devis', 'quote')->name('cart.quote');
-        Route::post('/commande/apercu', 'validateOrder')->name('checkout.preview');
+    Route::get('/commande/connexion', 'signIn')->name('checkout.signin');
+    Route::post('/panier/devis', 'quote')->middleware('throttle:120,1')->name('cart.quote');
+    Route::middleware(['auth', RequireGoogle::class])->group(function () {
+        Route::post('/commande', 'store')->middleware('throttle:20,1')->name('checkout.store');
+        Route::get('/commande/{number}/confirmation', 'confirmation')->where('number', 'GBS-[0-9]{6,}')->name('order.confirmation');
     });
 });
 
@@ -57,7 +61,16 @@ Route::middleware(PreviewOnly::class)->controller(FavoriteController::class)->gr
 });
 
 // Administration du catalogue et du stock. Droit vérifié ici, puis de nouveau par chaque service.
-Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo'])->group(function () {
+Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('equipe')->whereNumber(['product', 'category', 'variant', 'photo', 'order'])->group(function () {
+    // Commandes : tout le personnel y entre. Un livreur ne voit que les siennes ; chaque action revérifie le rôle.
+    Route::controller(OrderController::class)->group(function () {
+        Route::get('/commandes', 'index')->name('staff.orders');
+        Route::get('/commandes/{order}', 'show')->name('staff.order');
+        Route::post('/commandes/{order}/statut', 'status')->name('staff.order.status');
+        Route::post('/commandes/{order}/annuler', 'cancel')->name('staff.order.cancel');
+        Route::post('/commandes/{order}/livreur', 'courier')->name('staff.order.courier');
+        Route::post('/commandes/{order}/paiement', 'payment')->name('staff.order.payment');
+    });
     Route::middleware(RequireAbility::class.':manage_catalog')->group(function () {
         Route::get('/demande', DemandController::class)->name('staff.demand');
         Route::controller(CategoryController::class)->group(function () {

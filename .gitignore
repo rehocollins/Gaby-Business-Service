@@ -27,3 +27,6 @@ build/
 Thumbs.db
 .idea/
 .claude/settings.local.json
+
+# Graphe local produit par graphify (régénérable)
+graphify-out/

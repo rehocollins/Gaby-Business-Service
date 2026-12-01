@@ -52,10 +52,11 @@
                                     Rien à payer
                                 @endif
                             </p>
+                            <p class="mt-1"><a href="{{ route('order.confirmation', $order['number']) }}" class="text-vert underline">Voir le récapitulatif</a></p>
                         </article>
                     @empty
                         <p class="mt-3 rounded-xl border border-dashed border-neutral-300 p-4 text-sm text-neutral-600">
-                            Aucune commande pour l’instant. La commande en ligne n’est pas encore ouverte.
+                            Aucune commande pour l’instant.
                         </p>
                     @endforelse
 

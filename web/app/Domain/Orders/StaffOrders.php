@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Domain\Orders;
+
+use App\Domain\Staff\Role;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Les commandes vues par l'équipe. Un livreur ne voit que les SIENNES, encore à
+ * livrer (docs/administration.md) ; les actions sont revérifiées par chaque service.
+ */
+final class StaffOrders
+{
+    public const PER_PAGE = 20;
+
+    public const OPEN = 'a-traiter';
+
+    public const ALL = 'toutes';
+
+    private const OPEN_STATUSES = ['pending', 'confirmed', 'delivering', 'ready'];
+
+    public function paginate(Role $role, int $actorId, string $filter): LengthAwarePaginator
+    {
+        $query = $this->visible($role, $actorId);
+        if ($filter === self::OPEN) {
+            $query->whereIn('status', self::OPEN_STATUSES);
+        } elseif ($filter !== self::ALL) {
+            $query->where('status', $filter);
+        }
+
+        // Les attentes d'abord, la plus proche de l'expiration en premier ; puis les plus récentes.
+        return $query->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE WHEN status = 'pending' THEN expires_at END")
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE)->withQueryString();
+    }
+
+    /** @return array<string, int> nombre de commandes visibles par statut */
+    public function counts(Role $role, int $actorId): array
+    {
+        return $this->visible($role, $actorId)->groupBy('status')->selectRaw('status, COUNT(*) AS total')
+            ->pluck('total', 'status')->map(fn ($n) => (int) $n)->all();
+    }
+
+    public function find(Role $role, int $actorId, int $orderId): ?object
+    {
+        return $this->visible($role, $actorId)->where('id', $orderId)->first();
+    }
+
+    public function items(int $orderId): Collection
+    {
+        return DB::table('order_items')->where('order_id', $orderId)->orderBy('id')->get();
+    }
+
+    public function events(int $orderId): Collection
+    {
+        return DB::table('order_events')->leftJoin('users', 'users.id', '=', 'order_events.user_id')
+            ->where('order_id', $orderId)->orderBy('order_events.id')
+            ->get(['order_events.*', 'users.name as author']);
+    }
+
+    public function payments(int $orderId): Collection
+    {
+        return DB::table('payments')->leftJoin('users', 'users.id', '=', 'payments.user_id')
+            ->where('order_id', $orderId)->orderBy('payments.id')
+            ->get(['payments.*', 'users.name as author']);
+    }
+
+    /** @return Collection<int, object{id: int, name: string}> */
+    public function couriers(): Collection
+    {
+        return DB::table('users')->where('role', Role::Courier->value)->whereNull('disabled_at')->orderBy('name')->get(['id', 'name']);
+    }
+
+    private function visible(Role $role, int $actorId): Builder
+    {
+        $query = DB::table('orders');
+
+        return $role === Role::Courier
+            ? $query->where('courier_id', $actorId)->where('fulfillment_method', 'delivery')->whereIn('status', ['confirmed', 'delivering'])
+            : $query;
+    }
+}

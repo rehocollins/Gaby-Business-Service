@@ -26,24 +26,12 @@ final class CustomerOrders
         return $page->through(fn (object $order) => [
             'number' => $order->number,
             'date' => $order->created_at,
-            'status' => self::statusLabel(OrderStatus::from($order->status)),
+            'status' => OrderStatus::from($order->status)->label(),
             'total' => (int) $order->total,
             'balance' => Balance::of($order),
             'items' => $items->get($order->id, collect())->map(fn ($i) => [
                 'name' => $i->product_name, 'label' => $i->variant_label, 'quantity' => (int) $i->quantity,
             ])->all(),
         ]);
-    }
-
-    private static function statusLabel(OrderStatus $status): string
-    {
-        return match ($status) {
-            OrderStatus::Pending => 'En attente de confirmation',
-            OrderStatus::Confirmed => 'Confirmée',
-            OrderStatus::Delivering => 'En livraison',
-            OrderStatus::Ready => 'Prête à retirer',
-            OrderStatus::Delivered => 'Livrée',
-            OrderStatus::Cancelled => 'Annulée',
-        };
     }
 }

@@ -121,7 +121,7 @@ Copiez `web/.env.example` vers `web/.env`. Principales valeurs (les noms propres
 ```
 APP_ENV=local
 APP_DEBUG=true
-APP_URL=http://127.0.0.1:8000
+APP_URL=http://127.0.0.1:8001
 
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
@@ -224,7 +224,7 @@ La création des paramètres initiaux et du premier propriétaire passera par de
 Lancez ensuite chacune de ces commandes dans son propre terminal. Les quatre premières depuis `web/` :
 
 ```powershell
-php artisan serve
+php artisan serve --port=8001
 ```
 
 ```powershell
@@ -245,7 +245,7 @@ La cinquième depuis la racine du dépôt :
 firebase emulators:start
 ```
 
-La boutique est accessible sur **http://127.0.0.1:8000**. Vite (port 5173) sert uniquement les fichiers CSS et JavaScript.
+La boutique est accessible sur **http://127.0.0.1:8001**. Vite (port 5173) sert uniquement les fichiers CSS et JavaScript.
 
 Reliez Laravel (y compris l'appel REST vers Firestore) et le JavaScript aux émulateurs. **Vérifiez qu'aucun essai n'écrit dans le projet de production.**
 

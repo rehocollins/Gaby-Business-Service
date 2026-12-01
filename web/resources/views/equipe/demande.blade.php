@@ -6,7 +6,7 @@
 <x-equipe titre="Produits les plus demandés">
     @if (! $hasOrders)
         <p class="mt-3 rounded-xl border border-or bg-white p-3 text-sm">
-            <strong>Pas encore de commandes</strong> dans l’application : la commande en ligne n’est pas ouverte. Pour le moment, seuls les <strong>favoris</strong> donnent un indice. Les ventes faites en boutique ou sur WhatsApp ne sont pas comptées ici.
+            <strong>Pas encore de commandes</strong> dans l’application : aucune commande n’a encore été enregistrée. Pour le moment, seuls les <strong>favoris</strong> donnent un indice. Les ventes faites en boutique ou sur WhatsApp ne sont pas comptées ici.
         </p>
     @endif
 

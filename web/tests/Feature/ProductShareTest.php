@@ -128,6 +128,59 @@ class ProductShareTest extends TestCase
         $this->get('/equipe/produits/999999/partager')->assertNotFound();
     }
 
+    public function test_the_poster_gets_the_same_facts_as_the_text_without_the_description(): void
+    {
+        $this->assertSame([
+            'nom' => 'Djansang entier',
+            'details' => ['Poids : 100 g'],
+            'choix' => [['nom' => null, 'prix' => '2 500 FCFA', 'lignes' => ['Prix de gros : 2 000 FCFA l’unité, à partir de 10', 'Quantité disponible : 20']]],
+            'livraison' => 'Livraison à Yaoundé',
+        ], $this->poster($this->share()));
+
+        $poster = $this->poster($this->share('?choix=1&contenu[]=quantite'));
+        $this->assertSame([], $poster['details']);
+        $this->assertSame([['nom' => null, 'prix' => null, 'lignes' => ['Quantité disponible : 20']]], $poster['choix']);
+
+        // Rien de coché : il reste le nom et la livraison.
+        $this->assertSame([], $this->poster($this->share('?choix=1'))['choix']);
+    }
+
+    public function test_the_page_shows_the_poster_even_for_a_product_without_a_photo(): void
+    {
+        $this->share()->assertOk()
+            ->assertSee('L’affiche prête')
+            ->assertSee('<canvas id="affiche"', false)
+            ->assertSee('data-photo-principale=""', false);
+    }
+
+    public function test_a_name_cannot_break_out_of_the_poster_data(): void
+    {
+        $name = '"><script>alert(1)</script>';
+        DB::table('products')->where('id', $this->product)->update(['name' => $name]);
+
+        $response = $this->share()->assertDontSee('<script>alert(1)</script>', false);
+
+        $this->assertSame($name, $this->poster($response)['nom']);
+    }
+
+    public function test_transparent_areas_of_a_photo_become_white_in_the_jpeg(): void
+    {
+        $source = imagecreatetruecolor(900, 700);
+        imagealphablending($source, false);
+        imagesavealpha($source, true);
+        imagefill($source, 0, 0, imagecolorallocatealpha($source, 0, 0, 0, 127));
+        $file = tempnam(sys_get_temp_dir(), 'png');
+        imagepng($source, $file);
+        $this->post("/equipe/produits/$this->product/photos", ['photos' => [new UploadedFile($file, 'detoure.png', 'image/png', null, true)]])->assertSessionHas('succes');
+        $photo = (int) DB::table('product_images')->value('id');
+
+        $jpeg = imagecreatefromstring($this->get("/equipe/produits/$this->product/photos/$photo/jpeg")->assertOk()->getContent());
+        unlink($file);
+
+        $color = imagecolorsforindex($jpeg, imagecolorat($jpeg, 450, 350));
+        $this->assertGreaterThan(245, min($color['red'], $color['green'], $color['blue']));
+    }
+
     public function test_only_owner_and_manager_can_prepare_a_share(): void
     {
         $this->signInAs($this->staffUser('manager'));
@@ -154,6 +207,14 @@ class ProductShareTest extends TestCase
         $this->assertSame(1, preg_match('#<textarea id="texte-partage"[^>]*>(.*?)</textarea>#s', $response->getContent(), $found));
 
         return html_entity_decode($found[1], ENT_QUOTES | ENT_HTML5);
+    }
+
+    /** @return array<string, mixed> */
+    private function poster(TestResponse $response): array
+    {
+        $this->assertSame(1, preg_match('#data-affiche="([^"]*)"#', $response->getContent(), $found));
+
+        return json_decode(html_entity_decode($found[1], ENT_QUOTES | ENT_HTML5), true, flags: JSON_THROW_ON_ERROR);
     }
 
     private function setVariant(array $values): void

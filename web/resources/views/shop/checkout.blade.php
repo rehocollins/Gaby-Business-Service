@@ -1,9 +1,13 @@
 @php use App\Support\Money; @endphp
 
 <x-mise-en-page titre="Livraison et validation">
-    <div class="conteneur" data-page-commande data-devis="{{ route('cart.quote', [], false) }}" data-envoi="{{ route('checkout.preview', [], false) }}">
+    <div class="conteneur" data-page-commande data-devis="{{ route('cart.quote', [], false) }}" @if ($customer) data-envoi="{{ route('checkout.store', [], false) }}" @endif>
         <h1 class="pt-6 text-2xl font-bold">Livraison et validation</h1>
-        <p class="mt-2 rounded-xl bg-creme p-3 text-sm">Dans la version finale, la connexion Google sera demandée avant la validation. <strong>Pour l’essai, saisissez des informations inventées.</strong></p>
+        @if ($staffSession)
+            <p class="mt-2 rounded-xl bg-creme p-3 text-sm font-semibold">Vous êtes connecté avec un compte de l’équipe. Pour commander, déconnectez-vous puis connectez-vous avec Google.</p>
+        @elseif (! $customer)
+            <p class="mt-2 rounded-xl bg-creme p-3 text-sm">Pour commander, <a href="{{ route('checkout.signin') }}" class="font-bold text-vert underline">connectez-vous avec Google</a>. Votre panier reste sur cet appareil.</p>
+        @endif
         <noscript><p class="mt-4 rounded-xl bg-creme p-4">Cette page a besoin de JavaScript.</p></noscript>
 
         <div data-vide class="mt-6 rounded-xl border border-dashed border-neutral-300 p-10 text-center" hidden>
@@ -33,8 +37,8 @@
             <form data-formulaire novalidate class="space-y-8 lg:w-3/5">
                 <section>
                     <h2 class="text-lg font-bold">Contact</h2>
-                    <x-champ nom="contact" auto="on" libelle="Téléphone ou e-mail" aide="Utilisé pour le suivi de votre commande." class="mt-3"/>
-                    <label class="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" name="offres_email" class="mt-1 size-4 accent-vert"> Envoyez-moi les offres par e-mail.</label>
+                    <x-champ nom="contact" auto="on" libelle="Téléphone ou e-mail" aide="Utilisé pour le suivi de votre commande." :valeur="$prefill['contact']" class="mt-3"/>
+                    <label class="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" name="offres_email" disabled class="mt-1 size-4 accent-vert"> Envoyez-moi les offres par e-mail (bientôt).</label>
                 </section>
 
                 <section>
@@ -53,8 +57,8 @@
                     <h2 class="text-lg font-bold">Coordonnées</h2>
                     <div class="mt-3 grid gap-3 sm:grid-cols-2">
                         <x-champ nom="country" auto="country-name" libelle="Pays/région" valeur="Cameroun" :fige="true" data-mode="delivery" class="sm:col-span-2"/>
-                        <x-champ nom="first_name" auto="given-name" libelle="Prénom" max="100"/>
-                        <x-champ nom="last_name" auto="family-name" libelle="Nom" max="100"/>
+                        <x-champ nom="first_name" auto="given-name" libelle="Prénom" max="100" :valeur="$prefill['first_name']"/>
+                        <x-champ nom="last_name" auto="family-name" libelle="Nom" max="100" :valeur="$prefill['last_name']"/>
                         <x-champ nom="city" auto="address-level2" libelle="Ville" valeur="Yaoundé" :fige="true" data-mode="delivery"/>
                         <x-champ nom="neighborhood" auto="address-level3" libelle="Quartier" max="120" data-mode="delivery"/>
                         <x-champ nom="landmark" libelle="Point de repère" max="255" data-mode="delivery" class="sm:col-span-2"/>
@@ -62,8 +66,8 @@
                         <x-champ nom="secondary_phone" libelle="2ᵉ numéro ou celui d’un proche" type="tel" max="32" :facultatif="true" class="sm:col-span-2"/>
                         <x-champ nom="note" libelle="Note pour la commande" max="1000" :facultatif="true" class="sm:col-span-2"/>
                     </div>
-                    <label class="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" name="sauvegarder" class="mt-1 size-4 accent-vert"> Sauvegarder mes coordonnées pour la prochaine fois</label>
-                    <label class="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" name="offres_whatsapp" class="mt-1 size-4 accent-vert"> Recevoir les offres et rappels Gaby sur WhatsApp</label>
+                    <label class="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" name="sauvegarder" disabled class="mt-1 size-4 accent-vert"> Sauvegarder mes coordonnées pour la prochaine fois (bientôt)</label>
+                    <label class="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" name="offres_whatsapp" disabled class="mt-1 size-4 accent-vert"> Recevoir les offres et rappels Gaby sur WhatsApp (bientôt)</label>
                 </section>
 
                 <section data-mode="delivery">
@@ -156,21 +160,15 @@
                 <section>
                     <p data-erreur role="alert" class="mb-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-epice" hidden></p>
                     <p class="text-sm">En validant, j’accepte les conditions de vente <span class="text-neutral-500">(à rédiger)</span>.</p>
-                    <button data-valider class="bouton-principal mt-3 w-full text-base">VALIDER LA COMMANDE</button>
-                    <p class="mt-2 text-center text-xs text-neutral-500">Aperçu : la validation contrôle la saisie, sans rien enregistrer ni envoyer.</p>
+                    @if ($customer)
+                        <button data-valider class="bouton-principal mt-3 w-full text-base">VALIDER LA COMMANDE</button>
+                    @elseif (! $staffSession)
+                        <a href="{{ route('checkout.signin') }}" class="bouton-principal mt-3 w-full text-base">SE CONNECTER AVEC GOOGLE POUR VALIDER</a>
+                    @endif
                     <p class="mt-1 text-center text-xs text-neutral-500">Conditions générales et politiques : à rédiger.</p>
                 </section>
             </form>
         </div>
-
-        <section data-confirmation class="mx-auto mt-6 max-w-xl rounded-2xl border border-neutral-200 p-6" tabindex="-1" hidden>
-            <h2 class="text-xl font-bold text-vert">Saisie valide ✓</h2>
-            <p class="mt-2 text-sm"><strong>Aperçu seulement : aucune commande n’a été créée et aucun message n’a été envoyé.</strong></p>
-            <p class="mt-4 text-sm">Voici à quoi ressemblerait le message WhatsApp :</p>
-            <pre data-message class="mt-2 whitespace-pre-wrap rounded-xl bg-creme p-4 text-xs"></pre>
-            <button type="button" disabled class="bouton-principal mt-4 w-full">Envoyer sur WhatsApp (bientôt)</button>
-            <a href="{{ route('home') }}" class="mt-3 block text-center text-sm text-vert underline">Retour à la boutique</a>
-        </section>
 
         <template data-modele-ligne><x-ligne-panier/></template>
     </div>

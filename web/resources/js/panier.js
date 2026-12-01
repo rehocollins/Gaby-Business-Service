@@ -69,6 +69,7 @@ async function envoyer(url, corps) {
 }
 
 const messageStatut = (statut) => {
+    if (statut === 401 || statut === 403) return 'Votre connexion a expiré. Rechargez la page et connectez-vous avec Google.';
     if (statut === 419) return 'La page a expiré. Rechargez-la.';
     if (statut === 429) return 'Trop de demandes. Patientez une minute.';
     return 'Une erreur est survenue. Vérifiez votre connexion et réessayez.';
@@ -175,10 +176,63 @@ function pagePanier(page) {
     actualiser();
 }
 
+const CLE_DEMANDE = 'gaby-demande';
+
+/** Résumé court d'un texte (FNV-1a) : sert à reconnaître une demande inchangée, sans la garder. */
+const empreinteDe = (texte) => {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < texte.length; i++) h = Math.imul(h ^ texte.charCodeAt(i), 0x01000193) >>> 0;
+    return `${texte.length}-${h.toString(16)}`;
+};
+
+/**
+ * Le même identifiant est renvoyé tant que la demande ne change pas (double appui, coupure) :
+ * le serveur ne crée alors qu'une commande. Il reste sur l'appareil jusqu'à la confirmation.
+ */
+function identifiantDemande(demande) {
+    const empreinte = empreinteDe(JSON.stringify(demande)); // jamais les coordonnées elles-mêmes
+    try {
+        const garde = JSON.parse(localStorage.getItem(CLE_DEMANDE) || 'null');
+        if (garde?.empreinte === empreinte) return garde.id;
+    } catch {
+        /* stockage bloqué ou illisible : nouvel identifiant */
+    }
+    // getRandomValues fonctionne aussi sans https, contrairement à randomUUID.
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (o) => o.toString(16).padStart(2, '0')).join('');
+    try {
+        localStorage.setItem(CLE_DEMANDE, JSON.stringify({ empreinte, id }));
+    } catch {
+        /* navigation privée */
+    }
+    return id;
+}
+
+/** Page de confirmation : la commande est enregistrée, le panier de l'appareil est vidé. */
+function pageConfirmation() {
+    if (document.querySelector('[data-commande-enregistree]')) {
+        ecrire([]);
+        try {
+            localStorage.removeItem(CLE_DEMANDE);
+        } catch {
+            /* rien à retirer */
+        }
+    }
+    document.querySelector('[data-copier-recapitulatif]')?.addEventListener('click', async () => {
+        const dire = document.querySelector('[data-copie]');
+        try {
+            await navigator.clipboard.writeText(document.getElementById('recapitulatif').textContent);
+            dire.textContent = 'Récapitulatif copié.';
+        } catch {
+            dire.textContent = 'Copie impossible : sélectionnez le texte et copiez-le.';
+        }
+    });
+}
+
 function pageCommande(page) {
     const un = (selecteur) => page.querySelector(selecteur);
     const formulaire = un('[data-formulaire]');
-    const bouton = un('[data-valider]');
+    // Visiteur non connecté : pas de bouton de validation, le reste de la page fonctionne.
+    const bouton = un('[data-valider]') ?? document.createElement('button');
     let devis = null;
     let tour = 0;
 
@@ -282,18 +336,20 @@ function pageCommande(page) {
 
     formulaire.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (bouton.disabled) return;
+        if (!page.dataset.envoi || bouton.disabled) return;
         effacerErreurs();
         bouton.disabled = true;
-        const { statut, donnees } = await envoyer(page.dataset.envoi, corps()).catch(() => ({ statut: 0 }));
-        bouton.disabled = false;
+        const demande = corps();
+        demande.request_id = identifiantDemande(demande);
+        const { statut, donnees } = await envoyer(page.dataset.envoi, demande).catch(() => ({ statut: 0 }));
 
         if (statut === 200) {
-            un('[data-message]').textContent = donnees.message;
-            un('[data-contenu]').hidden = true;
-            un('[data-confirmation]').hidden = false;
-            un('[data-confirmation]').focus();
-        } else if (statut === 422 && donnees.errors) {
+            window.location.assign(donnees.redirect); // le panier est vidé sur la page de confirmation
+            return;
+        }
+        bouton.disabled = false;
+        if (statut === 422 && donnees.errors) {
+            if (donnees.errors.items) await actualiser(); // prix ou stock : on remontre le panier à jour
             montrerErreurs(donnees.errors);
         } else {
             alerte(messageStatut(statut));
@@ -317,4 +373,5 @@ export function initialiser() {
     if (panier) pagePanier(panier);
     const commande = document.querySelector('[data-page-commande]');
     if (commande) pageCommande(commande);
+    pageConfirmation();
 }

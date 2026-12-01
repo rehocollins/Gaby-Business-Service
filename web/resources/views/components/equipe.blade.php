@@ -8,6 +8,7 @@
     $liens = array_filter([
         // adresse, libellé, droit, pages qui allument ce lien
         ['staff.home', 'Accueil', true, ['staff.home']],
+        ['staff.orders', 'Commandes', true, ['staff.orders', 'staff.order']],
         ['staff.products', 'Produits', Ability::ManageCatalog->allows($role), ['staff.product', 'staff.product.*', 'staff.products', 'staff.products.*']],
         ['staff.stock', 'Stock', Ability::ViewStock->allows($role), ['staff.stock', 'staff.variant']],
         ['staff.categories', 'Catégories', Ability::ManageCatalog->allows($role), ['staff.categories', 'staff.category']],
@@ -22,6 +23,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>{{ $titre }} · Équipe Gaby</title>
+    <x-icones/>
     @fonts
     @vite(['resources/css/app.css'])
 </head>
@@ -32,7 +34,7 @@
 
     <header class="border-b border-neutral-200 bg-white">
         <div class="conteneur flex flex-wrap items-center justify-between gap-3 py-3">
-            <p class="font-bold text-vert">Gaby · Équipe</p>
+            <p class="flex items-center gap-2 font-bold text-vert"><img src="/images/marque/icone-96.png" alt="" width="32" height="32" class="size-8"> Gaby · Équipe</p>
             <div class="flex items-center gap-3 text-sm">
                 <a href="{{ route('home') }}" class="underline">Voir la boutique</a>
                 <form method="post" action="{{ route('logout') }}">

@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Domain\Orders;
+
+use App\Domain\Payments\Balance;
+use App\Support\Money;
+
+/** Textes WhatsApp, toujours tirés de la commande ENREGISTRÉE. L'application n'envoie rien elle-même. */
+final class OrderMessage
+{
+    /**
+     * Le récapitulatif que le client envoie à la boutique (docs/commandes.md).
+     * Ni adresse de facturation ni second numéro.
+     *
+     * @param  iterable<object>  $items  lignes de order_items
+     */
+    public static function fromCustomer(object $order, iterable $items): string
+    {
+        $lines = ['Bonjour, je souhaite commander chez Gaby Business & Services :'];
+        foreach ($items as $item) {
+            $label = $item->variant_label === 'Standard' ? '' : " $item->variant_label";
+            $lines[] = "- $item->quantity × $item->product_name$label (".Money::fcfa((int) $item->unit_price).') = '.Money::fcfa((int) $item->total);
+        }
+        $delivery = $order->fulfillment_method === 'delivery';
+        $lines[] = $delivery
+            ? "Livraison à domicile ($order->city, $order->neighborhood) : ".((int) $order->delivery_fee === 0 ? 'GRATUIT' : Money::fcfa((int) $order->delivery_fee))
+            : "Retrait en boutique : $order->pickup_name — gratuit";
+        $lines[] = 'Total : '.Money::fcfa((int) $order->total);
+        $lines[] = 'Paiement : '.self::paymentChoice($order);
+        $lines[] = "Commande n° $order->number";
+
+        return implode("\n", $lines);
+    }
+
+    /** Le message que l'équipe prépare pour le client, selon l'état de la commande. */
+    public static function toCustomer(object $order): string
+    {
+        $balance = Balance::of($order);
+        $due = $balance > 0 ? ' Reste à payer : '.Money::fcfa($balance).'.' : '';
+        $text = match (OrderStatus::from($order->status)) {
+            OrderStatus::Pending => "nous avons bien reçu votre commande n° $order->number.",
+            OrderStatus::Confirmed => "votre commande n° $order->number est confirmée. Total : ".Money::fcfa((int) $order->total).".$due",
+            OrderStatus::Delivering => "votre commande n° $order->number est en livraison.$due",
+            OrderStatus::Ready => "votre commande n° $order->number est prête à retirer ($order->pickup_name, $order->pickup_address).$due",
+            OrderStatus::Delivered => "merci pour votre commande n° $order->number.$due",
+            OrderStatus::Cancelled => "votre commande n° $order->number est annulée.".($balance < 0 ? ' Somme à vous rembourser : '.Money::fcfa(-$balance).'.' : ''),
+        };
+
+        return "Bonjour $order->first_name, $text — Gaby Business & Services";
+    }
+
+    public static function paymentChoice(object $order): string
+    {
+        return match (true) {
+            $order->payment_choice === 'advance' => 'd’avance, après confirmation',
+            $order->fulfillment_method === 'delivery' => 'à la livraison',
+            default => 'au retrait',
+        };
+    }
+
+    /** Un lien wa.me demande le numéro avec l'indicatif et sans signes. 9 chiffres : numéro camerounais. */
+    public static function whatsappLink(string $phone, string $text): string
+    {
+        $digits = (string) preg_replace('/\D+/', '', $phone);
+        if (! str_starts_with(trim($phone), '+') && preg_match('/\A[26]\d{8}\z/', $digits) === 1) {
+            $digits = "237$digits";
+        }
+
+        return "https://wa.me/$digits?text=".rawurlencode($text);
+    }
+}

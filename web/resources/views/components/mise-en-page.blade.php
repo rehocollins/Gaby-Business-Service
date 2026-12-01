@@ -10,6 +10,7 @@
     <meta name="robots" content="noindex">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $titre ? $titre.' · ' : '' }}Gaby Business &amp; Services</title>
+    <x-icones/>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('scripts')
@@ -17,14 +18,17 @@
 <body>
     <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-40 focus:rounded-full focus:bg-or focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-vert-fonce">Aller au contenu</a>
     <p class="bg-epice px-4 py-2 text-center text-xs font-semibold text-white">
-        APERÇU : boutique en préparation. La commande en ligne n’est pas encore ouverte et les zones de livraison sont des exemples. La connexion et les favoris sont enregistrés sur cet ordinateur ; la connexion passe aussi par Firebase.
+        APERÇU : boutique en préparation. Les commandes passées ici sont des essais et les zones de livraison sont des exemples. La connexion, les favoris et les commandes sont enregistrés sur cet ordinateur ; la connexion passe aussi par Firebase.
     </p>
 
     <header class="z-20 md:sticky md:top-0 border-b border-neutral-200 bg-white">
         <div class="conteneur flex flex-wrap items-center gap-x-3 gap-y-3 py-3 md:gap-x-6">
-            <a href="{{ route('home') }}" class="shrink-0 leading-tight">
-                <span class="block text-xl font-bold text-vert">Gaby<span class="text-or">.</span></span>
-                <span class="block text-[8px] font-semibold uppercase text-neutral-600 md:text-[10px] md:tracking-wide">Business &amp; Services</span>
+            <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2 leading-tight">
+                <img src="/images/marque/icone-96.png" alt="" width="40" height="40" class="size-10">
+                <span class="sr-only sm:not-sr-only">
+                    <span class="block text-xl font-bold uppercase tracking-wider text-vert">Gaby</span>
+                    <span class="block text-[8px] font-semibold uppercase text-vert md:text-[10px] md:tracking-wide">Business &amp; Services</span>
+                </span>
             </a>
 
             <form action="{{ route('search') }}" role="search" class="order-last flex w-full rounded-full border-2 border-vert p-1 md:order-none md:w-auto md:flex-1">
@@ -99,6 +103,7 @@
     <footer class="mt-16 bg-vert-fonce pb-24 pt-10 text-sm text-white lg:pb-10">
         <div class="conteneur grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div>
+                <img src="/images/marque/icone-192.png" alt="" width="56" height="56" loading="lazy" class="mb-3 size-14">
                 <p class="font-bold">Gaby Business &amp; Services</p>
                 <p class="mt-2 text-white/75">Vos achats, notre expertise.</p>
                 <p class="text-white/75">Yaoundé, Cameroun</p>

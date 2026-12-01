@@ -26,6 +26,9 @@ return [
         'staff' => ['idle_minutes' => 120, 'max_minutes' => 12 * 60],
     ],
 
+    // Numéro WhatsApp de la boutique : réglé dans le fichier .env, jamais dans le code.
+    'whatsapp_number' => env('SHOP_WHATSAPP_NUMBER'),
+
     // Décisions confirmées.
     'max_pending_orders' => 3,
     'pending_expiry_hours' => 48,

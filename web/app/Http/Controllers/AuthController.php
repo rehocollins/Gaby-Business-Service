@@ -8,6 +8,8 @@ use App\Domain\Auth\SignIn;
 use App\Domain\Auth\SignInRefused;
 use App\Domain\Favorites\ManageFavorites;
 use App\Domain\Orders\CustomerOrders;
+use App\Domain\Orders\StaffOrders;
+use App\Domain\Staff\Role;
 use App\Http\AccountSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -84,9 +86,14 @@ class AuthController extends Controller
         ]);
     }
 
-    public function staffHome(Request $request): Response
+    public function staffHome(Request $request, StaffOrders $orders): Response
     {
-        return $this->private('auth.equipe', ['user' => $request->user()]);
+        $counts = $orders->counts(Role::from($request->user()->role), $request->user()->id);
+
+        return $this->private('auth.equipe', [
+            'user' => $request->user(),
+            'aTraiter' => array_sum(array_diff_key($counts, ['delivered' => 0, 'cancelled' => 0])),
+        ]);
     }
 
     /** La page demandée avant la connexion n'est reprise que si elle correspond au mode utilisé. */

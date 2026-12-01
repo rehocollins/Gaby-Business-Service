@@ -7,9 +7,9 @@
             "runtimeArgs": [
                 "-NoProfile",
                 "-Command",
-                "$php = (Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\\WinGet\\Packages') -Directory -Filter 'PHP.PHP.NTS.8.5*' | Select-Object -First 1).FullName + '\\php.exe'; Set-Location web\\public; & $php -S 127.0.0.1:8000 ..\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\resources\\server.php"
+                "$php = (Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\\WinGet\\Packages') -Directory -Filter 'PHP.PHP.NTS.8.5*' | Select-Object -First 1).FullName + '\\php.exe'; Set-Location web\\public; & $php -S 127.0.0.1:8001 ..\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\resources\\server.php"
             ],
-            "port": 8000
+            "port": 8001
         },
         {
             "name": "gaby-web-emulateur",
@@ -17,9 +17,9 @@
             "runtimeArgs": [
                 "-NoProfile",
                 "-Command",
-                "$env:FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099'; $env:FIREBASE_PROJECT_ID = 'demo-gaby'; $env:VITE_FIREBASE_PROJECT_ID = 'demo-gaby'; $env:VITE_FIREBASE_AUTH_DOMAIN = 'demo-gaby.firebaseapp.com'; $env:VITE_FIREBASE_API_KEY = 'cle-emulateur'; $env:VITE_FIREBASE_APP_ID = '1:0:web:emulateur'; $php = (Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\\WinGet\\Packages') -Directory -Filter 'PHP.PHP.NTS.8.5*' | Select-Object -First 1).FullName + '\\php.exe'; Set-Location web\\public; & $php -S 127.0.0.1:8000 ..\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\resources\\server.php"
+                "$env:FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099'; $env:FIREBASE_PROJECT_ID = 'demo-gaby'; $env:VITE_FIREBASE_PROJECT_ID = 'demo-gaby'; $env:VITE_FIREBASE_AUTH_DOMAIN = 'demo-gaby.firebaseapp.com'; $env:VITE_FIREBASE_API_KEY = 'cle-emulateur'; $env:VITE_FIREBASE_APP_ID = '1:0:web:emulateur'; $php = (Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\\WinGet\\Packages') -Directory -Filter 'PHP.PHP.NTS.8.5*' | Select-Object -First 1).FullName + '\\php.exe'; Set-Location web\\public; & $php -S 127.0.0.1:8001 ..\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\resources\\server.php"
             ],
-            "port": 8000
+            "port": 8001
         }
     ]
 }
