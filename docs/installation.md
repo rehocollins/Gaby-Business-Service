@@ -6,7 +6,7 @@
 
 ## Prérequis
 
-- PHP 8.3 ou plus récent, avec les extensions demandées par Laravel, dont `pdo_mysql`, **`sodium`** (exigée par la bibliothèque Firebase), **`gd`** avec JPEG, PNG et WebP, et **`exif`** (photos des produits)
+- PHP **8.4.1** ou plus récent (les composants Symfony 8 de l'application l'exigent ; `composer.json` annonce encore `^8.3`), avec les extensions demandées par Laravel, dont `pdo_mysql`, **`sodium`** (exigée par la bibliothèque Firebase), **`gd`** avec JPEG, PNG et WebP, et **`exif`** (photos des produits)
 - [Composer](https://getcomposer.org/)
 - Serveur **MySQL**, dans une version prise en charge par Laravel
 - Node.js (version LTS) et npm, pour construire les fichiers CSS et JavaScript
@@ -271,7 +271,7 @@ Reliez Laravel (y compris l'appel REST vers Firestore) et le JavaScript aux ému
 
 Firebase Hosting seul **n'exécute pas PHP**. L'hébergeur doit offrir :
 
-- PHP 8.3 ou plus récent, avec les extensions nécessaires ;
+- PHP 8.4.1 ou plus récent, avec les extensions nécessaires ;
 - MySQL, avec des sauvegardes possibles ;
 - HTTPS et une racine web pointant vers `web/public` ;
 - des connexions sortantes vers les services Firebase ;

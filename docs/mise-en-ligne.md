@@ -6,13 +6,15 @@ La boutique est **fermée au public** : en production, ses pages sont introuvabl
 
 ## 1. Choisir (vous)
 
-- [ ] **Hébergeur.** Il doit offrir les conditions de la page [Installation](installation.md#choisir-lhébergement) : PHP 8.3 ou plus récent, MySQL, HTTPS, racine du site sur `web/public`, tâche planifiée chaque minute, connexions sortantes. En plus : **disque conservé** lors des mises à jour (photos), envoi d'e-mails sortant autorisé, mémoire PHP de 384 Mo possible. Comparez les prix et les sauvegardes **au moment de choisir**.
+- [ ] **Hébergeur.** Il doit offrir les conditions de la page [Installation](installation.md#choisir-lhébergement) : PHP 8.4.1 ou plus récent, MySQL, HTTPS, racine du site sur `web/public`, tâche planifiée chaque minute, connexions sortantes. En plus : **disque conservé** lors des mises à jour (photos), envoi d'e-mails sortant autorisé, mémoire PHP de 384 Mo possible. Comparez les prix et les sauvegardes **au moment de choisir**.
 - [ ] **Nom de domaine**, au nom de l'entreprise.
 - [ ] Comptes d'hébergement et d'envoi d'e-mails au nom de l'entreprise, avec validation en deux étapes.
 
 Ne communiquez ni mot de passe ni clé à qui n'en a pas besoin, et jamais dans une conversation avec un assistant.
 
 ## 2. Installer (technique)
+
+Hébergeur choisi : **LWS**, sous-domaine `gabyshop.believerslegacy.online`. Le pas à pas est dans [Installer chez LWS](lws.md) ; la liste ci-dessous reste la référence de ce qu'il faut avoir fait.
 
 - [ ] Suivre [Application Laravel](installation.md#application-laravel), avec `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://…`, `SESSION_SECURE_COOKIE=true` et **`SHOP_ONLINE=false`**.
 - [ ] Une base MySQL **neuve**, avec un compte limité à cette base. **Ne pas** charger les données d'essai : saisir le vrai catalogue, ou transférer celui préparé en vérifiant qu'il ne contient aucune commande d'essai.

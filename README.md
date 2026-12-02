@@ -120,7 +120,7 @@ Plateforme de commerce en ligne pour **Gaby Business & Services**, enseigne bas�
 
 | Couche | Choix |
 | --- | --- |
-| Application et logique serveur | Laravel 13, PHP 8.3 ou plus récent |
+| Application et logique serveur | Laravel 13, PHP 8.4.1 ou plus récent |
 | Écrans | Blade, Livewire, Tailwind CSS, Vite |
 | Application mobile | PWA : manifeste et service worker |
 | Base de données principale | MySQL, avec les migrations et Eloquent |

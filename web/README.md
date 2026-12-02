@@ -65,7 +65,7 @@ Ils sont réservés à un poste de **développement**. Le mot de passe de `gaby_
 
 **Sinon, à la main :**
 
-1. PHP 8.3+ avec `pdo_mysql` et `sodium`, Composer, MySQL.
+1. PHP 8.4.1+ avec `pdo_mysql` et `sodium`, Composer, MySQL.
 2. Installer les dépendances avec `composer install`.
 3. Copier `.env.example` vers `.env`, renseigner les variables `DB_*`, puis lancer `php artisan key:generate` et `php artisan migrate`.
 
