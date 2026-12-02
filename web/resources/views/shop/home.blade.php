@@ -14,7 +14,7 @@
                         <li class="w-full shrink-0 snap-start {{ $banners->count() > 1 ? 'md:w-2/3' : '' }}">
                             @if ($b->link)<a href="{{ $b->link }}" class="block">@endif
                                 <figure class="relative overflow-hidden rounded-2xl">
-                                    <img src="{{ $b->url }}" alt="{{ $b->alt }}" class="aspect-[2/1] w-full object-cover md:aspect-[5/2]" @unless ($loop->first) loading="lazy" @endunless>
+                                    <img src="{{ $b->url }}" alt="{{ $b->alt }}" class="aspect-[2/1] w-full object-cover md:aspect-[4/1] md:max-h-64" @unless ($loop->first) loading="lazy" @endunless>
                                     @if ($b->title)<figcaption class="absolute inset-x-0 bottom-0 bg-black/55 px-4 py-2 font-bold text-white">{{ $b->title }}</figcaption>@endif
                                 </figure>
                             @if ($b->link)</a>@endif

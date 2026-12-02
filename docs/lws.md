@@ -18,12 +18,14 @@ Un fichier d'essai posé dans le dossier du sous-domaine (puis supprimé) a mont
 - Extensions présentes : `pdo_mysql`, `sodium`, `openssl`, `mbstring`, `dom`, `xml`, `iconv`, `fileinfo`, `curl`, `gd` (avec **WebP**), `exif`, `zip`.
 - `memory_limit` 1024 Mo (il en faut 384), envoi de fichiers jusqu'à 928 Mo (il en faut 32).
 
+Dans le terminal SSH : **Composer 2.8.10** est installé et le PHP du terminal est la **8.5.12** (celui du site : 8.5.13). Reste à voir si `composer install` y tient en mémoire ; sinon, envoyer `vendor` fabriqué sur le PC (étape 2).
+
+La base de données est **MariaDB 11.8.9** (relevée par `SELECT VERSION()` dans PhpMyAdmin). L'application n'a été testée que sur **MySQL 8.4** : mettre `DB_CONNECTION=mariadb` dans `.env` et faire l'essai de l'étape 9. **Créez une base neuve pour la boutique** : la base qui existe déjà sur le compte appartient aux autres sites, ne la réutilisez jamais.
+
 Le panneau LWS propose aussi PHP 8.4 (installable) ; ne descendez pas sous la 8.4.
 
 **Reste à vérifier** (une ligne à cocher chacune) :
 
-- [ ] **Base de données** : MySQL ou MariaDB, et sa version (visible dans PhpMyAdmin). L'application n'a été testée que sur **MySQL 8.4**. Si c'est MariaDB (10.11 ou plus, idéalement 11.4), mettre `DB_CONNECTION=mariadb` dans `.env` et faire l'essai de l'étape 9.
-- [ ] **Composer** dans le terminal : `composer --version`. Sinon, envoyer `vendor` fabriqué sur le PC (étape 2).
 - [ ] **Tâches cron** : fréquence minimale (étape 7).
 - [ ] **Le `.htaccess` de `htdocs`** s'applique aussi aux sous-dossiers : lire son contenu avant d'ouvrir, pour s'assurer qu'il n'impose pas une autre version de PHP ni une redirection.
 - [ ] **Sauvegardes** : ce que LWS garde, combien de jours, et comment restaurer.
@@ -45,7 +47,7 @@ Le sous-domaine existe déjà (« Multi Domaines », domaine indépendant), avec
 
 Le serveur ne sait pas forcément lancer `npm`, et `public/build` n'est pas dans Git : on fabrique les fichiers sur le PC, puis on les envoie.
 
-1. Dans `web/.env` **de votre PC**, ou dans la session du terminal, renseignez les `VITE_FIREBASE_*` **du projet Firebase de production**. Ces valeurs sont lues **au moment de la fabrication** : un site fabriqué avec celles d'essai se connecterait au mauvais projet. Ce ne sont pas des secrets, mais elles doivent être les bonnes.
+1. Dans `web/.env.production` **de votre PC** (fichier ignoré par Git, donc jamais envoyé sur GitHub), renseignez les `VITE_FIREBASE_*` **du projet Firebase de production**. Ces valeurs sont lues **au moment de la fabrication** : un site fabriqué avec celles d'essai se connecterait au mauvais projet. Ce ne sont pas des secrets, mais elles doivent être les bonnes.
 2. Fabriquer les fichiers du site :
 
 ```powershell
@@ -79,7 +81,7 @@ APP_URL=https://gabyshop.believerslegacy.online
 SESSION_SECURE_COOKIE=true
 SHOP_ONLINE=false
 
-DB_CONNECTION=mysql   # mettre « mariadb » si LWS ne fournit que MariaDB
+DB_CONNECTION=mariadb   # LWS fournit MariaDB 11.8 ; « mysql » seulement pour un vrai MySQL
 DB_HOST=<serveur de base donné par LWS>
 DB_PORT=3306
 DB_DATABASE=<nom de la base>
@@ -104,7 +106,7 @@ FIREBASE_CREDENTIALS=<voir étape 8>
 ```
 
 - **`SHOP_ONLINE=false`** garde la boutique fermée au public jusqu'au dernier contrôle.
-- **E-mails :** créez d'abord la boîte (Emails), puis sur sa ligne **Action > Paramètres de configuration**. Le panneau donne le serveur sortant sous **deux noms** : `mail.votredomaine` et `mailNN.lwspanel.com`. Essayez d'abord le second : c'est le nom du serveur lui-même, donc celui dont le certificat de sécurité a le plus de chances de correspondre (non vérifié). Si l'envoi d'essai échoue sur le certificat, essayez le premier. Le port 465 (SSL) est celui du guide ; l'identifiant est l'adresse complète. L'aide LWS écrit `MAIL_ENCRYPTION=ssl` ; ce projet lit **`MAIL_SCHEME`**, d'où `smtps`.
+- **E-mails :** créez d'abord la boîte (Emails), puis sur sa ligne **Action > Paramètres de configuration**. Le panneau donne le serveur sortant sous **deux noms** : `mail.votredomaine` et `mailNN.lwspanel.com`. Essayez d'abord le second : c'est le nom du serveur lui-même, donc celui dont le certificat de sécurité a le plus de chances de correspondre. **Vérifié depuis le PC de développement** : avec `mailNN.lwspanel.com`, le port 465 et `MAIL_SCHEME=smtps`, le bouton « M'envoyer un e-mail d'essai » de Réglages a bien envoyé le message, qui est **arrivé** dans la boîte de réception (reste à le refaire depuis le serveur LWS). Si l'envoi d'essai échoue sur le certificat, essayez le premier nom. Le port 465 (SSL) est celui du guide ; l'identifiant est l'adresse complète. L'aide LWS écrit `MAIL_ENCRYPTION=ssl` ; ce projet lit **`MAIL_SCHEME`**, d'où `smtps`.
 - Ne mettez **aucune** variable d'émulateur (`FIREBASE_AUTH_EMULATOR_HOST`) : l'application refuse de démarrer en production avec elle.
 - Si le panneau le permet, réglez les droits du fichier `.env` sur `600`.
 
@@ -161,10 +163,10 @@ php artisan key:generate
 php artisan migrate --force
 ```
 
-**Lien des photos.** `php artisan storage:link` créerait le lien au mauvais endroit (la partie publique n'est pas dans `gaby-app`). Créez-le à la main, avec les **chemins complets** (la commande `pwd` donne le début) :
+**Lien des photos.** `php artisan storage:link` créerait le lien au mauvais endroit (la partie publique n'est pas dans `gaby-app`). Créez-le à la main, avec les **chemins complets**. Chez LWS, le terminal voit le compte comme le dossier `/home` : `pwd` dans `htdocs` donne `/home/htdocs` (vérifié). Le dossier `home` du gestionnaire de fichiers est donc `/home/home` (déduit : confirmez avec `ls /home`).
 
 ```bash
-ln -s /chemin/complet/home/gaby-app/storage/app/public /chemin/complet/htdocs/gabyshop.believerslegacy.online/storage
+ln -s /home/home/gaby-app/storage/app/public /home/htdocs/gabyshop.believerslegacy.online/storage
 ```
 
 Si LWS refuse les liens symboliques, il faudra une autre méthode : dites-le avant d'ouvrir, car les photos des produits en dépendent.
@@ -181,28 +183,33 @@ Cette dernière commande liste ce qu'il reste à faire avant l'ouverture. Elle n
 
 ## 7. Tâches planifiées (vous, dans « Tâches cron »)
 
-Ajoutez **une** tâche, chaque minute (ou chaque 5 minutes si c'est le minimum), en remplaçant le chemin :
+Le formulaire LWS (Minute, Heure, Jour du mois, Mois, Jour de la semaine, puis Commande) donne comme exemple de commande `php /htdocs/monfichier.php` : **le cron voit la racine du compte comme `/`** (là où se trouvent `htdocs` et `home`), alors que le terminal la voit comme `/home`. Le code, rangé dans le dossier `home` du gestionnaire de fichiers, serait donc `/home/gaby-app` pour le cron (et `/home/home/gaby-app` pour le terminal). **À vérifier avant de s'y fier** : la commande n'a pas besoin de `cd`, car `artisan` retrouve son dossier tout seul.
+
+Ajoutez **une** tâche, chaque minute (ou chaque 5 minutes si c'est le minimum : minute `*/5`, les autres champs `*`), avec cette commande :
 
 ```
-cd /chemin/complet/home/gaby-app && php artisan schedule:run >> /dev/null 2>&1
+php /home/gaby-app/artisan schedule:run
 ```
 
 Elle lance l'annulation après 48 heures, le rappel par e-mail, la sortie des lots à leur date et la reprise des suppressions de comptes. Puis une seconde, chaque minute, pour la file de tâches :
 
 ```
-cd /chemin/complet/home/gaby-app && php artisan queue:work --stop-when-empty >> /dev/null 2>&1
+php /home/gaby-app/artisan queue:work --stop-when-empty
 ```
 
-Si `php` n'est pas la bonne version dans le cron, utilisez le chemin complet du PHP 8.5 que LWS indique. Vérifiez dans l'espace équipe qu'une commande d'essai expire bien après avoir avancé son échéance.
+Si `php` n'est pas la bonne version dans le cron, utilisez le chemin complet du PHP 8.5 que LWS indique (le terminal montre `/usr/base/opt/php8.5/bin/php`). Vérifiez dans l'espace équipe qu'une commande d'essai expire bien après avoir avancé son échéance.
 
-## 8. Firebase en production (vous, point bloquant à décider)
+## 8. Firebase en production (vous)
 
-1. Dans la console Firebase, **Authentication > Paramètres > Domaines autorisés** : ajoutez `gabyshop.believerslegacy.online`.
-2. **Le serveur doit prouver son identité à Firebase.** Chez LWS, il n'y a pas d'identité Google automatique comme sur votre PC. Les choix possibles :
-   - **A. Une clé de compte de service**, rangée dans un fichier **hors de `htdocs`** (par exemple `home/gaby-secrets/firebase.json`, droits `600`), dont le chemin complet va dans `FIREBASE_CREDENTIALS`. C'est le plus simple, **mais** votre organisation Google interdit aujourd'hui de créer des clés : lever cette protection est **votre décision**, et je ne la lève pas pour vous. Une clé donne un accès durable : si elle fuit, on la supprime et on en crée une autre.
-   - **B. Un projet Firebase de production dans un compte Google sans cette interdiction**, puis le choix A pour ce projet seulement. La production reste séparée des essais.
-   - **C. Changer l'application** pour que la connexion n'ait pas besoin de clé. Mais la suppression de compte par le client et la création des personnes invitées utilisent l'accès administrateur de Firebase : ces fonctions ne marcheraient plus sans clé. Un vrai chantier, à décider avant.
-3. Ne m'envoyez jamais le fichier de la clé : il se pose sur le serveur, par vous.
+**Choix retenu : un projet Firebase de production neuf**, créé depuis un compte Google personnel, séparé du projet d'essai.
+
+1. **Projet** : formule gratuite (Spark), sans carte bancaire. Dans **Authentication**, activer **Google** et **E-mail / mot de passe**. Dans **Paramètres > Domaines autorisés**, ajouter `gabyshop.believerslegacy.online`.
+2. **Réglages publics du site** : dans Paramètres du projet, ajouter une application **Web** et noter les six valeurs (`apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`). Elles vont dans `web/.env.production` **du PC**, sous les noms `VITE_FIREBASE_*` (étape 2 de ce guide). Ce ne sont pas des secrets.
+3. **Le serveur doit prouver son identité à Firebase.** À chaque connexion, `FirebaseIdentityVerifier` demande à Firebase si le jeton est **révoqué** et si le compte est **désactivé** (`verifyIdToken(…, true)` et `getUser`). C'est ce qui fait marcher « désactiver un compte » et la déconnexion forcée ; ces appels exigent l'accès administrateur. **Une clé de compte de service est donc indispensable** (se passer de clé retirerait ces protections). Chez LWS, il n'y a pas d'identité Google automatique comme sur le PC. La clé doit être **limitée** :
+   - créer un **compte de service dédié** (par exemple `gaby-serveur`) avec **le seul rôle « Administrateur Firebase Authentication »**, et non le compte `firebase-adminsdk` par défaut, aux droits bien plus larges ;
+   - créer une clé JSON pour ce compte, la ranger dans un fichier **hors de `htdocs`** (par exemple `home/gaby-secrets/firebase.json`, droits `600`), et mettre son chemin complet dans `FIREBASE_CREDENTIALS` ;
+   - si la console refuse de créer la clé (interdiction de l'organisation), **ne pas lever la protection** sans décision écrite du propriétaire ; le projet neuf d'un compte personnel n'est normalement pas concerné (à vérifier : ligne « Organisation » de la console Google Cloud).
+4. Une clé donne un accès durable : si elle fuit, on la supprime dans la console et on en crée une autre. **Ne jamais l'envoyer** à qui que ce soit, assistant compris : elle se pose sur le serveur, par vous.
 
 Sans cette étape, ni l'équipe ni les clients ne peuvent se connecter.
 
@@ -213,14 +220,63 @@ Sans cette étape, ni l'équipe ni les clients ne peuvent se connecter.
 - [ ] Dans **Réglages** : bouton « M'envoyer un e-mail d'essai », numéro WhatsApp, adresse des commandes.
 - [ ] Saisir le vrai catalogue, les zones, les points de retrait, et retirer les exemples.
 - [ ] Sauvegardes quotidiennes de la base **et** des photos (`home/gaby-app/storage/app/public/photos`), gardées hors du serveur, avec **un essai de restauration**.
-- [ ] **Si la base est MariaDB :** avant tout client, passer une commande d'essai de bout en bout (confirmation, paiement, annulation, retour, lot, import CSV, relevé PDF) et lire le journal `storage/logs`. Une erreur de requête y apparaît.
+- [ ] **La base est MariaDB :** avant tout client, passer une commande d'essai de bout en bout (confirmation, paiement, annulation, retour, lot, import CSV, relevé PDF) et lire le journal `storage/logs`. Une erreur de requête y apparaît.
 - [ ] Essai complet sur de vrais téléphones, puis `SHOP_ONLINE=true` et `php artisan optimize`.
 - [ ] En cas de problème : `SHOP_ONLINE=false` puis `php artisan optimize` referme la boutique.
+
+## 10. Essai de la suite de tests sur MariaDB, chez LWS (technique)
+
+Les tests n'ont jamais tourné sur MariaDB (MariaDB 11.8.9 se fige au démarrage sur le PC de développement). On les lance donc **sur le serveur LWS lui-même**, dans une base **à part** qui finit par `_test`. Cette base sera **vidée au début de la suite de tests** : ne la donnez jamais pour la vraie boutique. Le projet refuse de tourner sur une base dont le nom ne finit pas par `_test`.
+
+1. **Vous, dans le panneau** (« MySQL & PhpMyAdmin ») : créez une base dont le nom **finit par `_test`**, avec son propre utilisateur limité à elle seule.
+2. **Terminal** (dossier du code, hors de `htdocs` ; le dépôt est public, aucun identifiant n'est demandé ; l'adresse HTTPS à mettre à la place de `<adresse HTTPS du dépôt GitHub>` se copie sur la page GitHub du dépôt, bouton vert « Code », onglet « HTTPS ») :
+
+```bash
+cd /home/home
+git --version
+git clone <adresse HTTPS du dépôt GitHub> depot
+cd depot/web
+COMPOSER_MEMORY_LIMIT=-1 composer install --no-interaction
+```
+
+Sans `git` ou sans accès sortant : envoyer à la place une archive faite sur le PC avec `git archive --format=zip -o depot.zip HEAD:web`.
+
+3. **Fichier `.env.testing`** dans `depot/web` (créé avec le gestionnaire de fichiers, **jamais dans une conversation** : il contient le mot de passe de la base de test). Il se remplit ainsi ; la clé s'obtient avec `php artisan key:generate --show` :
+
+```env
+APP_ENV=testing
+APP_KEY=<la clé affichée par la commande>
+DB_HOST=<serveur de base donné par LWS>
+DB_PORT=3306
+DB_DATABASE=<la base de test, nom finissant par _test>
+DB_USERNAME=<son utilisateur>
+DB_PASSWORD=<son mot de passe>
+```
+
+4. **Un fichier de réglage pour MariaDB** : celui du projet impose MySQL et un nom de base fixe. Cette commande en fabrique une copie qui utilise MariaDB et le nom de `.env.testing` :
+
+```bash
+sed -e 's/name="DB_CONNECTION" value="mysql"/name="DB_CONNECTION" value="mariadb"/' -e '/name="DB_DATABASE"/d' phpunit.xml > phpunit.mariadb.xml
+```
+
+5. **Lancer d'abord un test, puis le reste** :
+
+```bash
+php artisan test --configuration=phpunit.mariadb.xml tests/Feature/OrderLifecycleTest.php
+```
+
+```bash
+php artisan test --configuration=phpunit.mariadb.xml
+```
+
+La suite complète a pris environ 10 minutes sur le PC (409 tests, 7 ignorés). Chez LWS, les limites du compte peuvent l'interrompre : dans ce cas, la lancer fichier par fichier. **Certains tests lancent un sous-processus PHP** (`tests/Support/RunsWorkers.php`) : si LWS interdit cela, ils échoueront pour une raison sans rapport avec MariaDB.
+
+6. **Lire le résultat** : chaque échec donne un message ; ce qui m'intéresse, ce sont les erreurs de requête SQL. Ne m'envoyez jamais le contenu de `.env.testing`.
 
 ## Ce qui n'est pas vérifié
 
 - **Le fichier d'entrée de l'étape 5** (chemin relatif vers `home`, `usePublicPath`) : écrit d'après le fonctionnement de Laravel, **pas encore essayé chez LWS**. Si LWS restreint PHP à un dossier précis (`open_basedir`), le chemin pourrait être refusé.
 - **Le lien des photos** (étape 6) : dépend de l'autorisation des liens symboliques.
-- Que l'application fonctionne sur **MariaDB**, si c'est ce que LWS fournit : la lecture du code n'y trouve rien d'incompatible (colonne calculée, JSON, mises à jour groupées), mais aucun test n'a tourné dessus. Sur la **PHP 8.5** du site, c'est la version des tests.
+- Que l'application fonctionne sur **MariaDB 11.8** (celle de LWS) : la lecture du code n'y trouve rien d'incompatible (colonne calculée, JSON, mises à jour groupées), mais aucun test n'a tourné dessus. Sur la **PHP 8.5** du site, c'est la version des tests.
 - Que Composer du terminal LWS ait assez de mémoire pour `composer install` (sinon, envoyer `vendor` fabriqué sur le PC).
 - L'effet du `.htaccess` de `htdocs` sur la boutique.
