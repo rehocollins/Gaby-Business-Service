@@ -55,8 +55,6 @@
     ":note sur 5 (:n avis)": ":note out of 5 (:n reviews)",
     ":prix l’unité": ":prix each",
     ":v variante(s) · stock :s": ":v variant(s) · stock :s",
-    "APERÇU : administration en développement. Les données et les photos sont enregistrées sur cet ordinateur.": "PREVIEW: the admin area is under development. Data and photos are saved on this computer.",
-    "APERÇU : boutique en préparation. Les commandes passées ici sont des essais. La connexion, les favoris et les commandes sont enregistrés sur cet ordinateur ; la connexion passe aussi par Firebase.": "PREVIEW: the shop is being prepared. Orders placed here are tests. Sign-in, favourites and orders are saved on this computer; sign-in also goes through Firebase.",
     "Accepter le retour": "Approve return",
     "Accepté": "Approved",
     "Accueil": "Home",
@@ -1420,5 +1418,9 @@
     "États-Unis": "United States",
     "à confirmer avant le": "confirm before",
     "à la livraison": "on delivery",
-    "épuisé": "sold out"
+    "épuisé": "sold out",
+    "commande à traiter": "order to handle",
+    "commandes à traiter": "orders to handle",
+    "Commandes à traiter par zone": "Orders to handle by zone",
+    "Nouvelle": "New"
 }

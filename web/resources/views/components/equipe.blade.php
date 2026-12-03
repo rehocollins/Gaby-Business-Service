@@ -33,16 +33,10 @@
     <title>{{ $titre }} · {{ __('Équipe Gaby') }}</title>
     <x-icones/>
     @fonts
-    @vite(['resources/css/app.css'])
+    @vite(['resources/css/app.css', 'resources/js/equipe-anime.js'])
     <x-dictionnaire/>
 </head>
 <body class="bg-neutral-50">
-    @if (config('shop.online') !== true)
-    <p class="bg-epice px-4 py-2 text-center text-xs font-semibold text-white">
-        {{ __('APERÇU : administration en développement. Les données et les photos sont enregistrées sur cet ordinateur.') }}
-    </p>
-    @endif
-
     <header class="border-b border-neutral-200 bg-white">
         <div class="conteneur flex flex-wrap items-center justify-between gap-3 py-3">
             <p class="flex items-center gap-2 font-bold text-vert"><img src="/images/marque/icone-96.png" alt="" width="32" height="32" class="size-8"> Gaby · {{ __('Équipe') }}</p>

@@ -75,4 +75,44 @@
         content-visibility: auto;
         contain-intrinsic-size: auto 1200px;
     }
+
+    /* Stock de l'équipe : un bocal qui montre le niveau à côté du nombre. */
+    .bocal {
+        @apply flex h-8 w-5 items-end overflow-hidden rounded-b-md rounded-t-sm border-2 border-t-4 border-vert bg-white;
+    }
+    .bocal-epice {
+        @apply block w-full;
+    }
 }
+
+/* Espace équipe : mouvements courts, seulement si le téléphone ne demande pas moins d'animation. */
+@media (prefers-reduced-motion: no-preference) {
+    /* Lever de rideau de l'accueil, déclenché par resources/js/equipe-anime.js. */
+    .joue .rideau-pas,
+    .joue .rideau-raccourcis > li {
+        animation: rideau-entree 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        animation-delay: calc(var(--i, 0) * 120ms);
+    }
+    .joue .rideau-raccourcis > li { animation-delay: calc(900ms + var(--i, 0) * 70ms); }
+    .joue .rideau-barre {
+        transform-origin: left;
+        animation: rideau-barre 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        animation-delay: calc(500ms + var(--i, 0) * 150ms);
+    }
+
+    /* La commande qui vient de changer d'étape arrive à sa nouvelle place. */
+    [data-arrivee] > a { animation: arrivee 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    /* Les commandes reçues depuis l'alerte descendent en haut de la liste. */
+    [data-nouvelle] > a { animation: nouvelle 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    [data-alerte-message]:not([hidden]) { animation: nouvelle 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+    .bocal-epice { animation: bocal 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: bottom; }
+    .bocal-alerte { animation: bocal 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both, alerte 1.2s ease-in-out 0.9s 3; }
+}
+
+@keyframes rideau-entree { from { opacity: 0; transform: translateY(12px); } }
+@keyframes rideau-barre { from { transform: scaleX(0); } }
+@keyframes arrivee { from { transform: translateY(-24px); background-color: var(--color-or); } }
+@keyframes nouvelle { from { opacity: 0; transform: translateY(-32px); } }
+@keyframes bocal { from { transform: scaleY(0); } }
+@keyframes alerte { 50% { opacity: 0.35; } }

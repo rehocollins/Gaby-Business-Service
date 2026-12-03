@@ -54,6 +54,16 @@ final class StaffOrders
             ->pluck('total', 'status')->map(fn ($n) => (int) $n)->all();
     }
 
+    /** @return array<string, int> commandes à traiter par zone, dans l'ordre des zones ; '' pour un retrait (sans zone) */
+    public function openByZone(Role $role, int $actorId): array
+    {
+        return $this->visible($role, $actorId)->whereIn('orders.status', self::OPEN_STATUSES)
+            ->leftJoin('delivery_zones', 'delivery_zones.id', '=', 'orders.delivery_zone_id')
+            ->groupBy('delivery_zones.name', 'delivery_zones.position')->orderBy('delivery_zones.position')
+            ->selectRaw('delivery_zones.name AS zone, COUNT(*) AS total')
+            ->pluck('total', 'zone')->map(fn ($n) => (int) $n)->all();
+    }
+
     /** @return Collection<int, object> les retours de la commande, avec leurs lignes */
     public function returns(int $orderId): Collection
     {

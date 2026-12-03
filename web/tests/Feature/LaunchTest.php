@@ -40,11 +40,11 @@ class LaunchTest extends TestCase
         $this->get('/equipe/livraison')->assertRedirect(); // l'équipe reste protégée par la connexion
     }
 
-    public function test_the_preview_banner_shows_while_the_shop_is_closed(): void
+    public function test_no_preview_banner_shows_even_while_the_shop_is_closed(): void
     {
         config(['shop.online' => false]);
 
-        $this->get('/')->assertSee('APERÇU');
+        $this->get('/')->assertOk()->assertDontSee('APERÇU');
     }
 
     public function test_the_check_fails_on_a_trial_shop_and_names_what_is_missing(): void

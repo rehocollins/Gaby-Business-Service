@@ -33,7 +33,7 @@ class PreviewShopTest extends TestCase
         }
 
         foreach ($urls as $url) {
-            $this->get($url)->assertOk()->assertSee('APERÇU');
+            $this->get($url)->assertOk();
         }
     }
 

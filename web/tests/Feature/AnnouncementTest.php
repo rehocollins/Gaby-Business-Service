@@ -52,12 +52,12 @@ class AnnouncementTest extends TestCase
         $this->withCookie('langue', 'en')->get('/')->assertSee('<p lang="fr" class="break-words">Nouveauté inventée</p>', false);
     }
 
-    public function test_the_preview_warning_stays_and_nothing_typed_can_run(): void
+    public function test_no_preview_warning_is_shown_and_nothing_typed_can_run(): void
     {
         config(['shop.online' => false]);
         app(Announcement::class)->set($this->staffUser('owner')->id, '<script>alert(1)</script> <a href="http://example.test">x</a>', '');
 
-        $this->get('/')->assertSee('APERÇU')->assertDontSee('<script>alert(1)</script>', false)->assertDontSee('<a href="http://example.test">', false);
+        $this->get('/')->assertDontSee('APERÇU')->assertDontSee('<script>alert(1)</script>', false)->assertDontSee('<a href="http://example.test">', false);
 
         config(['shop.online' => true]);
         $this->get('/')->assertDontSee('APERÇU')->assertSee('&lt;script&gt;', false);

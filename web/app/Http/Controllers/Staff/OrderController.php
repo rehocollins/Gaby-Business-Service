@@ -68,6 +68,9 @@ class OrderController extends StaffController
             'filter' => $filter,
             'orders' => $list,
             'counts' => $this->orders->counts($role, $request->user()->id),
+            // Animations : la commande qui vient de changer d'étape, et les commandes arrivées depuis l'alerte.
+            'arrivee' => (int) session('arrivee'),
+            'depuis' => max(0, (int) $this->integer($request->query('depuis'))),
         ]);
     }
 
@@ -140,6 +143,9 @@ class OrderController extends StaffController
         $amount = $this->integer($request->input('montant'));
         $collection = $amount === null ? null : ['amount' => $amount, 'method' => $this->string($request->input('moyen')) ?: null];
         $response = $this->act(fn () => $update->handle($request->user()->id, $order, $to, $collection), 'État de la commande mis à jour.');
+        if (session()->has('succes')) {
+            session()->flash('arrivee', $order);
+        }
 
         // Une livraison terminée disparaît des commandes du livreur : retour à sa liste.
         return $this->role($request) === Role::Courier && $to === OrderStatus::Delivered && session()->has('succes')

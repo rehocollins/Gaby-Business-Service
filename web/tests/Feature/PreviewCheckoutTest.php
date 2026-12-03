@@ -43,7 +43,7 @@ class PreviewCheckoutTest extends TestCase
     public function test_pages_render_with_unchecked_consents_and_a_locked_city(): void
     {
         $this->get('/panier')->assertOk()->assertSee('Votre panier est vide');
-        $html = $this->get('/commande')->assertOk()->assertSee('APERÇU')->assertSee('Zone A (exemple)')->getContent();
+        $html = $this->get('/commande')->assertOk()->assertSee('Zone A (exemple)')->getContent();
 
         // Aucun accord n'est coché d'avance.
         $this->assertDoesNotMatchRegularExpression('/<input type="checkbox"[^>]*[\s"]checked[\s>=]/', $html);

@@ -28,12 +28,6 @@
             <p lang="{{ $annonce['lang'] }}" class="break-words">{{ $annonce['text'] }}</p>
         </aside>
     @endif
-    @if (config('shop.online') !== true)
-    {{-- Avec une annonce, l'avertissement d'aperçu passe sur une bande discrète, sans disparaître. --}}
-    <p class="{{ $annonce ? 'bg-neutral-100 text-neutral-700' : 'bg-epice text-white' }} px-4 py-2 text-center text-xs font-semibold print:hidden">
-        {{ __('APERÇU : boutique en préparation. Les commandes passées ici sont des essais. La connexion, les favoris et les commandes sont enregistrés sur cet ordinateur ; la connexion passe aussi par Firebase.') }}
-    </p>
-    @endif
 
     <header class="z-20 md:sticky md:top-0 border-b border-neutral-200 bg-white print:hidden">
         <div class="conteneur flex flex-wrap items-center gap-x-3 gap-y-3 py-3 md:gap-x-6">

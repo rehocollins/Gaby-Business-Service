@@ -71,6 +71,9 @@ if (zone) {
         const { latest } = await reponse.json();
         if (latest > derniere) {
             derniere = latest;
+            // La liste montrera, en tête et marquées « Nouvelle », les commandes arrivées depuis l'ouverture de la page.
+            const lien = message.querySelector('a');
+            if (lien) lien.search = `?depuis=${Number(zone.dataset.derniere)}`;
             message.hidden = false;
             sonner();
         }

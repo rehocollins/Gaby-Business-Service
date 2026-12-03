@@ -167,4 +167,48 @@ class StaffOrdersTest extends TestCase
 
         $this->get("/equipe/commandes/$id")->assertDontSee('<script>alert(1)</script>', false);
     }
+
+    public function test_the_home_counts_open_orders_by_zone_and_leaves_out_finished_ones(): void
+    {
+        [$a, $b, $done] = [$this->makeOrder(), $this->makeOrder(), $this->makeOrder()];
+        $zone = $this->makeZone(['name' => 'Zone essai Bastos']);
+        DB::table('orders')->whereIn('id', [$a, $b, $done])->update(['delivery_zone_id' => $zone]);
+        DB::table('orders')->where('id', $done)->update(['status' => 'delivered']);
+        $this->signInAs($this->staffUser('manager'));
+
+        $page = $this->get('/equipe')->assertOk()->assertSee('data-rideau', false);
+        $this->assertMatchesRegularExpression('/Zone essai Bastos<\/span>.*?>2<\/span>/s', $page->getContent());
+    }
+
+    public function test_the_open_list_reads_step_by_step_and_a_confirmed_order_arrives_in_its_new_step(): void
+    {
+        [$pending, $other] = [$this->makeOrder(), $this->makeOrder()];
+        DB::table('orders')->where('id', $other)->update(['status' => 'confirmed']);
+        $this->signInAs($this->staffUser('preparer'));
+
+        $this->get('/equipe/commandes')
+            ->assertSeeInOrder(['<h2', 'En attente de confirmation', $this->order($pending)->number, 'Confirmer la commande', '<h2', 'Confirmée', $this->order($other)->number], false)
+            ->assertDontSee('data-arrivee', false);
+
+        $this->from('/equipe/commandes')->post("/equipe/commandes/$pending/statut", ['statut' => 'confirmed'])
+            ->assertRedirect('/equipe/commandes')->assertSessionHas('arrivee', $pending);
+        $this->assertSame('confirmed', $this->order($pending)->status);
+        $this->get('/equipe/commandes')->assertSee('data-arrivee', false)->assertDontSee('Confirmer la commande');
+    }
+
+    public function test_orders_received_after_the_alert_are_marked_new_and_a_courier_gets_no_confirm_button(): void
+    {
+        [$old, $new] = [$this->makeOrder(), $this->makeOrder()];
+        $this->signInAs($this->staffUser('owner'));
+
+        $page = $this->get("/equipe/commandes?depuis=$old")->assertOk();
+        $this->assertSame(1, substr_count($page->getContent(), 'data-nouvelle'));
+        $page->assertSeeInOrder(['data-nouvelle', $this->order($new)->number], false);
+        $this->get('/equipe/commandes?depuis=abc')->assertOk()->assertDontSee('data-nouvelle', false);
+
+        $courier = $this->staffUser('courier');
+        DB::table('orders')->where('id', $new)->update(['status' => 'confirmed', 'courier_id' => $courier->id]);
+        $this->signInAs($courier);
+        $this->get('/equipe/commandes')->assertSee($this->order($new)->number)->assertDontSee('Confirmer la commande');
+    }
 }

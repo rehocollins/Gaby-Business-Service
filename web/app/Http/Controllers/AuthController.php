@@ -106,11 +106,13 @@ class AuthController extends Controller
 
     public function staffHome(Request $request, StaffOrders $orders): Response
     {
-        $counts = $orders->counts(Role::from($request->user()->role), $request->user()->id);
+        $role = Role::from($request->user()->role);
+        $counts = $orders->counts($role, $request->user()->id);
 
         return $this->private('auth.equipe', [
             'user' => $request->user(),
             'aTraiter' => array_sum(array_diff_key($counts, ['delivered' => 0, 'cancelled' => 0])),
+            'zones' => $orders->openByZone($role, $request->user()->id),
             'news' => $request->user()->role === Role::Courier->value ? null : $orders->news(),
         ]);
     }

@@ -14,6 +14,11 @@
     $onglets[StaffOrders::ALL] = [__('Toutes'), array_sum($counts)];
     $onglets[StaffOrders::TO_INFORM] = [__('Clients à prévenir'), $toInform];
     $bientot = now()->addHours((int) config('shop.reminder_hours'))->toDateTimeString();
+    // « À traiter » se lit comme un fil, étape par étape ; les autres listes restent d'un seul tenant.
+    $groupes = $filter === StaffOrders::OPEN && ! $livreur
+        ? collect(OrderStatus::cases())->mapWithKeys(fn (OrderStatus $cas) => [$cas->value => $orders->where('status', $cas->value)])
+        : collect(['' => $orders->getCollection()]);
+    $groupes = $groupes->filter(fn ($liste) => $liste->isNotEmpty());
 @endphp
 
 <x-equipe :titre="$livreur ? __('Mes livraisons') : __('Commandes')">
@@ -30,13 +35,21 @@
         <x-alerte-commandes :latest="$news['latest']"/>
     @endif
 
-    <ul class="mt-4 max-w-3xl space-y-3">
-        @forelse ($orders as $order)
-            <li>
+    @forelse ($groupes as $etat => $liste)
+    @if ($etat !== '')
+        <h2 class="mt-6 max-w-3xl font-bold text-vert">{{ OrderStatus::from($etat)->label() }} <span class="font-normal text-neutral-600">({{ $counts[$etat] ?? $liste->count() }})</span></h2>
+    @endif
+    <ul class="mt-3 max-w-3xl space-y-3">
+        @foreach ($liste as $order)
+            @php $nouvelle = $depuis > 0 && $order->id > $depuis; @endphp
+            <li @if ((int) $order->id === $arrivee) data-arrivee @endif @if ($nouvelle) data-nouvelle @endif>
                 <a href="{{ route('staff.order', $order->id) }}" class="bloc block bg-white hover:border-vert">
                     <span class="flex flex-wrap items-center justify-between gap-2">
                         <strong class="text-vert">{{ $order->number }}</strong>
-                        <span class="rounded-full bg-creme px-3 py-1 text-xs font-semibold text-vert">{{ OrderStatus::from($order->status)->label($order->fulfillment_method) }}</span>
+                        <span class="flex gap-2">
+                            @if ($nouvelle)<span class="rounded-full bg-vert px-3 py-1 text-xs font-semibold text-white">{{ __('Nouvelle') }}</span>@endif
+                            <span class="rounded-full bg-creme px-3 py-1 text-xs font-semibold text-vert">{{ OrderStatus::from($order->status)->label($order->fulfillment_method) }}</span>
+                        </span>
                     </span>
                     <span class="mt-1 block text-sm">{{ $order->first_name }} {{ $order->last_name }} · {{ \App\Domain\Orders\OrderMessage::reception($order) }}</span>
                     <span class="mt-1 block text-sm">
@@ -67,12 +80,20 @@
                 </a>
                 @if ($livreur)
                     <a href="tel:{{ preg_replace('/[^0-9+]/', '', $order->whatsapp_phone) }}" class="bouton-secondaire mt-2">{{ __('Appeler') }} {{ $order->first_name }}</a>
+                @elseif ($order->status === OrderStatus::Pending->value)
+                    {{-- Confirmer sans ouvrir la fiche : le service revérifie le rôle et l'étape. --}}
+                    <form method="post" action="{{ route('staff.order.status', $order->id) }}" class="mt-2">
+                        @csrf
+                        <input type="hidden" name="statut" value="{{ OrderStatus::Confirmed->value }}">
+                        <button class="bouton-principal !py-2">{{ __('Confirmer la commande') }}</button>
+                    </form>
                 @endif
             </li>
-        @empty
-            <li class="rounded-xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">{{ $livreur ? __('Aucune livraison à faire.') : __('Aucune commande dans cette liste.') }}</li>
-        @endforelse
+        @endforeach
     </ul>
+    @empty
+        <p class="mt-4 max-w-3xl rounded-xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">{{ $livreur ? __('Aucune livraison à faire.') : __('Aucune commande dans cette liste.') }}</p>
+    @endforelse
 
     <div class="mt-4 max-w-3xl">{{ $orders->links() }}</div>
 
