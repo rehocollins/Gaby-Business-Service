@@ -113,6 +113,9 @@ class CustomerAccountTest extends TestCase
         $customer = User::find($this->order($id)->user_id);
         $customer->forceFill(['firebase_uid' => 'uid-client', 'name' => 'Awa Dupont', 'email' => 'awa@example.test'])->save();
         DB::table('favorites')->insert(['user_id' => $customer->id, 'product_id' => DB::table('products')->value('id'), 'created_at' => now()]);
+        // Textes libres écrits par un livreur : ils peuvent citer une adresse ou un numéro.
+        DB::table('delivery_attempts')->insert(['order_id' => $id, 'user_id' => $customer->id, 'result' => 'failed', 'reason' => 'Client absent, rappeler en fin de journée', 'created_at' => now()]);
+        DB::table('courier_collections')->insert(['order_id' => $id, 'courier_id' => $customer->id, 'due_amount' => 1000, 'declared_amount' => 1000, 'declared_at' => now(), 'note' => 'Reçu chez la voisine du 2e étage']);
         $this->signInAs($customer->refresh(), Identity::GOOGLE);
         $delete = fn () => $this->delete('/compte', ['confirmation' => 'SUPPRIMER']);
 
@@ -135,6 +138,9 @@ class CustomerAccountTest extends TestCase
         $order = $this->order($id);
         $this->assertSame(['Compte', 'supprimé', '', null], [$order->first_name, $order->last_name, $order->whatsapp_phone, $order->landmark]);
         $this->assertSame((int) $order->total, (int) $order->amount_paid); // les comptes restent
+        $this->assertNull(DB::table('delivery_attempts')->where('order_id', $id)->value('reason'));
+        $this->assertNull(DB::table('courier_collections')->where('order_id', $id)->value('note'));
+        $this->assertSame(1000, (int) DB::table('courier_collections')->where('order_id', $id)->value('declared_amount')); // le montant reste
         $this->assertDatabaseCount('favorites', 0);
     }
 

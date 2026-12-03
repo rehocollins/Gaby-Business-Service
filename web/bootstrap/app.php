@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureSessionStillValid;
 use App\Http\Middleware\LocalContentLength;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(LocalContentLength::class);   // en développement seulement
+        $middleware->append(SecurityHeaders::class);       // en-têtes de sécurité sur toutes les réponses
         $middleware->web(append: [SetLocale::class, EnsureSessionStillValid::class]);
         // Sans cela, Laravel ferait passer « auth » avant ce contrôle : un compte désactivé le franchirait.
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnsureSessionStillValid::class);

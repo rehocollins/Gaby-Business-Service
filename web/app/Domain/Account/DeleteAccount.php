@@ -45,6 +45,9 @@ final class DeleteAccount
             ]);
             // L'historique peut citer des coordonnées : les textes libres et les anciennes versions sont effacés.
             DB::table('order_events')->whereIn('order_id', $ids)->update(['reason' => null, 'details' => null]);
+            // Les livreurs y écrivent à la main : motif d'un échec de livraison, remarque sur l'argent reçu.
+            DB::table('delivery_attempts')->whereIn('order_id', $ids)->update(['reason' => null]);
+            DB::table('courier_collections')->whereIn('order_id', $ids)->update(['note' => null]);
             DB::table('returns')->whereIn('order_id', $ids)->update(['reason' => 'supprimé', 'decision_note' => null, 'delivery_refund_reason' => null]);
             // Les avis publiés restent sans nom ; les autres disparaissent.
             DB::table('reviews')->where('user_id', $userId)->where('status', 'published')->update(['user_id' => null, 'order_id' => null, 'author' => 'Client']);

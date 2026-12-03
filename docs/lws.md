@@ -20,7 +20,7 @@ Un fichier d'essai posé dans le dossier du sous-domaine (puis supprimé) a mont
 
 Dans le terminal SSH : **Composer 2.8.10** est installé et le PHP du terminal est la **8.5.12** (celui du site : 8.5.13). Reste à voir si `composer install` y tient en mémoire ; sinon, envoyer `vendor` fabriqué sur le PC (étape 2).
 
-La base de données est **MariaDB 11.8.9** (relevée par `SELECT VERSION()` dans PhpMyAdmin). L'application n'a été testée que sur **MySQL 8.4** : mettre `DB_CONNECTION=mariadb` dans `.env` et faire l'essai de l'étape 9. **Créez une base neuve pour la boutique** : la base qui existe déjà sur le compte appartient aux autres sites, ne la réutilisez jamais.
+La base de données est **MariaDB 11.8.9** (relevée par `SELECT VERSION()` dans PhpMyAdmin). L'application n'a été testée que sur **MySQL 8.4** : mettre `DB_CONNECTION=mariadb` dans `.env` et faire l'essai de l'étape 9. **Créez une base neuve pour la boutique** et **une autre, à part, pour les tests**. La base « Principale » du compte est vide (0 Mo constatés) mais on ne s'en sert pas : elle ne peut pas porter un nom finissant par `_test`, que les tests exigent, et la garder libre évite de mélanger les usages si un autre site s'en sert un jour.
 
 Le panneau LWS propose aussi PHP 8.4 (installable) ; ne descendez pas sous la 8.4.
 
@@ -80,6 +80,7 @@ APP_DEBUG=false
 APP_URL=https://gabyshop.believerslegacy.online
 SESSION_SECURE_COOKIE=true
 SHOP_ONLINE=false
+LOG_LEVEL=warning
 
 DB_CONNECTION=mariadb   # LWS fournit MariaDB 11.8 ; « mysql » seulement pour un vrai MySQL
 DB_HOST=<serveur de base donné par LWS>
@@ -105,7 +106,8 @@ FIREBASE_PROJECT_ID=<projet de production>
 FIREBASE_CREDENTIALS=<voir étape 8>
 ```
 
-- **`SHOP_ONLINE=false`** garde la boutique fermée au public jusqu'au dernier contrôle.
+- **`SHOP_ONLINE=false`** garde la boutique fermée au public jusqu'au dernier contrôle. **`APP_ENV` doit rester `production`** : avec `local`, ce verrou ne protège plus rien et les cookies ne sont plus sécurisés (`shop:pret` le détecte, si on le lance).
+- **`LOG_LEVEL=warning`** : avec le niveau par défaut (`debug`), une erreur de base de données écrit dans `storage/logs` les requêtes avec les coordonnées des clients.
 - **E-mails :** créez d'abord la boîte (Emails), puis sur sa ligne **Action > Paramètres de configuration**. Le panneau donne le serveur sortant sous **deux noms** : `mail.votredomaine` et `mailNN.lwspanel.com`. Essayez d'abord le second : c'est le nom du serveur lui-même, donc celui dont le certificat de sécurité a le plus de chances de correspondre. **Vérifié depuis le PC de développement** : avec `mailNN.lwspanel.com`, le port 465 et `MAIL_SCHEME=smtps`, le bouton « M'envoyer un e-mail d'essai » de Réglages a bien envoyé le message, qui est **arrivé** dans la boîte de réception (reste à le refaire depuis le serveur LWS). Si l'envoi d'essai échoue sur le certificat, essayez le premier nom. Le port 465 (SSL) est celui du guide ; l'identifiant est l'adresse complète. L'aide LWS écrit `MAIL_ENCRYPTION=ssl` ; ce projet lit **`MAIL_SCHEME`**, d'où `smtps`.
 - Ne mettez **aucune** variable d'émulateur (`FIREBASE_AUTH_EMULATOR_HOST`) : l'application refuse de démarrer en production avec elle.
 - Si le panneau le permet, réglez les droits du fichier `.env` sur `600`.
@@ -216,6 +218,9 @@ Sans cette étape, ni l'équipe ni les clients ne peuvent se connecter.
 ## 9. Avant d'ouvrir
 
 - [ ] Vérifier que `https://gabyshop.believerslegacy.online/.env` et `…/composer.json` répondent « introuvable » : le code n'est pas dans `htdocs`, donc c'est attendu, mais cela se contrôle.
+- [ ] **Forcer HTTPS** : ouvrir `http://gabyshop.believerslegacy.online` (sans le `s`) ; la page doit passer toute seule en `https`. Sinon, activer l'option de redirection HTTPS du panneau LWS si elle existe, ou ajouter dans le `.htaccess` public, **après avoir testé qu'il n'y a pas de boucle** : `RewriteCond %{HTTPS} off` puis `RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]`. Sans cela, une personne sur un Wi-Fi public peut modifier la page de connexion de l'équipe. L'application envoie déjà les autres en-têtes de sécurité et l'en-tête HSTS (30 jours, en HTTPS et en production seulement).
+- [ ] **Adresse IP vue par l'application** : les limites contre les abus (10 commandes par heure, essais de codes) comptent par adresse. Si LWS place un relais devant PHP, tous les visiteurs auraient la même adresse et les limites deviendraient celles de toute la boutique. Poser un fichier PHP temporaire dans le dossier public qui affiche `$_SERVER['REMOTE_ADDR']` et `$_SERVER['HTTP_X_FORWARDED_FOR'] ?? 'aucun'`, l'ouvrir depuis un téléphone en 4G **puis** depuis le PC, et le supprimer. Deux adresses différentes : rien à faire. Toujours la même, ou une adresse de LWS : il faut déclarer le relais comme fiable dans l'application (`trustProxies`) avant d'ouvrir. Sur un réseau mobile, plusieurs personnes peuvent légitimement partager une adresse.
+- [ ] **Firebase, connexion de l'équipe** : dans la console, activer une politique de mot de passe forte et, si possible, la validation en deux étapes ; l'équipe se connecte par mot de passe seul.
 - [ ] Créer le premier propriétaire (voir [web/README](../web/README.md#connexion)) : `php artisan staff:role IDENTIFIANT owner --name="Nom"`.
 - [ ] Dans **Réglages** : bouton « M'envoyer un e-mail d'essai », numéro WhatsApp, adresse des commandes.
 - [ ] Saisir le vrai catalogue, les zones, les points de retrait, et retirer les exemples.
