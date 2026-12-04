@@ -67,6 +67,10 @@ return [
 
     'timezone' => 'UTC',
 
+    // Relais placés devant PHP par l'hébergeur, séparés par des virgules (ex. chez LWS : les plages privées).
+    // Vide : aucun relais n'est cru, l'adresse du visiteur est celle de la connexion.
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
