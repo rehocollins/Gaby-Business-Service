@@ -43,7 +43,8 @@ Hébergeur choisi : **LWS**, sous-domaine `gabyshop.believerslegacy.online`. Le 
 ## 5. Vérifier, puis ouvrir
 
 - [ ] Sur le serveur : `php artisan shop:pret` ne signale plus rien. La commande ne modifie rien ; elle vérifie que les conditions et la confidentialité sont publiées, mais **pas** leur validité juridique, ni la tâche cron, les sauvegardes, la connexion Firebase ou les proxys.
-- [ ] Essai complet sur de vrais téléphones (Android et iPhone) : achat, WhatsApp, e-mail, confirmation, annulation, stock.
+- [x] Essai complet sur de vrais téléphones : achat, WhatsApp, e-mail, confirmation, annulation, stock. Fait le 4 décembre 2026.
+- [ ] Le même essai sur iPhone, s'il n'a pas été fait.
 - [ ] Mettre `SHOP_ONLINE=true`, puis `php artisan optimize`. La boutique s'ouvre au public.
 - [ ] En cas de problème : remettre `SHOP_ONLINE=false` et relancer `php artisan optimize` ferme les pages.
 
