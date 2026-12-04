@@ -173,13 +173,13 @@ php artisan key:generate
 php artisan migrate --force
 ```
 
-**Lien des photos** (le code et `public` sont au même endroit, la commande habituelle suffit) :
+**Lien des photos** : un lien **relatif**. `php artisan storage:link` écrit un chemin complet (`/htdocs/…`) que le site web ne suit pas : toutes les photos répondent alors « 403 interdit » (vérifié le 4 décembre 2026).
 
 ```bash
-php artisan storage:link
+ln -s ../storage/app/public public/storage
 ```
 
-Si LWS refuse les liens symboliques, il faudra une autre méthode : dites-le avant d'ouvrir, car les photos des produits en dépendent.
+Vérification : une photo de produit doit s'afficher sur la boutique.
 
 ```bash
 php artisan optimize
