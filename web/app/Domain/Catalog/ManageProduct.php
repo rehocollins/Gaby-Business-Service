@@ -247,6 +247,22 @@ final class ManageProduct
         });
     }
 
+    /**
+     * Masque le produit (deleted_at) : les commandes gardent leur copie du nom et de la variante.
+     * Les références produit et SKU, uniques, sont libérées pour pouvoir les réutiliser (import).
+     */
+    public function delete(int $actorId, int $productId): void
+    {
+        $this->transaction($actorId, function () use ($actorId, $productId) {
+            $product = $this->lockProduct($productId);
+            $skus = DB::table('product_variants')->where('product_id', $productId)->whereNotNull('sku')->pluck('sku')->all();
+            DB::table('product_variants')->where('product_id', $productId)->update(['sku' => null, 'updated_at' => now()]);
+            DB::table('products')->where('id', $productId)->update(['deleted_at' => now(), 'published' => false, 'reference' => null, 'updated_at' => now()]);
+            AuditLog::record($actorId, 'product_deleted', 'product', $productId,
+                ['name' => $product->name, 'reference' => $product->reference, 'skus' => $skus, 'published' => (bool) $product->published], null);
+        });
+    }
+
     private function transaction(int $actorId, callable $action): mixed
     {
         return DB::transaction(function () use ($actorId, $action) {

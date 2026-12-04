@@ -25,7 +25,7 @@ final class AuditTrail
         'page_draft_saved' => 'Brouillon de page enregistré', 'page_published' => 'Page publiée', 'page_unpublished' => 'Page retirée',
         'payment_methods_changed' => 'Moyens de paiement changés', 'whatsapp_number_changed' => 'Numéro WhatsApp changé',
         'product_created' => 'Produit créé', 'product_updated' => 'Produit modifié', 'product_published' => 'Produit publié',
-        'product_unpublished' => 'Produit dépublié', 'product_duplicated' => 'Produit dupliqué', 'products_imported' => 'Produits importés',
+        'product_unpublished' => 'Produit dépublié', 'product_duplicated' => 'Produit dupliqué', 'product_deleted' => 'Produit supprimé', 'products_imported' => 'Produits importés',
         'product_attributes_updated' => 'Caractéristiques modifiées', 'product_photos_added' => 'Photos ajoutées',
         'product_photo_main' => 'Photo principale changée', 'product_photo_removed' => 'Photo retirée',
         'variant_updated' => 'Variante modifiée', 'stock_adjusted' => 'Stock ajusté',

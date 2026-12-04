@@ -159,6 +159,34 @@ class ProductAdminTest extends TestCase
         $this->assertSame(['product_published', 'product_unpublished'], DB::table('audit_logs')->where('action', 'like', 'product_%publish%')->orderBy('id')->pluck('action')->all());
     }
 
+    public function test_deleting_hides_the_product_everywhere_and_frees_its_references(): void
+    {
+        $this->create();
+        $product = $this->lastProduct();
+        [$variant] = $this->variantIds($product->id);
+        DB::table('products')->where('id', $product->id)->update(['reference' => 'AIL']);
+        DB::table('product_variants')->where('id', $variant)->update(['sku' => 'AIL-1']);
+        $this->put("/equipe/produits/$product->id/publication", ['published' => '1'])->assertSessionHas('succes');
+
+        $this->delete("/equipe/produits/$product->id")->assertSessionHasErrors('confirm');
+        $this->assertNull($this->lastProduct()->deleted_at);
+
+        $this->signInAs($this->staffUser('preparer'));
+        $this->delete("/equipe/produits/$product->id", ['confirm' => '1'])->assertForbidden();
+
+        $this->signInAs($this->manager);
+        $this->delete("/equipe/produits/$product->id", ['confirm' => '1'])->assertRedirect(route('staff.products'))->assertSessionHas('succes');
+        $gone = $this->lastProduct();
+        $this->assertNotNull($gone->deleted_at);
+        $this->assertSame(0, (int) $gone->published);
+        $this->assertNull($gone->reference);
+        $this->assertNull(DB::table('product_variants')->where('id', $variant)->value('sku'));
+        $this->get("/produit/$product->slug")->assertNotFound();
+        $this->get("/equipe/produits/$product->id")->assertNotFound();
+        $this->get('/equipe/produits')->assertDontSee($product->name);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'product_deleted', 'user_id' => $this->manager->id, 'subject_id' => $product->id]);
+    }
+
     public function test_characteristics_are_replaced_and_limited_to_six_key_ones(): void
     {
         $this->create();

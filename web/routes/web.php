@@ -223,6 +223,7 @@ Route::middleware([PreviewOnly::class, 'auth', RequireStaff::class])->prefix('eq
             Route::put('/produits/{product}/caracteristiques', 'attributes')->name('staff.product.attributes');
             Route::put('/produits/{product}/publication', 'publish')->name('staff.product.publish');
             Route::post('/produits/{product}/copie', 'duplicate')->name('staff.product.duplicate');
+            Route::delete('/produits/{product}', 'destroy')->name('staff.product.destroy');
         });
         Route::controller(ShareController::class)->group(function () {
             Route::get('/produits/{product}/partager', 'show')->name('staff.product.share');

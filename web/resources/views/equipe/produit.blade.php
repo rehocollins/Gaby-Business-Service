@@ -116,4 +116,17 @@
         <button class="bouton-secondaire">{{ __('Dupliquer ce produit') }}</button>
         <p class="mt-1 text-xs text-neutral-600">{{ __('La copie reprend la fiche, les choix et les prix, sans stock, sans références ni photos. Elle n’est pas publiée.') }}</p>
     </form>
+
+    <form method="post" action="{{ route('staff.product.destroy', $product->id) }}" class="bloc mt-6 max-w-xl space-y-3 border-epice bg-white">
+        @csrf
+        @method('DELETE')
+        <h2 class="font-bold text-epice">{{ __('Supprimer le produit') }}</h2>
+        <p class="text-sm">{{ __('Le produit disparaît de la boutique et de cette liste. Les commandes déjà passées le gardent. Pour le cacher seulement un moment, dépubliez-le plutôt.') }}</p>
+        @error('confirm')<p class="text-sm font-semibold text-epice">{{ $message }}</p>@enderror
+        <label class="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="confirm" value="1" class="mt-1">
+            <span>{{ __('Je confirme la suppression de « :nom ».', ['nom' => $product->name]) }}</span>
+        </label>
+        <button class="bouton-secondaire !border-epice !text-epice">{{ __('Supprimer le produit') }}</button>
+    </form>
 </x-equipe>

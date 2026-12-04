@@ -106,6 +106,17 @@ class ProductController extends StaffController
         );
     }
 
+    public function destroy(Request $request, int $product): RedirectResponse
+    {
+        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Cochez la confirmation pour supprimer le produit.']);
+
+        return $this->attempt(
+            fn () => $this->products->delete($request->user()->id, $product),
+            'Produit supprimé : il n’apparaît plus nulle part. Les commandes passées le gardent.',
+            fn () => redirect()->route('staff.products'),
+        );
+    }
+
     public function publish(Request $request, int $product): RedirectResponse
     {
         $published = $request->boolean('published');
