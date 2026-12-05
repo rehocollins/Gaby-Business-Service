@@ -2,6 +2,8 @@
 
 [← Mettre la boutique en ligne](mise-en-ligne.md) · [Installation](installation.md#déploiement)
 
+> **Depuis le 5 décembre 2026, l'hébergement est sous cPanel : suivez [cpanel.md](cpanel.md).** Ce guide reste la référence pour la clé Firebase (§8) et les sauvegardes (§11).
+
 Adresse prévue : **`https://gabyshop.believerslegacy.online`**. Offre : **LWS Panel, formule Starter**, avec terminal SSH, tâches cron, MySQL, boîtes e-mail. Sources : [aide LWS « Installer Laravel »](https://help.lws.net/a/1682) et [aide LWS sur les paramètres d'une boîte e-mail](https://aide.lws.fr/a/1283).
 
 **« Vous »** : la personne qui gère le compte LWS. **« Technique »** : les commandes (terminal SSH de LWS, ou la personne qui installe).
