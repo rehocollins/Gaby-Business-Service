@@ -31,6 +31,15 @@ class SecurityHeadersTest extends TestCase
             ->assertHeaderMissing('Strict-Transport-Security');
     }
 
+    public function test_the_content_security_policy_is_report_only_and_forbids_inline_scripts_and_plugins(): void
+    {
+        $policy = (string) $this->through('https://boutique.test/')->headers->get('Content-Security-Policy-Report-Only');
+
+        $this->assertStringContainsString("script-src 'self';", $policy);
+        $this->assertStringContainsString("object-src 'none'", $policy);
+        $this->assertNull($this->through('https://boutique.test/')->headers->get('Content-Security-Policy'), 'pas bloquante pour l’instant');
+    }
+
     public function test_a_header_already_set_by_the_page_is_kept(): void
     {
         $response = $this->through('http://boutique.test/', new Response('ok', 200, ['Referrer-Policy' => 'no-referrer']));
