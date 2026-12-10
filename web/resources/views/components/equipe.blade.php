@@ -33,7 +33,7 @@
     <title>{{ $titre }} · {{ __('Équipe Gaby') }}</title>
     <x-icones/>
     @fonts
-    @vite(['resources/css/app.css', 'resources/js/equipe-anime.js'])
+    @vite(['resources/css/app.css', 'resources/js/equipe-anime.js', 'resources/js/equipe-menu.js'])
     <x-dictionnaire/>
 </head>
 <body class="bg-neutral-50">
@@ -57,12 +57,6 @@
                    class="whitespace-nowrap rounded-full px-4 py-2 {{ $actif ? 'bg-vert text-white' : 'bg-creme text-vert' }}">{{ $libelle }}</a>
             @endforeach
         </nav>
-        {{-- La page en cours reste visible dans le menu qui défile. --}}
-        <script>
-            const menu = document.querySelector('[data-menu-equipe]');
-            const actif = menu.querySelector('[aria-current="page"]');
-            if (actif) menu.scrollLeft = actif.offsetLeft - menu.offsetLeft - 16;
-        </script>
     </header>
 
     <main class="conteneur py-6">
