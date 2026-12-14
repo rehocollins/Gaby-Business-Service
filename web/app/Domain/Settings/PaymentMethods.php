@@ -15,7 +15,7 @@ final class PaymentMethods
 {
     private const KEY = 'payment_methods_shown';
 
-    public const LABELS = ['cash' => 'Espèces', 'orange_money' => 'Orange Money', 'mtn_momo' => 'MTN MoMo'];
+    public const LABELS = ['cash' => 'Espèces', 'orange_money' => 'Orange Money', 'mtn_momo' => 'MTN MoMo', 'saspay' => 'SasPay (paiement en ligne)'];
 
     /** @return list<string>|null  null : pas encore confirmé par la boutique */
     public static function confirmed(): ?array

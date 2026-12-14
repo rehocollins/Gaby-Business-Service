@@ -10,7 +10,7 @@
     $expedition = $order->fulfillment_method === 'shipping';
     $solde = Balance::of($order);
     $facturation = $order->billing_address ? json_decode($order->billing_address, true) : null;
-    $moyens = ['cash' => __('Espèces'), 'orange_money' => __('Orange Money'), 'mtn_momo' => __('MTN MoMo')];
+    $moyens = ['cash' => __('Espèces'), 'orange_money' => __('Orange Money'), 'mtn_momo' => __('MTN MoMo'), 'saspay' => __('SasPay')];
     $nomMoyen = $moyens + ['transfer' => __('Report')];
 
     // Boutons d'étape : l'annulation a son propre formulaire. Un livreur ne fait que partir et livrer.

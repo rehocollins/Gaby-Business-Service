@@ -31,6 +31,9 @@
                 @else {{ __('Rien à payer') }}
                 @endif
             </p>
+            @if ($solde > 0 && config('shop.saspay_link'))
+                <p class="mt-2"><a href="{{ config('shop.saspay_link') }}" target="_blank" rel="noopener" class="bouton-principal inline-block">{{ __('Payer en ligne avec SasPay') }}</a></p>
+            @endif
         </section>
 
         <section class="mt-4 text-sm" aria-labelledby="titre-suivi">

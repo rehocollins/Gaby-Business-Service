@@ -33,6 +33,9 @@ return [
     // Cette valeur du fichier .env ne sert que tant que rien n'y est enregistré. Jamais dans le code.
     'whatsapp_number' => env('SHOP_WHATSAPP_NUMBER'),
 
+    // Lien de paiement en ligne SasPay, affiché sur la commande du client tant qu'il reste un solde.
+    'saspay_link' => env('SHOP_SASPAY_LINK'),
+
     // Décisions confirmées.
     'max_pending_orders' => 3,
     'pending_expiry_hours' => 48,
@@ -53,6 +56,7 @@ return [
         'cash' => false,
         'orange_money' => true,
         'mtn_momo' => true,
+        'saspay' => true,
     ],
 
     // Garde-fou PROVISOIRE contre les fautes de frappe (FCFA, par écriture).
